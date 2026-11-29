@@ -29,7 +29,7 @@ export default function ComboboxBasicExample() {
         <Label>Country</Label>
         <Combobox items={COUNTRY_CODES} itemToStringLabel={c => countryName(String(c))}>
           <ComboboxTrigger placeholder="Search countries…" />
-          <ComboboxContent className="max-h-[280px] overflow-y-auto">
+          <ComboboxContent className="max-h-[min(var(--available-height),280px)]">
             {(code: string) => (
               <ComboboxItem key={code} value={code}>
                 <MapPin className="text-muted-foreground" />

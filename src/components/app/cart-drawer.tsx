@@ -563,7 +563,7 @@ function ShippingAddressLink() {
                 onValueChange={(v) => v && update("country", String(v))}
               >
                 <ComboboxTrigger placeholder="Search countries…" />
-                <ComboboxContent className="max-h-[280px] overflow-y-auto">
+                <ComboboxContent className="max-h-[min(var(--available-height),280px)]">
                   {(code: string) => (
                     <ComboboxItem key={code} value={code}>{countryName(code)}</ComboboxItem>
                   )}

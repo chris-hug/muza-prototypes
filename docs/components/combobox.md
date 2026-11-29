@@ -64,7 +64,7 @@ trailing chrome (the upload dialog's avatar rows).
   onValueChange={v => v && setCountry(String(v))}
 >
   <ComboboxTrigger placeholder="Search countries…" />
-  <ComboboxContent className="max-h-[280px] overflow-y-auto">
+  <ComboboxContent className="max-h-[min(var(--available-height),280px)]">
     {(code: string) => (
       <ComboboxItem key={code} value={code}>{countryName(code)}</ComboboxItem>
     )}
@@ -98,9 +98,18 @@ every control, every step"* example on the design-system page.
 
 The pill is `w-full` and fills its column; the popup is the
 trigger's width with a `min-w-48` (192px) floor. It reads none of the three
-measures. The popup has **no height cap of its own** — every long-list call
-site writes `max-h-[280px] overflow-y-auto` on `ComboboxContent`, which is
-five rows and a half at `py-1.5`, enough to show there is more.
+measures. The popup caps itself at `min(--available-height, 20rem)` and
+scrolls; long-list call sites tighten it to
+`max-h-[min(var(--available-height),280px)]`, five rows and a half at
+`py-1.5`, enough to show there is more.
+
+**It never flips above the field.** The Positioner uses
+`collisionAvoidance={{ side: "shift", … }}`: it stays below and shrinks to
+the space left. With the default flip, a long list near the viewport edge
+ping-ponged top ↔ bottom about a thousand times a second and froze the tab
+(Shop settings › Tax residency). Flip with `fallbackAxisSide: "none"` still
+looped; only shift is stable. The cost: a field at the very bottom of the
+screen gets a short list rather than one above it.
 
 The inner input carries `min-w-0`, which is load-bearing rather than tidy: a
 flex item's `min-width` is `auto` and an `<input>`'s intrinsic width is about
@@ -141,9 +150,6 @@ The **shell** owns the ring: `focus-ring-within`, because the caret lives in an 
   (`shop-settings-view.tsx:419`) point at nothing and the field has no
   accessible name from its label. Pass `id` (and `aria-label`) through to the
   input.
-- No height cap in the component: `Select`'s popup is
-  `max-h-(--available-height)`; here every long list writes `max-h-[280px]
-  overflow-y-auto` by hand. Move the cap in, or write 280 down as the rule.
 - Three floors for one surface: `min-w-48` here, `min-w-36` on `Select`,
   `min-w-44` on `DropdownMenu`.
 - Item padding is `px-2.5` with the ✓ in flow (`ml-auto`); `Select`'s is

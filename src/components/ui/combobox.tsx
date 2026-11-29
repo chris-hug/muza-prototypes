@@ -112,11 +112,22 @@ function ComboboxContent({
       <ComboboxPrimitive.Positioner
         className={cn("isolate z-50", mobile && sheetPositionerClass)}
         sideOffset={mobile ? 0 : sideOffset}
+        /* Never FLIP sides; stay below and shrink instead (the popup's
+           max-height reads `--available-height`). With the default flip a
+           long list near the viewport edge ping-ponged top ↔ bottom about a
+           thousand times a second (measured: data-side writes alternating
+           without end) and froze the tab: Shop settings → Tax residency.
+           Flip with `fallbackAxisSide: "none"` still looped; only shift is
+           stable. */
+        collisionAvoidance={{ side: "shift", align: "shift", fallbackAxisSide: "none" }}
       >
         <ComboboxPrimitive.Popup
           data-slot="combobox-content"
           className={cn(
             "isolate z-50 w-(--anchor-width) min-w-48",
+            // Fit the space actually left on its side, so with flipping off
+            // (see the Positioner) it shrinks rather than covering the field.
+            "max-h-[min(var(--available-height),20rem)] overflow-y-auto",
             "origin-(--transform-origin) overflow-hidden",
             "rounded-xl bg-popover p-1 text-popover-foreground",
             "shadow-md ring-1 ring-foreground/10",
