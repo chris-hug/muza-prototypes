@@ -32,9 +32,8 @@ import { Textarea } from "@/components/ui/textarea"
 import { Switch } from "@/components/ui/switch"
 import { Chip, ChipDismiss, ChipGroup } from "@/components/ui/chip"
 import { InputSelect } from "@/components/ui/input-select"
-import {
-  ShippingZoneEditor, DEFAULT_ZONES, type ShippingZone,
-} from "@/components/app/shipping-zone-editor"
+import { RatesTable } from "@/components/app/shipping-zone-editor"
+import type { ZoneRates } from "@/lib/shipping"
 import { Separator } from "@/components/ui/separator"
 import { DatePicker } from "@/components/ui/date-picker"
 import { cn } from "@/lib/utils"
@@ -1117,34 +1116,43 @@ function PricingInventorySection({ price, setPrice, nameYourPrice, setNameYourPr
 // ─── Shipping ─────────────────────────────────────────────────────────────────
 
 function ShippingSection() {
-  // Most listings use the shop-wide defaults configured under Products →
-  // Shop settings. Power-users (oversized item, special insurance) flip the
-  // switch to override per listing — same UI, scoped to this listing.
-  const [useShopDefaults, setUseShopDefaults] = useState(true)
-  const [zones, setZones] = useState<ShippingZone[]>(DEFAULT_ZONES)
+  // A listing ships at its product type's rates, set once under Shop
+  // settings › Shipping (see lib/shipping). One that ships differently, a
+  // box set or a 10" with a hard mailer, turns the switch off and gets its
+  // own copy of the table, seeded from the Vinyl rates.
+  const { shipping } = useShopSettings()
+  const [useTypeRates, setUseTypeRates] = useState(true)
+  const [ownRates, setOwnRates] = useState<ZoneRates>(() => shipping.rates["Vinyl"])
 
   return (
     <FormSection title="Shipping">
       <div className="flex items-center justify-between gap-3">
         <div className="flex flex-col gap-0.5">
-          <Label htmlFor="use-shop-defaults" className="cursor-pointer">
-            Use shop defaults
+          <Label htmlFor="use-type-rates" className="cursor-pointer">
+            Use Vinyl shipping rates
           </Label>
           <p className="text-xsmall text-muted-foreground">
-            Inherits shipping zones from your shop settings. Turn off to
-            customise rates for this listing.
+            The rates set for Vinyl in Shop settings, and they follow when you
+            change them there. Turn off to set rates for this product only.
           </p>
         </div>
         <Switch
-          id="use-shop-defaults"
-          checked={useShopDefaults}
-          onCheckedChange={setUseShopDefaults}
+          id="use-type-rates"
+          checked={useTypeRates}
+          onCheckedChange={(v) => {
+            if (!v) setOwnRates(shipping.rates["Vinyl"])
+            setUseTypeRates(v)
+          }}
         />
       </div>
 
-      {!useShopDefaults && (
-        <ShippingZoneEditor zones={zones} onChange={setZones} />
-      )}
+      <RatesTable
+        zones={shipping.zones}
+        shipsEverywhereElse={shipping.shipsEverywhereElse}
+        rates={useTypeRates ? shipping.rates["Vinyl"] : ownRates}
+        onChange={setOwnRates}
+        readOnly={useTypeRates}
+      />
     </FormSection>
   )
 }

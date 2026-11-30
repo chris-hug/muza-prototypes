@@ -145,11 +145,6 @@ The **shell** owns the ring: `focus-ring-within`, because the caret lives in an 
 
 ## Open questions
 
-- `ComboboxTrigger` accepts no `id` (`combobox.tsx:29–33`), so `<Label
-  htmlFor="addr-country">` (`cart-drawer.tsx:556`) and `htmlFor="tax-residency"`
-  (`shop-settings-view.tsx:419`) point at nothing and the field has no
-  accessible name from its label. Pass `id` (and `aria-label`) through to the
-  input.
 - Three floors for one surface: `min-w-48` here, `min-w-36` on `Select`,
   `min-w-44` on `DropdownMenu`.
 - Item padding is `px-2.5` with the ✓ in flow (`ml-auto`); `Select`'s is

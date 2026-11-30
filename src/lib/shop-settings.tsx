@@ -12,8 +12,7 @@
 
 import * as React from "react"
 
-import type { ShippingZone } from "@/components/app/shipping-zone-editor"
-import { DEFAULT_ZONES } from "@/components/app/shipping-zone-editor"
+import { DEFAULT_SHIPPING, type ShippingSettings } from "@/lib/shipping"
 import { ORDERS, type OrderStatus } from "@/components/app/orders-view"
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -115,8 +114,9 @@ export interface EditingState {
 interface ShopSettingsValue {
   profile:   ShopProfile
   setProfile:   React.Dispatch<React.SetStateAction<ShopProfile>>
-  zones:     ShippingZone[]
-  setZones:     React.Dispatch<React.SetStateAction<ShippingZone[]>>
+  /** Zones + rates per product category — see lib/shipping. */
+  shipping:     ShippingSettings
+  setShipping:  React.Dispatch<React.SetStateAction<ShippingSettings>>
   templates: CommTemplates
   setTemplates: React.Dispatch<React.SetStateAction<CommTemplates>>
   notifs:    NotificationPrefs
@@ -149,7 +149,7 @@ const ShopSettingsContext = React.createContext<ShopSettingsValue | null>(null)
 
 export function ShopSettingsProvider({ children }: { children: React.ReactNode }) {
   const [profile,   setProfile]   = React.useState<ShopProfile>(DEFAULT_PROFILE)
-  const [zones,     setZones]     = React.useState<ShippingZone[]>(DEFAULT_ZONES)
+  const [shipping,  setShipping]  = React.useState<ShippingSettings>(DEFAULT_SHIPPING)
   const [templates, setTemplates] = React.useState<CommTemplates>(DEFAULT_TEMPLATES)
   const [notifs,    setNotifs]    = React.useState<NotificationPrefs>(DEFAULT_NOTIFS)
   const [legal,     setLegal]     = React.useState<LegalState>(DEFAULT_LEGAL)
@@ -169,13 +169,13 @@ export function ShopSettingsProvider({ children }: { children: React.ReactNode }
       profile:   profile.displayName.trim().length > 0 && profile.contactEmail.trim().length > 0,
       legalAck:  legal.facilitatorAck,
       residency: legal.taxResidency.length > 0,
-      shipping:  zones.length > 0,
+      shipping:  shipping.zones.length > 0 || shipping.shipsEverywhereElse,
     }
     const isShopLive = Object.values(checklist).every(Boolean)
     const actionRequiredCount = Object.values(orderStatuses).filter(s => s === "new").length
     return {
       profile,   setProfile,
-      zones,     setZones,
+      shipping,  setShipping,
       templates, setTemplates,
       notifs,    setNotifs,
       legal,     setLegal,
@@ -188,7 +188,7 @@ export function ShopSettingsProvider({ children }: { children: React.ReactNode }
       setOrderStatus,
       actionRequiredCount,
     }
-  }, [profile, zones, templates, notifs, legal, editing, startEditing, stopEditing, orderStatuses, setOrderStatus])
+  }, [profile, shipping, templates, notifs, legal, editing, startEditing, stopEditing, orderStatuses, setOrderStatus])
 
   return (
     <ShopSettingsContext.Provider value={value}>

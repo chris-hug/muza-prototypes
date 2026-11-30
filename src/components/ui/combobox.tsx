@@ -30,6 +30,9 @@ const Combobox = ComboboxPrimitive.Root
 const ComboboxValue = ComboboxPrimitive.Value
 
 interface ComboboxTriggerProps {
+  /** Lands on the text field, so a `<Label htmlFor>` names it and a click
+   *  on the label focuses it. Without it the label pointed at nothing. */
+  id?: string
   placeholder?: string
   className?: string
   showSearchIcon?: boolean
@@ -38,7 +41,7 @@ interface ComboboxTriggerProps {
   size?: ControlSize
 }
 
-function ComboboxTrigger({ className, placeholder, showSearchIcon = true, size = "lg" }: ComboboxTriggerProps) {
+function ComboboxTrigger({ id, className, placeholder, showSearchIcon = true, size = "lg" }: ComboboxTriggerProps) {
   return (
     <ComboboxPrimitive.InputGroup
       data-size={size}
@@ -59,6 +62,7 @@ function ComboboxTrigger({ className, placeholder, showSearchIcon = true, size =
     >
       {showSearchIcon && <SearchIcon className="size-4 shrink-0 text-muted-foreground pointer-events-none translate-y-[2px]" />}
       <ComboboxPrimitive.Input
+        id={id}
         data-slot="combobox-input"
         placeholder={placeholder}
         className={cn(

@@ -1,234 +1,335 @@
 "use client"
 
 /*
- * ShippingZoneEditor — reusable zone table for both shop-wide defaults
- * (Shop settings sheet) and per-listing overrides (vinyl-create-listing).
+ * Shipping editors — the UI over `lib/shipping.ts` (read that header for
+ * the model and why it is shaped this way).
  *
- * Each row is a Region + rate (InputSelect with currency) + Free toggle +
- * Remove. Add a new row with the "Add shipping zone" button.
+ *   ShippingSettingsEditor  Shop settings › Shipping. Two blocks:
+ *     Zones   your own: a name + the countries in it as chips, one row each,
+ *             then "Everywhere else" with an on/off switch.
+ *     Rates   one tab per product category (the shop's own: Vinyl, Compact
+ *             Disc, Cassette, Apparel, Other). Per zone: First item · Each
+ *             additional. One category at a time, because five categories
+ *             × two prices per zone is ten fields a row, which no phone
+ *             fits. Under the table, a worked example in the current
+ *             numbers, so the two-price rule explains itself.
  *
- * Region is a Combobox bound to a predefined list (no free text) so the
- * runtime can map a buyer's destination country to a zone deterministically.
- * The system implicitly treats "Worldwide" as the lowest-priority match.
+ *   RatesTable  the zone × (first, additional) table on its own. The
+ *     listing form reuses it for a product that ships differently.
  */
 
-import { useMemo, useState } from "react"
-import { Plus, Trash2, MapPin } from "lucide-react"
+import { useState } from "react"
+import { Plus, Trash2, Globe } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
-import { InputSelect } from "@/components/ui/input-select"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Combobox, ComboboxTrigger, ComboboxContent, ComboboxItem } from "@/components/ui/combobox"
+import { ChipDismiss, ChipGroup } from "@/components/ui/chip"
+import { COUNTRIES, countryName } from "@/lib/countries"
 import {
-  Select, SelectContent, SelectGroup, SelectItem, SelectLabel,
-  SelectTrigger, SelectValue,
-} from "@/components/ui/select"
+  PRODUCT_CATEGORIES, EVERYWHERE_ELSE, shippingForOrder,
+  type ProductCategory, type ShippingSettings, type ShippingZone, type ZoneRates,
+} from "@/lib/shipping"
 
-// ─── Region taxonomy ─────────────────────────────────────────────────────────
-//
-// Predefined regions cover ~95% of indie shop needs without overwhelming
-// the picker. The system maps a buyer's country to the first zone that
-// contains it (top-down through the artist's configured list), falling
-// back to "Worldwide".
+const COUNTRY_CODES_ALL = COUNTRIES.map(c => c.code)
 
-export interface ShippingRegion {
-  /** Stable identifier — used as the value in zone.region. */
-  id:    string
-  /** Human-readable name shown in the picker + the input chip. */
-  name:  string
-  /** Used to group entries in the Combobox dropdown. */
-  group: "Catch-all" | "Continent / bloc" | "Country"
-}
+// ─── Shop settings › Shipping ────────────────────────────────────────────────
 
-export const SHIPPING_REGIONS: ShippingRegion[] = [
-  { id: "worldwide",     name: "Worldwide",        group: "Catch-all"        },
-  { id: "north-america", name: "North America",    group: "Continent / bloc" },
-  { id: "europe",        name: "Europe (EU + UK + EFTA)", group: "Continent / bloc" },
-  { id: "asia-pacific",  name: "Asia-Pacific",     group: "Continent / bloc" },
-  { id: "latin-america", name: "Latin America",    group: "Continent / bloc" },
-  { id: "africa",        name: "Africa",           group: "Continent / bloc" },
-  { id: "middle-east",   name: "Middle East",      group: "Continent / bloc" },
-  { id: "oceania",       name: "Oceania",          group: "Continent / bloc" },
-  { id: "us", name: "United States", group: "Country" },
-  { id: "ca", name: "Canada",        group: "Country" },
-  { id: "uk", name: "United Kingdom",group: "Country" },
-  { id: "de", name: "Germany",       group: "Country" },
-  { id: "fr", name: "France",        group: "Country" },
-  { id: "jp", name: "Japan",         group: "Country" },
-  { id: "au", name: "Australia",     group: "Country" },
-]
+export function ShippingSettingsEditor({
+  value, onChange,
+}: {
+  value: ShippingSettings
+  onChange: (next: ShippingSettings) => void
+}) {
+  const [category, setCategory] = useState<ProductCategory>("Vinyl")
 
-export const CURRENCIES = [
-  { value: "USD", label: "USD" },
-  { value: "EUR", label: "EUR" },
-  { value: "GBP", label: "GBP" },
-]
+  const setZones = (zones: ShippingZone[]) => onChange({ ...value, zones })
+  const setRates = (cat: ProductCategory, rates: ZoneRates) =>
+    onChange({ ...value, rates: { ...value.rates, [cat]: rates } })
 
-export interface ShippingZone {
-  id:       string
-  /** Region id — references SHIPPING_REGIONS, or "" while picking. */
-  region:   string
-  price:    string
-  currency: string
-  free:     boolean
-}
+  return (
+    <div className="flex flex-col gap-10">
+      <div className="flex flex-col gap-3">
+        <SubHeading title="Zones" note="Name a zone and pick its countries. A country belongs to one zone." />
+        <ZoneList
+          zones={value.zones}
+          onChange={setZones}
+          shipsEverywhereElse={value.shipsEverywhereElse}
+          onShipsEverywhereElseChange={(v) => onChange({ ...value, shipsEverywhereElse: v })}
+        />
+      </div>
 
-export const DEFAULT_ZONES: ShippingZone[] = [
-  { id: "ww", region: "worldwide", price: "8.00", currency: "USD", free: false },
-]
-
-// ─── Editor ──────────────────────────────────────────────────────────────────
-
-interface ShippingZoneEditorProps {
-  zones:    ShippingZone[]
-  onChange: (next: ShippingZone[]) => void
-  /** Optional caption above the table — defaults to "Shipping zones". */
-  label?: string
-}
-
-export function ShippingZoneEditor({
-  zones, onChange, label = "Shipping zones",
-}: ShippingZoneEditorProps) {
-  function update(id: string, patch: Partial<ShippingZone>) {
-    onChange(zones.map(z => (z.id === id ? { ...z, ...patch } : z)))
-  }
-  function remove(id: string) {
-    onChange(zones.filter(z => z.id !== id))
-  }
-  function add() {
-    onChange([
-      ...zones,
-      { id: crypto.randomUUID(), region: "", price: "1.00", currency: "USD", free: false },
-    ])
-  }
-
-  // Disallow picking a region already used by another row.
-  const takenIds = useMemo(
-    () => new Set(zones.map(z => z.region).filter(Boolean)),
-    [zones],
+      <div className="flex flex-col gap-3">
+        <SubHeading
+          title="Rates by product type"
+          note="Every product of a type uses these rates. Change them here and they change for all of them."
+        />
+        <Tabs value={category} onValueChange={(v) => setCategory(v as ProductCategory)}>
+          <TabsList className="self-start">
+            {PRODUCT_CATEGORIES.map(c => (
+              <TabsTrigger key={c} value={c}>{c}</TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+        <RatesTable
+          zones={value.zones}
+          shipsEverywhereElse={value.shipsEverywhereElse}
+          rates={value.rates[category]}
+          onChange={(rates) => setRates(category, rates)}
+        />
+        <WorkedExample settings={value} />
+      </div>
+    </div>
   )
+}
+
+function SubHeading({ title, note }: { title: string; note: string }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <p className="text-small font-medium leading-none text-foreground">{title}</p>
+      <p className="text-xsmall text-muted-foreground">{note}</p>
+    </div>
+  )
+}
+
+// ─── Zones ───────────────────────────────────────────────────────────────────
+
+function ZoneList({
+  zones, onChange, shipsEverywhereElse, onShipsEverywhereElseChange,
+}: {
+  zones: ShippingZone[]
+  onChange: (next: ShippingZone[]) => void
+  shipsEverywhereElse: boolean
+  onShipsEverywhereElseChange: (v: boolean) => void
+}) {
+  const update = (id: string, patch: Partial<ShippingZone>) =>
+    onChange(zones.map(z => (z.id === id ? { ...z, ...patch } : z)))
+  const owner = new Map<string, string>()
+  for (const z of zones) for (const c of z.countries) owner.set(c, z.id)
 
   return (
     <div className="flex flex-col gap-3">
-      {/* Captions the whole zone table, not a single control. */}
-      {label && <p className="text-small leading-none font-normal text-foreground">{label}</p>}
-
-      {/* Column header row — only shown once we have ≥ 1 zone. Gives each
-           field its own identity so the empty Region pill's chevron
-           doesn't read as if it belongs to the Rate input next to it. */}
-      {zones.length > 0 && (
-        <div className="flex items-center gap-4 pr-1 pl-0">
-          <span className="w-48 shrink-0 text-2xsmall text-muted-foreground">Region</span>
-          <span className="flex-1 text-2xsmall text-muted-foreground">Rate</span>
-          {/* Trailing spacer matches the Free toggle + delete column width */}
-          <span className="w-[120px] shrink-0" aria-hidden="true" />
-        </div>
-      )}
-
       {zones.map(z => (
-        <ShippingZoneRow
-          key={z.id}
-          zone={z}
-          taken={takenIds}
-          onChange={(patch) => update(z.id, patch)}
-          onRemove={() => remove(z.id)}
-        />
+        <div key={z.id} className="flex flex-wrap items-start gap-3 sm:flex-nowrap">
+          <Input
+            size="lg"
+            value={z.name}
+            onChange={(e) => update(z.id, { name: e.target.value })}
+            placeholder="Zone name"
+            aria-label="Zone name"
+            className="w-full sm:w-44 sm:shrink-0"
+          />
+          <div className="min-w-0 flex-1">
+            <CountryChipsField
+              value={z.countries}
+              onChange={(countries) => update(z.id, { countries })}
+              isTakenElsewhere={(c) => owner.has(c) && owner.get(c) !== z.id}
+            />
+          </div>
+          <div className="flex h-12 items-center">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={`Remove ${z.name || "zone"}`}
+              onClick={() => onChange(zones.filter(x => x.id !== z.id))}
+            >
+              <Trash2 className="size-4" />
+            </Button>
+          </div>
+        </div>
       ))}
+
+      {/* The catch-all. Not a zone you edit: it is "every country not in a
+          zone above", so it can only be on or off. */}
+      <div className="flex items-center justify-between gap-3 rounded-2xl bg-muted px-4 py-3">
+        <span className="flex items-center gap-2 text-small text-foreground">
+          <Globe className="size-4 text-muted-foreground" />
+          Everywhere else
+          <span className="text-xsmall text-muted-foreground">every country not in a zone above</span>
+        </span>
+        <Switch
+          checked={shipsEverywhereElse}
+          onCheckedChange={onShipsEverywhereElseChange}
+          aria-label="Ship everywhere else"
+        />
+      </div>
+
       <Button
         variant="ghost"
         size="sm"
         className="self-start -ml-3"
-        onClick={add}
+        onClick={() => onChange([...zones, { id: crypto.randomUUID(), name: "", countries: [] }])}
       >
         <Plus className="size-4" />
-        Add shipping zone
+        Add zone
       </Button>
     </div>
   )
 }
 
-// ─── Single row ──────────────────────────────────────────────────────────────
+// ─── Rates ───────────────────────────────────────────────────────────────────
 
-function ShippingZoneRow({
-  zone, taken, onChange, onRemove,
+export function RatesTable({
+  zones, shipsEverywhereElse, rates, onChange, readOnly = false,
 }: {
-  zone: ShippingZone
-  taken: Set<string>
-  onChange: (patch: Partial<ShippingZone>) => void
-  onRemove: () => void
+  zones: ShippingZone[]
+  shipsEverywhereElse: boolean
+  rates: ZoneRates
+  onChange: (next: ZoneRates) => void
+  /** Show the rates without letting them be edited here (a listing that
+   *  follows its type's rates). */
+  readOnly?: boolean
 }) {
+  const rows = [
+    ...zones.map(z => ({
+      id: z.id,
+      name: z.name || "Unnamed zone",
+      // The countries under the name, unless the name already says it
+      // ("Germany" = Germany).
+      note: z.countries.length === 1
+        ? (countryName(z.countries[0]) === z.name ? "" : countryName(z.countries[0]))
+        : `${z.countries.length} countries`,
+    })),
+    ...(shipsEverywhereElse ? [{ id: EVERYWHERE_ELSE, name: "Everywhere else", note: "" }] : []),
+  ]
+  const set = (id: string, key: "first" | "additional", v: string) =>
+    onChange({ ...rates, [id]: { ...(rates[id] ?? { first: "", additional: "" }), [key]: v } })
+
   return (
-    <div className="flex items-center gap-4">
-      <div className="w-48 shrink-0">
-        <Select
-          value={zone.region}
-          onValueChange={(v) => v && onChange({ region: String(v) })}
-        >
-          <SelectTrigger className="w-full">
-            <SelectValue placeholder="Pick region" />
-          </SelectTrigger>
-          {/* Popup defaults to the trigger's width (192px), which clips
-               longer region names like "United Kingdom" against the
-               checkmark indicator. `w-auto` lets it size to content;
-               `min-w-(--anchor-width)` keeps it at least as wide as the
-               trigger so it doesn't shrink for short labels. */}
-          <SelectContent className="w-auto min-w-(--anchor-width)">
-            {(["Catch-all", "Continent / bloc", "Country"] as const).map(group => (
-              <SelectGroup key={group}>
-                <SelectLabel>{group}</SelectLabel>
-                {SHIPPING_REGIONS.filter(r => r.group === group).map(r => {
-                  const isTakenElsewhere = taken.has(r.id) && r.id !== zone.region
-                  return (
-                    <SelectItem
-                      key={r.id}
-                      value={r.id}
-                      disabled={isTakenElsewhere}
-                    >
-                      <MapPin className="text-muted-foreground" />
-                      {r.name}
-                      {isTakenElsewhere && (
-                        <span className="ml-auto text-2xsmall text-muted-foreground">In use</span>
-                      )}
-                    </SelectItem>
-                  )
-                })}
-              </SelectGroup>
-            ))}
-          </SelectContent>
-        </Select>
+    <div className="flex flex-col gap-2">
+      <div className="hidden items-center gap-3 sm:flex">
+        <span className="flex-1 text-2xsmall text-muted-foreground">Zone</span>
+        <span className="w-32 text-2xsmall text-muted-foreground">First item</span>
+        <span className="w-32 text-2xsmall text-muted-foreground">Each additional</span>
       </div>
+      {rows.map(row => (
+        <div key={row.id} className="flex flex-wrap items-center gap-3 sm:flex-nowrap">
+          <div className="flex min-w-0 flex-1 basis-full flex-col sm:basis-auto">
+            <span className="truncate text-small text-foreground">{row.name}</span>
+            {row.note && <span className="truncate text-2xsmall text-muted-foreground">{row.note}</span>}
+          </div>
+          {/* Fixed-width wrappers: Input renders its own wrapper, so a width
+              on the Input itself never reaches the row's flex layout. */}
+          <div className="w-32 shrink-0">
+          <Input
+            size="lg"
+            inputMode="decimal"
+            value={rates[row.id]?.first ?? ""}
+            onChange={(e) => set(row.id, "first", e.target.value)}
+            startText="$"
+            placeholder="0.00"
+            aria-label={`${row.name}: first item`}
+            disabled={readOnly}
+            className="tabular-nums"
+          />
+          </div>
+          <div className="w-32 shrink-0">
+          <Input
+            size="lg"
+            inputMode="decimal"
+            value={rates[row.id]?.additional ?? ""}
+            onChange={(e) => set(row.id, "additional", e.target.value)}
+            startText="$"
+            placeholder="0.00"
+            aria-label={`${row.name}: each additional item`}
+            disabled={readOnly}
+            className="tabular-nums"
+          />
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
 
-      <InputSelect
-        value={zone.free ? "" : zone.price}
-        onChange={(e) => onChange({ price: e.target.value })}
-        selectValue={zone.currency}
-        onSelectChange={(v) => onChange({ currency: v })}
-        options={CURRENCIES}
-        disabled={zone.free}
-        placeholder={zone.free ? "Free" : "1.00"}
-        className="flex-1"
-      />
+/* The rule, in the seller's own numbers: 1 LP + 2 CDs to the second zone
+   (or the first, if there is only one). Recomputed as rates change, so the
+   two-price model never needs explaining in prose. */
+function WorkedExample({ settings }: { settings: ShippingSettings }) {
+  const zone = settings.zones[1] ?? settings.zones[0]
+  if (!zone) return null
+  const v = settings.rates["Vinyl"]?.[zone.id]
+  const c = settings.rates["Compact Disc"]?.[zone.id]
+  if (!v || !c) return null
+  const total = shippingForOrder(settings.rates, zone.id, [
+    { category: "Vinyl", qty: 1 }, { category: "Compact Disc", qty: 2 },
+  ])
+  const n = (s: string) => `$${Number(s || 0).toFixed(2)}`
+  const vinylFirst = Number(v.first || 0) >= Number(c.first || 0)
+  const parts = vinylFirst
+    ? [n(v.first), `+${n(c.additional)}`, `+${n(c.additional)}`]
+    : [n(c.first), `+${n(v.additional)}`, `+${n(c.additional)}`]
+  return (
+    <p className="rounded-2xl bg-muted px-4 py-3 text-xsmall text-muted-foreground">
+      Example: 1 Vinyl + 2 Compact Discs to {zone.name || "this zone"} ={" "}
+      <span className="tabular-nums text-foreground">{parts.join(" ")} = ${total.toFixed(2)}</span>.
+      An order pays the highest first-item price once, then the additional price for everything else.
+    </p>
+  )
+}
 
-      <div className="flex items-center gap-2 shrink-0">
-        <Label htmlFor={`free-${zone.id}`} className="cursor-pointer text-xsmall text-muted-foreground">
-          Free
-        </Label>
-        <Switch
-          id={`free-${zone.id}`}
-          checked={zone.free}
-          onCheckedChange={(v) => onChange({ free: v })}
-        />
-      </div>
+// ─── Countries of a zone ─────────────────────────────────────────────────────
+//
+// The house pattern for a multi-value field (Artists in the Vinyl listing):
+// `ChipDismiss` chips ABOVE, one ordinary field BELOW to add the next value.
+// The field is the design-system Combobox, so typing "ita" finds Italy;
+// picking adds a chip and empties the field for the next one. A country
+// already in another zone is disabled ("In use").
+//
+// An earlier version hand-built chips INSIDE the field (Base UI's Chips
+// parts with ad-hoc classes). It skipped the Chip's optical offset and the
+// field's padding recipe, so the type sat visibly off in both.
 
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        onClick={onRemove}
-        aria-label="Remove shipping zone"
+function CountryChipsField({
+  value, onChange, isTakenElsewhere,
+}: {
+  value: string[]
+  onChange: (next: string[]) => void
+  isTakenElsewhere: (code: string) => boolean
+}) {
+  const [query, setQuery] = useState("")
+  return (
+    <div className="flex flex-col gap-2">
+      {value.length > 0 && (
+        <ChipGroup>
+          {value.map(code => (
+            <ChipDismiss key={code} onDismiss={() => onChange(value.filter(c => c !== code))}>
+              {countryName(code)}
+            </ChipDismiss>
+          ))}
+        </ChipGroup>
+      )}
+      <Combobox
+        items={COUNTRY_CODES_ALL}
+        itemToStringLabel={(c) => countryName(String(c))}
+        value={null}
+        onValueChange={(v) => {
+          if (v && !value.includes(String(v))) onChange([...value, String(v)])
+          setQuery("")
+        }}
+        inputValue={query}
+        onInputValueChange={setQuery}
       >
-        <Trash2 className="size-4" />
-      </Button>
+        <ComboboxTrigger placeholder={value.length ? "Add country" : "Pick countries"} />
+        <ComboboxContent className="max-h-[min(var(--available-height),280px)]">
+          {(code: string) => {
+            const taken = isTakenElsewhere(code) || value.includes(code)
+            return (
+              <ComboboxItem key={code} value={code} disabled={taken}>
+                {countryName(code)}
+                {taken && (
+                  <span className="ml-auto text-2xsmall text-muted-foreground">
+                    {value.includes(code) ? "Added" : "In use"}
+                  </span>
+                )}
+              </ComboboxItem>
+            )
+          }}
+        </ComboboxContent>
+      </Combobox>
     </div>
   )
 }

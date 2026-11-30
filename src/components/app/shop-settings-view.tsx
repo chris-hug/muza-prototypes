@@ -35,7 +35,7 @@ import {
 import { CheckboxField } from "@/components/ui/checkbox"
 import { useToast } from "@/components/ui/toast"
 import { cn } from "@/lib/utils"
-import { ShippingZoneEditor } from "@/components/app/shipping-zone-editor"
+import { ShippingSettingsEditor } from "@/components/app/shipping-zone-editor"
 import { COUNTRY_CODES, countryName } from "@/lib/countries"
 import {
   useShopSettings,
@@ -48,7 +48,7 @@ export function ShopSettingsView() {
   const { add: toast } = useToast()
   const {
     profile,   setProfile,
-    zones,     setZones,
+    shipping,  setShipping,
     templates, setTemplates,
     notifs,    setNotifs,
     legal,     setLegal,
@@ -76,8 +76,8 @@ export function ShopSettingsView() {
         </SectionShell>
 
         <SectionShell id="shipping" title="Shipping"
-          description="Default zones inherited by every listing. Buyers are matched to the first zone that contains their country — Worldwide acts as the fall-through.">
-          <ShippingZoneEditor zones={zones} onChange={setZones} />
+          description="Your own zones, and what each product type costs to ship there. A new product uses the rates for its type.">
+          <ShippingSettingsEditor value={shipping} onChange={setShipping} />
         </SectionShell>
 
         <SectionShell id="communication" title="Communication"
@@ -96,8 +96,8 @@ export function ShopSettingsView() {
         </SectionShell>
 
         <div className="flex items-center justify-end gap-3 pt-2">
-          <Button variant="outline">Discard</Button>
-          <Button onClick={() => toast({ type: "success", title: "Shop settings saved" } as never)}>
+          <Button size="lg" variant="outline">Discard</Button>
+          <Button size="lg" onClick={() => toast({ type: "success", title: "Shop settings saved" } as never)}>
             Save changes
           </Button>
         </div>
@@ -119,7 +119,7 @@ function OnboardingBanner({
     return (
       <div className="flex items-center justify-between gap-3 px-5 py-3 rounded-xl border border-border bg-background">
         <div className="flex items-center gap-2.5">
-          <span className="size-2 rounded-full bg-green-600 dark:bg-green-400 shrink-0" aria-hidden="true" />
+          <span className="size-2 rounded-full bg-success shrink-0" aria-hidden="true" />
           <p className="text-small text-foreground">Your shop is live.</p>
         </div>
         <p className="text-xsmall text-muted-foreground tabular-nums">All required setup complete</p>
@@ -165,7 +165,7 @@ function ChecklistItem({ done, label, onClick }: { done: boolean; label: string;
         className="group/check link-underline-group flex items-center gap-2 w-full text-left outline-none rounded-md"
       >
         {done
-          ? <CheckCircle2 className="size-4 text-green-600 dark:text-green-400 shrink-0" aria-hidden="true" />
+          ? <CheckCircle2 className="size-4 text-success shrink-0" aria-hidden="true" />
           : <Circle className="size-4 text-muted-foreground shrink-0" aria-hidden="true" />
         }
         <span className={cn(
@@ -423,7 +423,7 @@ function LegalSection({ legal, onChange }: {
           value={legal.taxResidency}
           onValueChange={(v) => v && onChange({ ...legal, taxResidency: String(v) })}
         >
-          <ComboboxTrigger placeholder="Search countries…" />
+          <ComboboxTrigger id="tax-residency" placeholder="Search countries…" />
           <ComboboxContent className="max-h-[min(var(--available-height),280px)]">
             {(code: string) => (
               <ComboboxItem key={code} value={code}>{countryName(code)}</ComboboxItem>
