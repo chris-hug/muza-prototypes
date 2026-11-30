@@ -30,10 +30,15 @@ import { Label } from "@/components/ui/label"
 import { FormItem, FormLabel, FormControl, FormDescription } from "@/components/ui/form"
 import { Textarea } from "@/components/ui/textarea"
 import { Switch } from "@/components/ui/switch"
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
+  DialogFooter, DialogClose,
+} from "@/components/ui/dialog"
 import { Chip, ChipDismiss, ChipGroup } from "@/components/ui/chip"
 import { InputSelect } from "@/components/ui/input-select"
-import { RatesTable } from "@/components/app/shipping-zone-editor"
-import { ratesFor, type ZoneRates } from "@/lib/shipping"
+import { RatesTable, typeNames } from "@/components/app/shipping-zone-editor"
+import { PRODUCT_COUNT } from "@/components/app/shop-my-products"
+import { PRODUCT_CATEGORIES, ratesFor, type ZoneRates } from "@/lib/shipping"
 import { CURRENCIES as SHOP_CURRENCIES } from "@/lib/cart"
 import { Separator } from "@/components/ui/separator"
 import { DatePicker } from "@/components/ui/date-picker"
@@ -1121,12 +1126,41 @@ function ShippingSection() {
   // under Shop settings › Shipping (see lib/shipping): the rate its type is
   // in — alone or grouped with others — or "Everything else". So the switch
   // says "your shop's rates", not "Vinyl rates": Vinyl may share its rate,
-  // or have none of its own. One that ships differently, a
-  // box set or a 10" with a hard mailer, turns the switch off and gets its
-  // own copy of the table, seeded from the Vinyl rates.
-  const { shipping, profile } = useShopSettings()
+  // or have none of its own.
+  //
+  // One that ships differently — a box set, a 10" with a hard mailer — turns
+  // the switch off and gets its own copy of the table. There it can change
+  // PRICES and switch off ZONES it does not go to. It cannot add a zone:
+  // zones are the shop's, one list for everything, or nobody could say where
+  // the shop ships.
+  //
+  // And the other way round: rates worked out here can be made the shop's.
+  // Asked for, never assumed — a button, then a dialog that says which rate
+  // changes and how many other products it carries with it. A seller pricing
+  // one odd parcel must not be asked on every save whether that is the new
+  // rule; a seller who has just found the right numbers should not have to
+  // retype them in Settings.
+  const { shipping, setShipping, profile } = useShopSettings()
   const [useTypeRates, setUseTypeRates] = useState(true)
   const [ownRates, setOwnRates] = useState<ZoneRates>(() => ratesFor(shipping, "Vinyl"))
+  const [excluded, setExcluded] = useState<string[]>([])
+  const [confirming, setConfirming] = useState(false)
+
+  const group = shipping.groups.find(g => g.types.includes("Vinyl"))
+  const rateName = group ? typeNames(group.types) : "everything else"
+  const others = (group ? group.types : PRODUCT_CATEGORIES.filter(c => !shipping.groups.some(g => g.types.includes(c))))
+    .reduce((n, t) => n + (PRODUCT_COUNT[t] ?? 0), 0)
+  const differs = JSON.stringify(ownRates) !== JSON.stringify(ratesFor(shipping, "Vinyl"))
+
+  const applyToShop = () => {
+    setShipping(group
+      ? { ...shipping, groups: shipping.groups.map(g => (g.id === group.id ? { ...g, rates: ownRates } : g)) }
+      : { ...shipping, baseRates: ownRates })
+    // Back on the shop's rates — they are these now. Unless this product
+    // also skips a zone: that part is its own and stays.
+    if (excluded.length === 0) setUseTypeRates(true)
+    setConfirming(false)
+  }
 
   return (
     <FormSection title="Shipping">
@@ -1137,14 +1171,15 @@ function ShippingSection() {
           </Label>
           <p className="text-xsmall text-muted-foreground">
             The rates set in Shop settings, and they follow when you change
-            them there. Turn off to set rates for this product only.
+            them there. Turn off to set prices for this product only, or to
+            stop shipping it to a zone.
           </p>
         </div>
         <Switch
           id="use-type-rates"
           checked={useTypeRates}
           onCheckedChange={(v) => {
-            if (!v) setOwnRates(ratesFor(shipping, "Vinyl"))
+            if (!v) { setOwnRates(ratesFor(shipping, "Vinyl")); setExcluded([]) }
             setUseTypeRates(v)
           }}
         />
@@ -1157,7 +1192,46 @@ function ShippingSection() {
         currencySymbol={SHOP_CURRENCIES[profile.currency]?.symbol ?? "$"}
         onChange={setOwnRates}
         readOnly={useTypeRates}
+        excluded={useTypeRates ? undefined : excluded}
+        onExcludedChange={setExcluded}
       />
+
+      {/* Only with prices that differ from the shop's: there is nothing to
+          take over otherwise. */}
+      {!useTypeRates && differs && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xsmall text-muted-foreground">
+            These prices apply to this product only.
+          </p>
+          <Button variant="outline" size="sm" onClick={() => setConfirming(true)}>
+            Use these rates for all {rateName}
+          </Button>
+        </div>
+      )}
+
+      {/* A Dialog, not an AlertDialog: its action is fixed to the destructive
+          button, and changing a rate deletes nothing. */}
+      <Dialog open={confirming} onOpenChange={setConfirming}>
+        {/* `max-w-lg` and a short decline label: at `max-w-md` the two lg
+            buttons ("Keep for this product only" + "Change rate") were wider
+            than the dialog and the primary one was cut off. */}
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Change your rate for {rateName}?</DialogTitle>
+            <DialogDescription>
+              This replaces the prices for {rateName} in Shop settings.{" "}
+              {others > 0
+                ? `${others} ${others === 1 ? "product ships" : "products ship"} at that rate and will change with it.`
+                : "No other product uses that rate yet."}
+              {excluded.length > 0 && " The zones switched off here stay off for this product only."}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose render={<Button size="lg" variant="outline" />}>This product only</DialogClose>
+            <Button size="lg" onClick={applyToShop}>Change rate</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </FormSection>
   )
 }
@@ -1406,15 +1480,23 @@ export function VinylCreateListing({
            scroll down (see the shell, home.tsx), and anything stuck under it
            has to follow. With plain `top-0` this bar stayed 54px down and the
            form scrolled through the gap above it. */}
-      <div className="sticky top-(--topbar-shift,0px) z-20 shrink-0 flex items-center justify-between gap-6 px-page pt-8 pb-6 border-b border-border bg-background transition-[top] duration-200 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none">
-        <div className="flex items-center gap-3">
+      {/* On a phone the bar is two lines and does NOT stick: back, title
+          and type on the first, the two actions sharing the second. As one
+          sticky row it had no room — the title wrapped, "Save draft" ran off
+          the right edge — and it stuck at the same `top` as the phone's own
+          sticky header, underneath it. From `sm` up it is the one sticky row
+          described above. */}
+      <div className="z-20 flex shrink-0 flex-col gap-4 border-b border-border bg-background px-page pt-4 pb-4 sm:sticky sm:top-(--topbar-shift,0px) sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:pt-8 sm:pb-6 sm:transition-[top] sm:duration-200 sm:ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none">
+        <div className="flex min-w-0 items-center gap-3">
           <Button variant="ghost" size="icon-sm" onClick={onCancel} aria-label="Back to products">
             <ArrowLeft className="size-4" />
           </Button>
-          <h1 className="text-xlarge font-medium text-foreground text-balance">{heading}</h1>
+          <h1 className="min-w-0 truncate text-xlarge font-medium text-foreground">{heading}</h1>
           <Badge variant="secondary"><Disc3 />Vinyl</Badge>
         </div>
-        <div className="flex items-center gap-3">
+        {/* The two actions split the row on a phone (`*:flex-1`) and take
+            their own width from `sm`. */}
+        <div className="flex items-center gap-3 *:flex-1 sm:*:flex-none">
           <Button size="lg" variant="outline" onClick={() => onSave(draft)}>Save draft</Button>
           <PublishButton mode={mode} onPublish={() => onPublish(draft)} />
         </div>
@@ -1479,7 +1561,7 @@ function PublishButton({ mode, onPublish }: {
   return (
     <TooltipProvider delay={200}>
       <Tooltip>
-        <TooltipTrigger render={<span className="inline-flex" />}>
+        <TooltipTrigger render={<span className="inline-flex *:flex-1" />}>
           {button}
         </TooltipTrigger>
         <TooltipContent side="bottom">

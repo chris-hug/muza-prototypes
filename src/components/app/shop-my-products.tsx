@@ -102,6 +102,11 @@ const PRODUCTS: Product[] = [
 
 // ─── Aggregated stats (consumed by parent views) ──────────────────────────────
 
+/** How many products there are of each type — what a change to a type's
+ *  shipping rate touches. */
+export const PRODUCT_COUNT = PRODUCTS.reduce<Record<string, number>>(
+  (acc, p) => ({ ...acc, [p.type]: (acc[p.type] ?? 0) + 1 }), {})
+
 export const SHOP_STATS = {
   listings: PRODUCTS.length,
   orders:   PRODUCTS.reduce((sum, p) => sum + p.sold, 0) }

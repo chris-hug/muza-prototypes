@@ -1626,6 +1626,19 @@ shipping, and the seller corrects numbers instead of building the table from
 nothing. With every zone removed the catch-all is called "Worldwide", not
 "Everywhere else": there is nothing left to be else to.
 
+**A single product can ship differently — and hand its rates back.** In the
+listing form, "Use your shop's shipping rates" is on by default; the table
+shows the shop's prices, locked. Off, the product gets its own copy: it can
+change PRICES and switch off ZONES it does not go to (a "Ships" switch per
+row). It cannot add a zone — zones are the shop's, one list for everything.
+When its prices differ from the shop's, "Use these rates for all Vinyl"
+offers to make them the shop's: a dialog names the rate that changes and how
+many products ship at it ("12 products ship at that rate and will change
+with it"), with "This product only" and "Change rate". Asked for by
+that button, never on save: pricing one odd parcel must not raise the
+question every time. Switched-off zones are never written back; they stay
+with the product.
+
 **Zones are a list, edited in a dialog.** Each zone is one row — name, then
 its first three countries by name and "+N" for the rest — with Edit and Remove; Edit (and New zone, the last row of the list)
 opens a dialog with the name and the countries as chips. With every chip on

@@ -26,6 +26,7 @@
 import { useEffect, useState } from "react"
 import { Plus, Trash2, Globe, Package } from "lucide-react"
 
+import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
@@ -318,7 +319,7 @@ function ZoneDialog({
 type RateSet = { key: "base"; rates: ZoneRates } | ({ key: "group" } & RateGroup)
 
 /** "CD", "CD and Cassette", "Vinyl, CD and Apparel". */
-const typeNames = (types: ProductCategory[]) => {
+export const typeNames = (types: ProductCategory[]) => {
   const n = types.map(t => TYPE_LABEL[t])
   return n.length <= 1 ? (n[0] ?? "") : `${n.slice(0, -1).join(", ")} and ${n[n.length - 1]}`
 }
@@ -553,8 +554,16 @@ function RatesDialog({
 
 export function RatesTable({
   zones, shipsEverywhereElse, rates, onChange, readOnly = false, currencySymbol = "$",
+  excluded, onExcludedChange,
 }: {
   currencySymbol?: string
+  /** Zone ids this table does NOT ship to. Pass it (with its setter) and
+   *  every row gets a "ships here" switch: a single product that goes less
+   *  far than the shop — a heavy box set that stays in Europe. The zones
+   *  themselves are always the shop's; a product can drop one, never add
+   *  one. Left out, the table has no switches (Shop settings). */
+  excluded?: string[]
+  onExcludedChange?: (next: string[]) => void
   zones: ShippingZone[]
   shipsEverywhereElse: boolean
   rates: ZoneRates
@@ -579,45 +588,72 @@ export function RatesTable({
     onChange({ ...rates, [id]: { ...(rates[id] ?? { first: "", additional: "" }), [key]: v } })
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-5 sm:gap-2">
       <div className="hidden items-center gap-3 sm:flex">
         <span className="flex-1 text-2xsmall text-muted-foreground">Zone</span>
         <span className="w-32 text-2xsmall text-muted-foreground">First item</span>
         <span className="w-32 text-2xsmall text-muted-foreground">Each additional</span>
+        {excluded && <span className="w-9 text-right text-2xsmall text-muted-foreground">Ships</span>}
       </div>
       {rows.map(row => (
-        <div key={row.id} className="flex flex-wrap items-center gap-3 sm:flex-nowrap">
-          <div className="flex min-w-0 flex-1 basis-full flex-col sm:basis-auto">
-            <span className="truncate text-small text-foreground">{row.name}</span>
-            {row.note && <span className="truncate text-2xsmall text-muted-foreground">{row.note}</span>}
+        /* Phone: two lines — the zone's name with its "ships" switch at the
+           end of the line, then the two prices side by side, each under its
+           own caption (the column heads are `sm` and up). Desktop: one row;
+           both wrappers dissolve (`sm:contents`) and the switch goes last
+           (`sm:order-last`). Left to wrap, the switch fell onto a line of its
+           own under the fields, a toggle with nothing to say what it
+           toggled; in a two-column grid the name got half the width and
+           "Everywhere else" was cut off. */
+        <div key={row.id} className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+          <div className="flex items-center justify-between gap-3 sm:contents">
+            <div className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate text-small text-foreground">{row.name}</span>
+              {row.note && <span className="truncate text-2xsmall text-muted-foreground">{row.note}</span>}
+            </div>
+            {excluded && (
+              <div className="flex shrink-0 justify-end sm:order-last sm:w-9">
+                <Switch
+                  checked={!excluded.includes(row.id)}
+                  disabled={readOnly}
+                  onCheckedChange={(on) => onExcludedChange?.(
+                    on ? excluded.filter(id => id !== row.id) : [...excluded, row.id],
+                  )}
+                  aria-label={`Ship to ${row.name}`}
+                />
+              </div>
+            )}
           </div>
-          {/* Fixed-width wrappers: Input renders its own wrapper, so a width
-              on the Input itself never reaches the row's flex layout. */}
-          <div className="w-32 shrink-0">
-          <Input
-            size="lg"
-            inputMode="decimal"
-            value={rates[row.id]?.first ?? ""}
-            onChange={(e) => set(row.id, "first", e.target.value)}
-            startText={currencySymbol}
-            placeholder="0.00"
-            aria-label={`${row.name}: first item`}
-            disabled={readOnly}
-            className="tabular-nums"
-          />
-          </div>
-          <div className="w-32 shrink-0">
-          <Input
-            size="lg"
-            inputMode="decimal"
-            value={rates[row.id]?.additional ?? ""}
-            onChange={(e) => set(row.id, "additional", e.target.value)}
-            startText={currencySymbol}
-            placeholder="0.00"
-            aria-label={`${row.name}: each additional item`}
-            disabled={readOnly}
-            className="tabular-nums"
-          />
+          {/* Wrappers carry the width: Input renders its own wrapper, so a
+              width on the Input itself never reaches the row's layout. */}
+          <div className="grid grid-cols-2 gap-3 sm:contents">
+            <div className="min-w-0 sm:w-32 sm:shrink-0">
+              <span className="mb-1 block text-2xsmall text-muted-foreground sm:hidden">First item</span>
+              <Input
+                size="lg"
+                inputMode="decimal"
+                value={rates[row.id]?.first ?? ""}
+                onChange={(e) => set(row.id, "first", e.target.value)}
+                startText={currencySymbol}
+                placeholder="0.00"
+                aria-label={`${row.name}: first item`}
+                disabled={readOnly || excluded?.includes(row.id)}
+                className="tabular-nums"
+              />
+            </div>
+            <div className="min-w-0 sm:w-32 sm:shrink-0">
+              <span className="mb-1 block text-2xsmall text-muted-foreground sm:hidden">Each additional</span>
+              <Input
+                size="lg"
+                inputMode="decimal"
+                value={rates[row.id]?.additional ?? ""}
+                onChange={(e) => set(row.id, "additional", e.target.value)}
+                startText={currencySymbol}
+                placeholder="0.00"
+                aria-label={`${row.name}: each additional item`}
+                disabled={readOnly || excluded?.includes(row.id)}
+                className="tabular-nums"
+              />
+            </div>
           </div>
         </div>
       ))}

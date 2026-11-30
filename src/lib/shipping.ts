@@ -23,7 +23,8 @@
  *   or a cassette is lighter) get rates of their own. A product takes its
  *   type's rates if the type has any, otherwise the general ones; one product
  *   that ships differently again (a box set) overrides its own in the
- *   listing form.
+ *   listing form — prices, and which of the shop's zones it goes to — and
+ *   can hand its prices back as the shop's rate, on request.
  *
  *   The first version gave EVERY category its own full table, behind five
  *   tabs: 5 types × 4 zones × 2 prices = 40 numbers, eight visible at a time,
