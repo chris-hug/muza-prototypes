@@ -13,6 +13,7 @@ contract:
   - "[color] **Dark mode reassigns the pointer, not the colour.** `--primary` moves from one primitive to another; neither primitive changes. That is the entire mechanism, and it is why a hard-coded colour cannot follow."
   - "[color] **Always `oklch`, and never a clipped value.** A colour that falls outside the display gamut is silently clamped, so two tokens that read as different in the file render identically on screen."
   - "[token] **Never `gray-*`, `slate-*`, `zinc-*` or `stone-*`.** Muza's neutral is warm and olive-tinted; Tailwind's are cool and grey, so one borrowed class reads as a different product on the same screen. Use `neutral-*` or, better, a semantic token."
+  - "[token] **Status colour only through `destructive`, `warning` or `success`.** Never a raw `green-*`, `amber-*` or `yellow-*`: a borrowed shade is a second, unnamed status colour that skips dark mode's re-pointing. The token for dots, icons and short text; `-surface` + `-ink` for a tinted badge."
   - "[token] **Never a hardcoded hex.** Every colour is a CSS variable, because a literal cannot follow the pointer when dark mode reassigns it — and nothing in the build catches one."
 ---
 
@@ -57,8 +58,14 @@ reading the stylesheet gets the same sentence as someone reading this page,
 and a new token is undocumented in exactly one place instead of silently
 undocumented everywhere.
 
-A primitive has none, and its cell reads `—`. It is a colour; what it is *for*
-is whichever semantic tokens point at it, and those are the rows above.
+A primitive has no comment of its own: it is a colour, and what it is *for*
+is whichever semantic tokens point at it. So its cell shows exactly that, the
+resolution read backwards: `--success (light)`, `--success-ink (light)`
+and `--success-surface (dark)` under `--muza-green-800`, with the mode named
+when the pointer holds in only one of them. A computed token counts under the
+primitive it mixes from. A step nothing points at reads "not used yet" — a
+ramp is complete on purpose, so an unused step is normal, but it is visible.
+(`usedBy()` in `src/lib/tokens.ts`, read from the same `app.css` blocks.)
 
 ## Why oklch
 
@@ -146,6 +153,48 @@ it.
 
 Nothing persists. Reset removes the inline properties; leaving the section does
 the same, so a half-finished experiment does not follow you around the app.
+
+## Status: destructive, warning, success
+
+Three meanings, three families, and nothing else carries them. They sit
+together in the table above as the **status** set.
+
+| Token | Means | For example |
+|---|---|---|
+| `destructive` | something is lost, or must not be done | delete and its confirmation, a failed payment |
+| `warning` | something needs you, nothing is lost | low stock, an imported source not connected, a partial match |
+| `success` | done and fine | delivered, saved, copied, the shop is live |
+
+Each has three steps:
+
+- **`success` / `warning`** for a dot, an icon or a short piece of text on the
+  page: `text-success`, `bg-success`. At least 5:1 on the page in both modes.
+- **`-surface` + `-ink`** for a tinted badge: `bg-success-surface
+  text-success-ink`. About 8:1. `BADGE_MINT` in `badge.tsx` is exactly this
+  pair, so a Delivered order, a sale and a full upload match share one green.
+
+The semantic tokens point at the **red**, **green** and **amber** scales in the
+primitive layer. Primitives are a palette ordered by hue, named by what they
+*are* (`--muza-green-600`), never by what they are for: a first draft named
+them `--muza-mint-signal-light` and grouped them as "mint & honey" beside
+"tw red", which put meaning and origin into the layer that holds neither.
+Meaning is the semantic token's job; the primitive is only a colour.
+
+Green and amber start from the Mint and Honey pairs of the avatar palette
+(`src/lib/avatar.ts`), which the badges already used, so status colour belongs
+to the same warm family as everything else. Before, the code borrowed
+Tailwind's `green-600`, `green-500`, `amber-600` and `yellow-700` in a dozen
+places, each with its own hand-written `dark:` partner: three different greens
+for "good", none of them the system's.
+
+A colour that only *looks* like a status is not one. `updated` on the
+design-system flags stays Honey by hex, and an order that is `shipped` stays
+amber for now: an update and a parcel in transit are not warnings, and
+borrowing the warning token would say they are. Both are baselined in
+`scripts/conformance.mjs` until they get colours of their own.
+
+`npm run check:docs` fails on any new `green-*`, `emerald-*`, `lime-*`,
+`yellow-*` or `amber-*` class.
 
 ## It used to hold three copies of itself
 

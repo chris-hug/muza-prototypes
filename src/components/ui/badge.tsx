@@ -19,15 +19,14 @@ import { cn } from "@/lib/utils"
 //   text-2xsmall font-normal leading-none · icon slot: size-3 (12px)
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** The Mint pair from the avatar palette (`src/lib/avatar.ts`): the system's
- *  one soft green. Exported because every "good" state uses it — the `new`
- *  variant, a sale on a product, an order marked Delivered, a full match in
- *  the upload dialog — and they used Tailwind's `green-*` before, a second
- *  green with no place in the palette. One constant, so the greens cannot
- *  drift apart again. */
+/** The success badge: `--success-surface` + `--success-ink`, the Mint pair
+ *  from the avatar palette (`src/lib/avatar.ts`), now a semantic token in
+ *  app.css. Every "good" state uses it — the `new` variant, a sale on a
+ *  product, an order marked Delivered, a full match in the upload dialog.
+ *  (`updated` keeps its Honey hex on purpose: an update is not a warning,
+ *  and the warning tokens carry that meaning only.) */
 export const BADGE_MINT =
-  "bg-[#F4FAF6] text-[#27563F] border-[#27563F]/15 " +
-  "dark:bg-[#27563F] dark:text-[#F4FAF6] dark:border-[#F4FAF6]/15"
+  "bg-success-surface text-success-ink border-success-ink/15"
 
 const badgeVariants = cva(
   [

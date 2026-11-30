@@ -372,7 +372,7 @@ function TimelineSection({ events }: { events: TimelineEvent[] }) {
   const dotClass = (kind: TimelineEvent["kind"]) => cn(
     "shrink-0 size-2 rounded-full",
     kind === "warning" ? "bg-destructive" :
-    kind === "success" ? "bg-green-600 dark:bg-green-400" :
+    kind === "success" ? "bg-success" :
                           "bg-foreground/40",
   )
   return (

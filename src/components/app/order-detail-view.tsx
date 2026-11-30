@@ -571,7 +571,7 @@ function TimelineSection({ d }: { d: OrderDetail }) {
   const dotClass = (kind: TimelineEvent["kind"]) => cn(
     "shrink-0 size-2 rounded-full",
     kind === "warning" ? "bg-destructive" :
-    kind === "success" ? "bg-green-600 dark:bg-green-400" :
+    kind === "success" ? "bg-success" :
                           "bg-foreground/40",
   )
 
@@ -857,7 +857,7 @@ function CopyButton({ value }: { value: string }) {
       className="text-muted-foreground hover:text-foreground transition-[color,background-color,border-color,outline-color,opacity] opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
       aria-label={`Copy ${value}`}
     >
-      {copied ? <CheckCircle2 className="size-3.5 text-green-600 dark:text-green-400" /> : <Copy className="size-3.5" />}
+      {copied ? <CheckCircle2 className="size-3.5 text-success" /> : <Copy className="size-3.5" />}
     </button>
   )
 }

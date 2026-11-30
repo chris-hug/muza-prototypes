@@ -82,9 +82,9 @@ export const toastCloseButtonClass = cn(
 const ICON_CLS = "relative size-4 shrink-0 self-center mt-0 sm:self-start sm:mt-[3px]"
 const ToastIcon: Record<string, React.ReactNode> = {
   default: <InfoIcon        className={cn(ICON_CLS, "text-muted-foreground")} />,
-  success: <CheckCircleIcon className={cn(ICON_CLS, "text-green-600 dark:text-green-400")} />,
+  success: <CheckCircleIcon className={cn(ICON_CLS, "text-success")} />,
   error:   <AlertCircleIcon className={cn(ICON_CLS, "text-destructive")} />,
-  warning: <AlertCircleIcon className={cn(ICON_CLS, "text-yellow-600 dark:text-yellow-400")} />,
+  warning: <AlertCircleIcon className={cn(ICON_CLS, "text-warning")} />,
   info:    <InfoIcon        className={cn(ICON_CLS, "text-blue-600 dark:text-blue-400")} />,
   loading: (
     <svg className={cn(ICON_CLS, "animate-spin text-muted-foreground")} viewBox="0 0 24 24" fill="none">

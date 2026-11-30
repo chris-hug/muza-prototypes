@@ -129,6 +129,35 @@ export function darkDecl(name: string): TokenDecl | undefined {
   return DARK_BY_NAME.get(name)
 }
 
+/*
+ * The resolution read BACKWARDS: which semantic tokens point at a primitive,
+ * and in which mode. A semantic row says "--success → --muza-green-600"; a
+ * primitive row answers "--muza-green-600: --success (light)". Any `var()`
+ * in the value counts, so a computed token (`color-mix(…, var(--x))`) is
+ * listed under the primitive it mixes from.
+ */
+export interface PrimitiveUse { token: string; modes: Array<"light" | "dark"> }
+
+const refsIn = (value: string) => [...value.matchAll(/var\(\s*--([\w-]+)\s*\)/g)].map(m => m[1])
+
+export function usedBy(primitive: string): PrimitiveUse[] {
+  const out = new Map<string, Set<"light" | "dark">>()
+  const add = (token: string, mode: "light" | "dark") => {
+    if (!out.has(token)) out.set(token, new Set())
+    out.get(token)!.add(mode)
+  }
+  for (const t of SEMANTIC_LIGHT) if (refsIn(t.value).includes(primitive)) add(t.name, "light")
+  for (const t of SEMANTIC_DARK)  if (refsIn(t.value).includes(primitive)) add(t.name, "dark")
+  // A token `.dark` does not redeclare keeps its light value in dark mode too.
+  for (const t of SEMANTIC_LIGHT) {
+    if (!DARK_BY_NAME.has(t.name) && refsIn(t.value).includes(primitive)) add(t.name, "dark")
+  }
+  return [...out].map(([token, modes]) => ({
+    token,
+    modes: (["light", "dark"] as const).filter(m => modes.has(m)),
+  }))
+}
+
 /** Primitives grouped under their `/* … *\/` heading, in source order. */
 export function primitiveGroups(): Array<{ label: string; tokens: TokenDecl[] }> {
   const out: Array<{ label: string; tokens: TokenDecl[] }> = []
@@ -150,24 +179,33 @@ export function primitiveGroups(): Array<{ label: string; tokens: TokenDecl[] }>
  * of contents with a single entry.
  *
  * The prefixes are the real structure: `--sidebar-*` and `--chart-*` are
- * self-contained sets that only their own surface uses, and everything else is
- * the vocabulary every component draws from.
+ * self-contained sets that only their own surface uses; `status` gathers
+ * destructive / warning / success; everything else is the vocabulary every
+ * component draws from.
  */
-const SEMANTIC_SETS: Array<{ label: string; prefix: string }> = [
-  { label: "sidebar", prefix: "sidebar-" },
-  { label: "chart",   prefix: "chart-" },
+const SEMANTIC_SETS: Array<{ label: string; prefixes: string[] }> = [
+  { label: "sidebar", prefixes: ["sidebar-"] },
+  { label: "chart",   prefixes: ["chart-"] },
+  // destructive · warning · success: the three status meanings, shown as one
+  // set so their rules read side by side (see the STATUS comment in app.css).
+  { label: "status",  prefixes: ["destructive", "warning", "success"] },
 ]
 
 export function semanticGroups(): Array<{ label: string; tokens: TokenDecl[] }> {
   const setFor = (name: string) =>
-    SEMANTIC_SETS.find(s => name.startsWith(s.prefix))?.label ?? "core"
+    SEMANTIC_SETS.find(s => s.prefixes.some(p => name.startsWith(p)))?.label ?? "core"
 
+  // One group per label, in order of first appearance. The status tokens sit
+  // mid-block in app.css (beside `--destructive`), so grouping only
+  // CONSECUTIVE runs split "core" in two around them.
   const out: Array<{ label: string; tokens: TokenDecl[] }> = []
   for (const t of SEMANTIC_LIGHT) {
     const label = setFor(t.name)
-    const last = out[out.length - 1]
-    if (last && last.label === label) last.tokens.push(t)
+    const group = out.find(g => g.label === label)
+    if (group) group.tokens.push(t)
     else out.push({ label, tokens: [t] })
   }
-  return out
+  // Core first, status straight after it, then the self-contained sets.
+  const rank = (l: string) => ["core", "status"].indexOf(l) === -1 ? 2 : ["core", "status"].indexOf(l)
+  return out.sort((a, b) => rank(a.label) - rank(b.label))
 }

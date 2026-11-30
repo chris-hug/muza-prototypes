@@ -752,7 +752,12 @@
   --color-accent:                  var(--accent);
   --color-accent-foreground:       var(--accent-foreground);
   --color-destructive:             var(--destructive);
+  --color-success:                 var(--success);
+  --color-success-surface:         var(--success-surface);
+  --color-success-ink:             var(--success-ink);
   --color-warning:                 var(--warning);
+  --color-warning-surface:         var(--warning-surface);
+  --color-warning-ink:             var(--warning-ink);
   --color-destructive-hover:       var(--destructive-hover);
   --color-destructive-active:      var(--destructive-active);
   --color-destructive-foreground:  var(--destructive-foreground);
@@ -1046,13 +1051,53 @@
   --muza-neutrals-900:   oklch(22.61% 0.0077 95.4);    /* #1D1C18 */
   --muza-neutrals-950:   oklch(15.55% 0.0204 108.6);   /* #0D0D04 = muza-black */
 
-  /* tailwind colors/red */
-  --tw-red-50:           oklch(97.05% 0.0129 17);      /* #FEF2F2 */
-  --tw-red-600:          oklch(57.71% 0.2151 27.3);    /* #DC2626 */
-  --tw-red-900:          oklch(39.59% 0.1331 25.7);    /* #7F1D1D */
+  /* Status hues — full 50–950 ramps, one per meaning the semantic layer
+     needs (destructive · success · warning). The steps the tokens point at
+     are fixed points, chosen for contrast: red 600 / 900, green 600 / 400 on
+     the light / dark page and 50 + 800 for a badge, amber 700 / 300 and
+     50 + 900. Every other step is interpolated in oklch between them along
+     the usual lightness curve, chroma reduced where needed so nothing is
+     clipped. Green and amber start from the Mint and Honey pairs of the
+     avatar palette (src/lib/avatar.ts): the system's warm family, not
+     Tailwind's. */
+/* muza colors/red */
+  --muza-red-50:         oklch(97.05% 0.0129 17.0);     /* #FEF2F2 */
+  --muza-red-100:        oklch(94.21% 0.0290 18.7);     /* #FFE5E4 */
+  --muza-red-200:        oklch(89.47% 0.0540 20.4);     /* #FECFCD */
+  --muza-red-300:        oklch(82.36% 0.0983 22.1);     /* #FFACA8 */
+  --muza-red-400:        oklch(72.88% 0.1670 23.9);     /* #FF7773 */
+  --muza-red-500:        oklch(64.82% 0.2156 25.6);     /* #F64343 */
+  --muza-red-600:        oklch(57.71% 0.2151 27.3);     /* #DC2626 */
+  --muza-red-700:        oklch(51.37% 0.1969 26.8);     /* #BE181E */
+  --muza-red-800:        oklch(45.03% 0.1658 26.2);     /* #9D1A1D */
+  --muza-red-900:        oklch(39.59% 0.1331 25.7);     /* #7F1D1D */
+  --muza-red-950:        oklch(29.59% 0.0968 25.7);     /* #531111 */
 
-  /* tailwind colors/amber */
-  --tw-amber-500:        oklch(76.86% 0.1647 70.08);   /* #F59E0B */
+  /* muza colors/green */
+  --muza-green-50:       oklch(97.95% 0.0082 157.1);    /* #F4FAF6 */
+  --muza-green-100:      oklch(95.05% 0.0204 157.3);    /* #E4F3E9 */
+  --muza-green-200:      oklch(90.21% 0.0435 157.4);    /* #C8E8D4 */
+  --muza-green-300:      oklch(82.95% 0.0812 157.6);    /* #9BD8B3 */
+  --muza-green-400:      oklch(73.27% 0.1243 157.8);    /* #5BC08A */
+  --muza-green-500:      oklch(61.99% 0.1266 156.6);    /* #339C66 */
+  --muza-green-600:      oklch(52.03% 0.1016 155.4);    /* #2E7A4F */
+  --muza-green-700:      oklch(46.66% 0.0850 157.9);    /* #296847 */
+  --muza-green-800:      oklch(41.28% 0.0651 160.3);    /* #27563F */
+  --muza-green-900:      oklch(35.28% 0.0512 160.3);    /* #214432 */
+  --muza-green-950:      oklch(25.28% 0.0372 160.3);    /* #11281C */
+
+  /* muza colors/amber */
+  --muza-amber-50:       oklch(97.75% 0.0320 95.4);     /* #FEF8E0 */
+  --muza-amber-100:      oklch(94.50% 0.0629 90.5);     /* #FDECBD */
+  --muza-amber-200:      oklch(89.08% 0.1047 85.5);     /* #FAD688 */
+  --muza-amber-300:      oklch(80.95% 0.1491 80.6);     /* #F2B53A */
+  --muza-amber-400:      oklch(72.84% 0.1528 75.3);     /* #DE9704 */
+  --muza-amber-500:      oklch(65.95% 0.1421 70.0);     /* #C88003 */
+  --muza-amber-600:      oklch(59.87% 0.1343 64.8);     /* #B56C01 */
+  --muza-amber-700:      oklch(54.19% 0.1256 59.5);     /* #A35A06 */
+  --muza-amber-800:      oklch(46.95% 0.0984 72.1);     /* #7C5005 */
+  --muza-amber-900:      oklch(40.75% 0.0734 84.7);     /* #5C4612 */
+  --muza-amber-950:      oklch(30.75% 0.0534 84.7);     /* #3C2D0B */
 
   /* Alpha primitives */
   --muza-neutrals-a75-700: oklch(44.13% 0.0237 107.4 / 0.75);  /* #545445 @75% */
@@ -1124,19 +1169,27 @@
   --accent:                  var(--muza-neutrals-100);        /* keyboard focus and hover inside menus — not a brand colour */
   --accent-foreground:       var(--muza-neutrals-900);        /* text on an accent surface */
 
-  --destructive:             var(--tw-red-600);               /* delete and its confirmation, and nothing else */
-  /* Something needs you but nothing is lost: an imported source that is not
-     connected (the dot in its "Imported" badge). Never for delete — that is
-     `destructive`. Amber reads on both the light and the dark page, so one
-     value serves both modes. */
-  --warning:                 var(--tw-amber-500);
+  --destructive:             var(--muza-red-600);               /* delete and its confirmation, and nothing else */
   /* Was a plain alpha (`/85`, `/70`) on the Button. Alpha mixes with whatever
      is BEHIND the button, so the same press read differently on a card, a
      dialog and a photo. A computed mix is the surface's own colour, like
      every other fill here. */
-  --destructive-hover:       color-mix(in srgb, black 12%, var(--tw-red-600));
-  --destructive-active:      color-mix(in srgb, black 24%, var(--tw-red-600));
-  --destructive-foreground:  var(--tw-red-50);                /* ink on a destructive fill */
+  --destructive-hover:       color-mix(in srgb, black 12%, var(--muza-red-600));
+  --destructive-active:      color-mix(in srgb, black 24%, var(--muza-red-600));
+  --destructive-foreground:  var(--muza-red-50);                /* ink on a destructive fill */
+  /* STATUS. Three meanings, three families, and nothing else carries them:
+       destructive  something is lost or must not be done (delete, failed)
+       warning      something needs you but nothing is lost (low stock, an
+                    imported source not connected, a partial match)
+       success      done and fine (delivered, saved, copied, shop is live)
+     Each: the token itself for dots, icons and short text; `-surface` +
+     `-ink` for a tinted badge. Never a raw green-600 / amber-600 / yellow-*. */
+  --success:                 var(--muza-green-600);   /* done and fine — delivered, saved, copied, shop live. Dots, icons, short text */
+  --success-surface:         var(--muza-green-50);           /* a success badge's fill */
+  --success-ink:             var(--muza-green-800);           /* text on a success badge */
+  --warning:                 var(--muza-amber-700);  /* needs you, nothing lost — low stock, not connected, partial match */
+  --warning-surface:         var(--muza-amber-50);          /* a warning badge's fill */
+  --warning-ink:             var(--muza-amber-900);          /* text on a warning badge */
 
   --border:                  var(--muza-neutrals-300);        /* every hairline: field borders, dividers, table rules */
   --input:                   var(--muza-neutrals-200);        /* inactive tracks and fills — Progress, Slider, Meter, Switch off */
@@ -1196,12 +1249,17 @@
   --accent:                  var(--muza-neutrals-800);
   --accent-foreground:       var(--muza-neutrals-50);
 
-  --destructive:             var(--tw-red-900);
-  --warning:                 var(--tw-amber-500);
+  --destructive:             var(--muza-red-900);
   /* Dark starts from red-900, so darkening would go to mud — it lifts. */
-  --destructive-hover:       color-mix(in srgb, white 12%, var(--tw-red-900));
-  --destructive-active:      color-mix(in srgb, white 24%, var(--tw-red-900));
-  --destructive-foreground:  var(--tw-red-50);
+  --destructive-hover:       color-mix(in srgb, white 12%, var(--muza-red-900));
+  --destructive-active:      color-mix(in srgb, white 24%, var(--muza-red-900));
+  --destructive-foreground:  var(--muza-red-50);
+  --success:                 var(--muza-green-400);
+  --success-surface:         var(--muza-green-800);
+  --success-ink:             var(--muza-green-50);
+  --warning:                 var(--muza-amber-300);
+  --warning-surface:         var(--muza-amber-900);
+  --warning-ink:             var(--muza-amber-50);
 
   --border:                  var(--muza-neutrals-700);
   --input:                   var(--muza-neutrals-800);
@@ -1271,11 +1329,16 @@
   --accent:                  var(--muza-neutrals-100);
   --accent-foreground:       var(--muza-neutrals-900);
 
-  --destructive:             var(--tw-red-600);
-  --warning:                 var(--tw-amber-500);
-  --destructive-hover:       color-mix(in srgb, black 12%, var(--tw-red-600));
-  --destructive-active:      color-mix(in srgb, black 24%, var(--tw-red-600));
-  --destructive-foreground:  var(--tw-red-50);
+  --destructive:             var(--muza-red-600);
+  --destructive-hover:       color-mix(in srgb, black 12%, var(--muza-red-600));
+  --destructive-active:      color-mix(in srgb, black 24%, var(--muza-red-600));
+  --destructive-foreground:  var(--muza-red-50);
+  --success:                 var(--muza-green-600);
+  --success-surface:         var(--muza-green-50);
+  --success-ink:             var(--muza-green-800);
+  --warning:                 var(--muza-amber-700);
+  --warning-surface:         var(--muza-amber-50);
+  --warning-ink:             var(--muza-amber-900);
 
   --border:                  var(--muza-neutrals-300);
   --input:                   var(--muza-neutrals-200);

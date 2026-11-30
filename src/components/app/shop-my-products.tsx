@@ -371,7 +371,7 @@ function ProductRow({ product, isSelected, onSelect, status, onStatusChange, onE
         {product.stock === null ? (
           <span className="text-xsmall font-normal text-muted-foreground tabular-nums">∞</span>
         ) : isLowStock ? (
-          <span className="text-xsmall font-medium text-amber-600 dark:text-amber-400 tabular-nums">{product.stock}</span>
+          <span className="text-xsmall font-medium text-warning tabular-nums">{product.stock}</span>
         ) : (
           <span className="text-xsmall font-normal text-muted-foreground tabular-nums">{product.stock}</span>
         )}

@@ -38,6 +38,12 @@ const RULES = [
     test: /\b(?:bg|text|border|ring|fill|divide)-(?:gray|slate|zinc|stone)-\d{2,3}\b/g,
   },
   {
+    id: "token/no-tailwind-status",
+    contract: "[token] Status colour only through destructive / warning / success — colors.md",
+    why: "A raw green or amber is a second, unnamed status colour: it skips dark mode's re-pointing and says 'good' or 'careful' in a shade the system never chose.",
+    test: /\b(?:bg|text|border|ring|fill|stroke)-(?:green|emerald|lime|yellow|amber)-\d{2,3}\b/g,
+  },
+  {
     id: "type/no-primitives",
     contract: "[type] Name the semantic alias, never the primitive — typography.md",
     why: "The alias is where a decision lives; a primitive at a call site opts out of every later change to the scale.",
@@ -122,13 +128,18 @@ const BASELINE = {
     note: "Same Visa colours as manage-v2.tsx — and the same two files carry the same logo twice, " +
           "which is its own finding.",
   },
+  "src/components/ui/order-status-badge.tsx": {
+    rule: "token/no-tailwind-status",
+    note: "`shipped` is amber, `new` blue, `cancelled` red — Tailwind tints with hand-written dark: variants. " +
+          "Shipped is in transit, not a warning, so it must not take the warning tokens. Needs order-state " +
+          "colours decided as their own set (or a neutral badge), not a rename.",
+  },
   "src/components/ui/badge.tsx": {
     rule: "token/no-hex",
-    note: "14 hex values across three variants — success / new / updated — borrowed from the avatar palette. " +
-          "They hand-write their own `dark:` variants, which is precisely the workaround the rule " +
-          "exists to prevent. Only the design-system page and its examples use them: `new` and `updated` " +
-          "flag DS sections, and `success` has no call site at all. Needs tokens defining, or an explicit " +
-          "decision that DS chrome is exempt — either way a design call, not a rename.",
+    note: "10 hex values across two variants. `new` moved to the success tokens " +
+          "(--success-surface / --success-ink, Nov 2026). Left: `updated` (Honey, a DS-section flag — an " +
+          "update is not a warning, so it must not borrow the warning tokens) and `success` (#00D5A3 fill, " +
+          "no call site; misnamed now that `success` is a status token). Needs a DS-chrome decision, not a rename.",
   },
 }
 

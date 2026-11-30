@@ -84,6 +84,13 @@ export const SECTION_STATUS: Record<string, SectionStatusEntry> = {
   // Six copies of the same sortable column pulled into one — and given the
   // focus ring none of them had.
   "Sort Header": { status: "new" },
+  // Status tokens: `success` / `warning` (+ `-surface` / `-ink`) join
+  // `destructive` as one "status" set, built on the Mint and Honey pairs.
+  // Raw green / amber / yellow classes now fail check:docs.
+  "Colors": { status: "updated" },
+  // Never flips sides any more (the flip froze Shop settings); caps itself at
+  // the space left; `ComboboxTrigger` takes an `id` so a Label names it.
+  "Combobox": { status: "updated" },
   // Badges cleared. Add `new` / `updated` (or `concept` for "Not used
   // yet") entries here to flag a cycle's work; graduate with
   // `npm run release -- --clear`. (Phase 2 badges are a separate list —

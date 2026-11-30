@@ -1352,7 +1352,7 @@ function StepTrackMatching({
         <Badge className={cn(
           "border-transparent",
           matched === tracks.length ? BADGE_MINT
-            : matched > 0          ? "bg-yellow-50 text-yellow-700"
+            : matched > 0          ? "bg-warning-surface text-warning-ink"
                                    : "bg-red-50 text-red-600"
         )}>
           {matched}/{tracks.length} Matches
@@ -1623,7 +1623,7 @@ function FileRow({ file, onRemove }: { file: UploadFile; onRemove: () => void })
       </div>
       <span className="text-xsmall text-muted-foreground font-normal shrink-0">{file.size}</span>
       {file.done
-        ? <Check className="size-4 text-green-500 shrink-0" />
+        ? <Check className="size-4 text-success shrink-0" />
         : <Loader2 className="size-4 text-muted-foreground animate-spin shrink-0" />
       }
       <button
