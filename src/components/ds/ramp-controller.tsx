@@ -33,7 +33,7 @@
  */
 
 import * as React from "react"
-import { Check, Copy, Pin, PinOff, RotateCcw, Save, Undo2, Redo2 } from "lucide-react"
+import { Check, Copy, Pin, PinOff, Undo2, Redo2 } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -47,6 +47,7 @@ import {
   type Theme, type ThemeRamp,
 } from "@/lib/themes"
 import { IconSwap } from "@/components/ui/icon-swap"
+import { themeDraft, useThemeDraft } from "@/lib/theme-draft"
 
 /* ── The two ramps ─────────────────────────────────────────────────────── */
 const RAMPS = [
@@ -172,6 +173,11 @@ export function RampController() {
   const [state, setState] = React.useState<State>(initial)
   const [name, setName] = React.useState("my-theme")
   const [saved, setSaved] = React.useState<string[]>([])
+  /* The theme the page currently stands on, and its state as loaded or last
+     saved. "Unsaved changes" is the distance from it: with no distance there
+     is nothing to save, so Save does not show. */
+  const [activeTheme, setActiveTheme] = React.useState(DEFAULT_THEME?.name ?? "muza-default")
+  const [base, setBase] = React.useState<State>(initial)
   const [copied, setCopied] = React.useState(false)
 
   /* Undo is a stack of whole states, not of diffs: a colour tool's changes are
@@ -186,6 +192,7 @@ export function RampController() {
     future.current = []
     setState(next)
     setDepth({ past: past.current.length, future: 0 })
+    themeDraft.pushRamp()
   }, [state])
 
   const undo = React.useCallback(() => {
@@ -204,11 +211,26 @@ export function RampController() {
     setDepth({ past: past.current.length, future: future.current.length })
   }, [state])
 
+  /* This stack is stepped BY the shared history (lib/theme-draft), which
+     knows whether the last thing done was a ramp change or a table edit.
+     ⌘Z goes to that history too, never straight to this stack. */
+  const rampSteps = React.useRef({ undo, redo })
+  rampSteps.current = { undo, redo }
+  React.useEffect(() => {
+    themeDraft.registerRamp({
+      undo: () => rampSteps.current.undo(),
+      redo: () => rampSteps.current.redo(),
+    })
+    return () => themeDraft.registerRamp(null)
+  }, [])
+
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "z") return
+      // Typing in a field keeps the field's own undo.
+      if ((e.target as HTMLElement)?.closest?.("input, textarea")) return
       e.preventDefault()
-      if (e.shiftKey) redo(); else undo()
+      if (e.shiftKey) themeDraft.redo(); else themeDraft.undo()
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
@@ -226,74 +248,83 @@ export function RampController() {
 
   React.useEffect(() => () => { if (DEFAULT_THEME) clearTheme(DEFAULT_THEME) }, [])
 
-  const theme = toTheme(name, state)
+  /* One draft with the token table (lib/theme-draft): its single-primitive
+     edits ride along in the theme as `overrides`, and "unsaved" means either
+     the ramps or those edits moved. */
+  const draft = useThemeDraft()
+  const theme: Theme = { ...toTheme(name, state), overrides: draft.tokenEdits }
+  const rampDirty = JSON.stringify(state) !== JSON.stringify(base)
+
+  React.useEffect(() => { themeDraft.setRampDirty(rampDirty) }, [rampDirty])
+
+  const save = React.useCallback(async () => {
+    try {
+      setSaved(await saveTheme(theme))
+      setBase(state)
+      resetHistory()
+      themeDraft.setTokenEdits(theme.overrides ?? {}, theme.overrides ?? {})
+      setActiveTheme(theme.name)
+    } catch { setSaved(["save failed — is the dev server running?"]) }
+  }, [theme, state])
+  /* Discard, Save and loading a theme set a new starting point: both
+     histories start over, so Undo cannot walk back across them. */
+  const resetHistory = () => {
+    past.current = []
+    future.current = []
+    setDepth({ past: 0, future: 0 })
+    themeDraft.clearHistory()
+  }
+  const discard = React.useCallback(() => {
+    setState(base)
+    themeDraft.setTokenEdits(draft.baseEdits, draft.baseEdits)
+    resetHistory()
+  }, [base, draft.baseEdits])
+
+  /* The bar for this theme is NOT rendered here: it is the token table's
+     sticky footer (one box, docked to the table) and the header. They call
+     these. Registered through refs for the functions — `save` is new every
+     render, and registering emits to the store, which re-renders this —
+     and re-registered only when what the bar SHOWS changes. */
+  const fns = React.useRef({ save, discard, resetHistory })
+  fns.current = { save, discard, resetHistory }
+  const themeRef = React.useRef(theme)
+  themeRef.current = theme
+  React.useEffect(() => {
+    themeDraft.register({
+      save: () => fns.current.save(),
+      discard: () => fns.current.discard(),
+      name,
+      setName,
+      themes: THEMES.map(t => ({ name: t.name, label: t.label ?? t.name })),
+      activeTheme,
+      loadTheme: (n: string) => {
+        const t = THEMES.find(x => x.name === n)
+        if (!t) return
+        const next = stateFromTheme(t)
+        setState(next)
+        setBase(next)
+        themeDraft.setTokenEdits(t.overrides ?? {}, t.overrides ?? {})
+        fns.current.resetHistory()
+        setActiveTheme(t.name)
+        setName(t.name === "muza-default" ? "my-theme" : t.name)
+      },
+      copyCss: () => { void navigator.clipboard?.writeText(themeCss(themeRef.current)) },
+      saved: saved.join(" · "),
+    })
+  }, [name, depth, activeTheme, saved])
+  // Leaving the Tokens tab unmounts this and its ramp state goes with it
+  // (the page is handed back to app.css), so the draft stops claiming
+  // unsaved ramp changes. Table edits stay: they live in the draft itself.
+  React.useEffect(() => () => {
+    themeDraft.register(null)
+    themeDraft.setRampDirty(false)
+  }, [])
 
   return (
-    <div className="flex flex-col gap-6">
-      {/* ── Bar: which theme, undo, save ── */}
-      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-border px-4 py-3">
-        <span className="text-xsmall text-muted-foreground">Theme</span>
-        {THEMES.map(t => (
-          <Button
-            key={t.name}
-            size="sm"
-            variant="outline"
-            onClick={() => { commit(stateFromTheme(t)); setName(t.name === "muza-default" ? "my-theme" : t.name) }}
-          >
-            {t.label ?? t.name}
-          </Button>
-        ))}
-
-        <span className="flex-1" />
-
-        <Button size="sm" variant="ghost" onClick={undo} disabled={depth.past === 0} aria-label="Undo">
-          <Undo2 />
-          Undo{depth.past ? ` (${depth.past})` : ""}
-        </Button>
-        <Button size="sm" variant="ghost" onClick={redo} disabled={depth.future === 0} aria-label="Redo">
-          <Redo2 />
-          Redo
-        </Button>
-        <Button size="sm" variant="outline" onClick={() => commit(initial)}>
-          <RotateCcw />
-          muza default
-        </Button>
-
-        <Input
-          size="sm"
-          className="w-40"
-          value={name}
-          onChange={e => setName(e.target.value)}
-          aria-label="Theme name"
-        />
-        <Button
-          size="sm"
-          onClick={async () => {
-            try { setSaved(await saveTheme(theme)) }
-            catch { setSaved(["save failed — is the dev server running?"]) }
-          }}
-        >
-          <Save />
-          Save
-        </Button>
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => {
-            void navigator.clipboard?.writeText(themeCss(theme))
-            setCopied(true); window.setTimeout(() => setCopied(false), 1200)
-          }}
-        >
-          <IconSwap on={copied} onIcon={<Check />} offIcon={<Copy />} />
-          CSS
-        </Button>
-        {saved.length > 0 && (
-          <p className="w-full font-mono text-3xsmall text-muted-foreground">
-            wrote {saved.join(" · ")} — reload to see it in the list
-          </p>
-        )}
-      </div>
-
+    /* `mt-12`: the same 48px a section puts between two examples. The gap
+       above the ramps used to come from the theme bar that sat here; that bar
+       moved into the token table's footer and took the space with it. */
+    <div className="mt-12 flex flex-col gap-6">
       {RAMPS.map(r => {
         const rs = state[r.id]
         const set = (next: Partial<RampState>) =>

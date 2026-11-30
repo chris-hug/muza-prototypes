@@ -294,6 +294,7 @@ import {
 import {
   Toolbar, ToolbarButton, ToolbarGroup, ToolbarSeparator,
 } from "@/components/ui/toolbar"
+import { SectionFilter } from "./section-filter"
 import {
   NavigationMenu, NavigationMenuList, NavigationMenuItem,
   NavigationMenuTrigger, NavigationMenuContent, NavigationMenuLink,
@@ -386,7 +387,7 @@ type SectionUsage  = ReadonlyArray<{ label: string; href: string }>
  * So a shell can put a filter in context and `Section` answers it. Nothing is
  * duplicated, and a section that nobody assigns to a tab still exists in the
  * full document rather than disappearing quietly. */
-export const SectionFilter = React.createContext<((id: string) => boolean) | null>(null)
+export { SectionFilter }
 
 function Section({
   id, title, status, phase, usage, children,
@@ -1122,9 +1123,9 @@ export function ExploreView({ showHero = true, showQuickNav = true }: { showHero
         <p className="text-xsmall font-normal text-muted-foreground mt-10 mb-4">Font weights — Founders Grotesk at text-large (24px)</p>
         <div className="flex flex-col divide-y divide-border">
           {[
-            { label: "Regular",  cls: "font-normal",               val: "400", note: "default",             noteCls: "text-green-700 dark:text-green-400" },
-            { label: "Medium",   cls: "font-medium",               val: "500", note: "emphasis & headlines", noteCls: "text-green-700 dark:text-green-400" },
-            { label: "Semibold", cls: "font-semibold line-through", val: "600", note: "hardly ever",         noteCls: "text-yellow-700 dark:text-yellow-400" },
+            { label: "Regular",  cls: "font-normal",               val: "400", note: "default",             noteCls: "text-success" },
+            { label: "Medium",   cls: "font-medium",               val: "500", note: "emphasis & headlines", noteCls: "text-success" },
+            { label: "Semibold", cls: "font-semibold line-through", val: "600", note: "hardly ever",         noteCls: "text-warning" },
             { label: "Bold",     cls: "font-bold line-through",     val: "700", note: "never",               noteCls: "text-red-600 dark:text-red-400" },
           ].map(({ label, cls, val, note, noteCls }) => (
             <div key={label} className="flex items-center gap-6 py-3.5">

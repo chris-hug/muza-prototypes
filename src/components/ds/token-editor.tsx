@@ -27,12 +27,15 @@
  */
 
 import * as React from "react"
-import { Check, Copy, RotateCcw } from "lucide-react"
+import { Check, Copy, RotateCcw, Save, Undo2, Redo2 } from "lucide-react"
 
 import { cn } from "@/lib/utils"
+import { Input } from "@/components/ui/input"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { themeDraft, useThemeDraft, isDirty, isTokenChanged } from "@/lib/theme-draft"
 import { Button } from "@/components/ui/button"
 import {
-  darkDecl, primitiveGroups, semanticGroups,
+  darkDecl, primitiveGroups, semanticGroups, usedBy,
   PRIMITIVES, SEMANTIC_DARK, SEMANTIC_LIGHT, type TokenDecl,
 } from "@/lib/tokens"
 import { IconSwap } from "@/components/ui/icon-swap"
@@ -195,14 +198,18 @@ function Swatch({ token, mode, nonce, label, edited, onEdit }: {
             `--muza-neut…` or `oklch(99.8…` is worse than a second line,
             because it looks like information and is not. They wrap instead:
             the NAME at its hyphens, which are break opportunities already,
-            and the VALUE with `break-all`, because `oklch(99.81% …` offers
+            and the VALUE with `overflow-wrap: anywhere`, because `oklch(99.81% …` offers
             the browser nowhere to break and would otherwise overflow. */}
         {onEdit ? (
           <ValueField value={edited ?? hexOf(rgb)} onChange={onEdit} token={token} />
         ) : (
           <span className="font-mono text-3xsmall text-foreground">{label}</span>
         )}
-        <span className="break-all font-mono text-3xsmall tabular-nums text-muted-foreground/70">
+        {/* `overflow-wrap: anywhere`, not `break-all`: break at the SPACES
+            between L, C and H first, and mid-number only when one part alone
+            does not fit. `break-all` cut "0.1421" into "0.1" / "421" on any
+            narrow window. */}
+        <span className="[overflow-wrap:anywhere] font-mono text-3xsmall tabular-nums text-muted-foreground/70">
           {oklchOf(rgb)}
         </span>
       </span>
@@ -273,33 +280,25 @@ const NAV: Array<{ id: string; label: string; level: 0 | 1 }> = SECTIONS.flatMap
 export function TokenEditor() {
   const [view, setView]     = React.useState<View>("design")
   const [active, setActive] = React.useState<string>(NAV[1]?.id ?? "")
-  const [edits, setEdits]   = React.useState<Record<string, string>>({})
+  /* Edits live in the shared theme draft (lib/theme-draft), not here: the
+     header's Save writes them into the theme with the ramps, and Discard drops
+     them. Kept local, they could be seen and never saved. */
+  const draft = useThemeDraft()
+  const edits = draft.tokenEdits
+  const draftDirty = isDirty(draft)
   const [copied, setCopied] = React.useState(false)
   // Bumped on every edit so the swatches re-read their computed colour —
   // an inline custom property changes no React state on its own.
   const [nonce, setNonce]   = React.useState(0)
 
   function set(token: string, value: string) {
-    setEdits(prev => ({ ...prev, [token]: value }))
-    document.documentElement.style.setProperty(`--${token}`, value)
+    themeDraft.setTokenEdit(token, value)
     setNonce(n => n + 1)
   }
 
-  function reset() {
-    for (const token of Object.keys(edits)) {
-      document.documentElement.style.removeProperty(`--${token}`)
-    }
-    setEdits({})
-    setNonce(n => n + 1)
-  }
-
-  // Remove the inline overrides when the section unmounts, so a token left
-  // mid-edit does not follow the reader around the rest of the app.
-  React.useEffect(() => () => {
-    for (const token of Object.keys(edits)) {
-      document.documentElement.style.removeProperty(`--${token}`)
-    }
-  }, [edits])
+  // Re-read the swatches whenever the draft's edits change from elsewhere
+  // (Discard or Save in the header, loading a theme).
+  React.useEffect(() => { setNonce(n => n + 1) }, [edits])
 
   /*
    * The rail follows the scroll, not only the clicks.
@@ -340,7 +339,10 @@ export function TokenEditor() {
     }
   }, [view])
 
-  const dirty = Object.keys(edits).length
+  // Rows that differ from the theme — not merely rows with a value set: a
+  // saved theme's own overrides are values too, and are not changes.
+  const dirty = [...new Set([...Object.keys(edits), ...Object.keys(draft.baseEdits)])]
+    .filter(t => isTokenChanged(draft, t)).length
   const valueOf = (t: TokenDecl) => edits[t.name] ?? t.value
 
   /*
@@ -417,15 +419,10 @@ export function TokenEditor() {
         <p className="text-2xsmall text-muted-foreground">
           {dirty === 0
             ? "Edit any value — the whole page changes with it, not a preview box."
-            : `${dirty} token${dirty === 1 ? "" : "s"} overridden on :root — nothing is saved.`}
+            : `${dirty} value${dirty === 1 ? "" : "s"} changed — the dot on a row takes it back; Undo, Discard and Save are in the bar below.`}
         </p>
 
         <span className="ml-auto flex items-center gap-2">
-          {dirty > 0 && (
-            <Button variant="ghost" size="sm" onClick={reset}>
-              <RotateCcw /> Reset
-            </Button>
-          )}
           {view === "css" && (
             <Button
               variant="secondary"
@@ -588,7 +585,28 @@ export function TokenEditor() {
                                   `break-all` split it mid-word. A hyphen is
                                   already a break opportunity, so normal
                                   wrapping breaks it at one. */}
-                              <span className="font-mono text-3xsmall text-foreground">--{t.name}</span>
+                              {/* Changed in this draft: a warning dot before
+                                  the name, the same mark the bar uses for
+                                  "unsaved". The dot IS the way back: hover
+                                  or focus turns it into ↺, the tooltip names
+                                  the original. It costs no width — a revert
+                                  button in the value cell re-laid the whole
+                                  table and broke every oklch mid-number. */}
+                              <span className="font-mono text-3xsmall text-foreground">
+                                {section.kind === "primitive" && isTokenChanged(draft, t.name) && (
+                                  <button
+                                    type="button"
+                                    onClick={() => themeDraft.revertTokenEdit(t.name)}
+                                    title={`Changed — revert to ${draft.baseEdits[t.name] ?? t.value}`}
+                                    aria-label={`Revert --${t.name} to ${draft.baseEdits[t.name] ?? t.value}`}
+                                    className="group/rv relative touch-target mr-1 inline-flex size-3.5 items-center justify-center rounded-full align-middle text-muted-foreground hover:text-foreground focus-ring cursor-pointer"
+                                  >
+                                    <span className="size-2 rounded-full bg-warning group-hover/rv:hidden group-focus-visible/rv:hidden" />
+                                    <RotateCcw className="hidden size-3.5 group-hover/rv:block group-focus-visible/rv:block" />
+                                  </button>
+                                )}
+                                --{t.name}
+                              </span>
                             </td>
                             {/* Light: the chip, and what the token resolves
                                 THROUGH. On a primitive that is its own value,
@@ -624,14 +642,16 @@ export function TokenEditor() {
                                 <span className="text-muted-foreground/60">same as light</span>
                               )}
                             </td>
-                            {/* "Used for" is the trailing comment on the
-                                declaration in app.css — written beside the
-                                value, so the answer to "what is this for"
-                                lives where the value does and cannot drift
-                                from it. */}
+                            {/* "Used for": on a semantic token, the trailing
+                                comment on its declaration in app.css — written
+                                beside the value, so it cannot drift from it.
+                                On a primitive, the resolution read backwards:
+                                the semantic tokens that point at it, and in
+                                which mode. A primitive nothing points at says
+                                so — a step of a ramp is allowed to be unused. */}
                             <td className="px-3 py-1.5 align-top text-muted-foreground">
                               {section.kind === "primitive"
-                                ? <span className="text-muted-foreground/60">—</span>
+                                ? <PrimitiveUses name={t.name} />
                                 : t.note}
                             </td>
                           </tr>
@@ -646,6 +666,112 @@ export function TokenEditor() {
           )}
         </div>
       </div>
+
+      {/* ── The theme bar: ONE box, docked to this table ──
+          The bottom edge of the table's own box, sticky to the bottom of the
+          screen while the table is on it. Everything about the theme lives
+          here — which one, history, name, CSS — and, only when something
+          changed, the state and Discard / Save. It used to be two bars: a
+          save footer here and a theme bar below the table, stacked on top
+          of each other at the end of it and saying the same thing twice. */}
+      {draft.actions && (
+        <ThemeBar actions={draft.actions} dirty={draftDirty} changed={dirty} canUndo={draft.canUndo} canRedo={draft.canRedo} />
+      )}
+    </div>
+  )
+}
+
+/* The semantic tokens a primitive resolves into, as mono names with the mode
+   beside each when it is only one of the two. */
+function PrimitiveUses({ name }: { name: string }) {
+  const uses = usedBy(name)
+  if (uses.length === 0) return <span className="text-muted-foreground/60">not used yet</span>
+  return (
+    <span className="flex flex-col gap-0.5">
+      {uses.map(u => (
+        <span key={u.token} className="font-mono text-3xsmall text-foreground">
+          --{u.token}
+          {u.modes.length === 1 && (
+            <span className="font-sans text-muted-foreground"> ({u.modes[0]})</span>
+          )}
+        </span>
+      ))}
+    </span>
+  )
+}
+
+function ThemeBar({ actions, dirty, changed, canUndo, canRedo }: {
+  actions: NonNullable<ReturnType<typeof useThemeDraft>["actions"]>
+  dirty: boolean
+  /** Values changed in this table (the ramps may have changed too). */
+  changed: number
+  canUndo: number
+  canRedo: number
+}) {
+  const [copied, setCopied] = React.useState(false)
+  return (
+    <div className="sticky bottom-0 z-20 flex flex-wrap items-center gap-2 rounded-b-xl border-t border-border bg-background px-3 py-2">
+      {/* A dropdown even with one theme: it is the control this becomes as
+          themes are saved, and a row of buttons does not scale past three. */}
+      <span className="text-2xsmall text-muted-foreground">Theme</span>
+      <Select value={actions.activeTheme} onValueChange={v => v && actions.loadTheme(String(v))}>
+        <SelectTrigger size="sm" aria-label="Theme">
+          <SelectValue>
+            {(v: string) => actions.themes.find(t => t.name === v)?.label ?? v}
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          {actions.themes.map(t => (
+            <SelectItem key={t.name} value={t.name}>{t.label}</SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+
+      {dirty && (
+        <span className="ml-1 flex items-center gap-1.5 text-xsmall text-foreground whitespace-nowrap">
+          <span className="size-2 rounded-full bg-warning" aria-hidden="true" />
+          {changed > 0 ? `${changed} value${changed === 1 ? "" : "s"} changed` : "Unsaved changes"}
+        </span>
+      )}
+
+      <span className="ml-auto flex flex-wrap items-center gap-2">
+        <Button size="sm" variant="ghost" onClick={themeDraft.undo} disabled={canUndo === 0} aria-label="Undo">
+          <Undo2 />
+        </Button>
+        <Button size="sm" variant="ghost" onClick={themeDraft.redo} disabled={canRedo === 0} aria-label="Redo">
+          <Redo2 />
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => { actions.copyCss(); setCopied(true); window.setTimeout(() => setCopied(false), 1200) }}
+        >
+          <IconSwap on={copied} onIcon={<Check />} offIcon={<Copy />} />
+          CSS
+        </Button>
+        {dirty && (
+          <>
+            <Input
+              size="sm"
+              className="w-36"
+              value={actions.name}
+              onChange={e => actions.setName(e.target.value)}
+              aria-label="Name to save the theme as"
+              placeholder="Theme name"
+            />
+            <Button size="sm" variant="ghost" onClick={actions.discard}>Discard</Button>
+            <Button size="sm" onClick={() => void actions.save()}>
+              <Save />
+              Save
+            </Button>
+          </>
+        )}
+      </span>
+      {actions.saved && (
+        <p className="w-full font-mono text-3xsmall text-muted-foreground">
+          wrote {actions.saved} — reload to see it in the list
+        </p>
+      )}
     </div>
   )
 }

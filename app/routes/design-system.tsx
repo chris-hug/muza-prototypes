@@ -27,7 +27,10 @@ import { useResizableWidth } from "@/lib/use-resizable-width"
 import { cn } from "@/lib/utils"
 import { Switch } from "@/components/ui/switch"
 import { Input } from "@/components/ui/input"
-import { ExploreView, SectionFilter } from "./home"
+import { ExploreView } from "./home"
+import { SectionFilter } from "./section-filter"
+import { useThemeDraft, isDirty } from "@/lib/theme-draft"
+import { Save } from "lucide-react"
 
 // Section groupings. The label has to match the section id used in
 // home.tsx (lowercase + whitespace → dashes), which the `idFor`
@@ -489,6 +492,8 @@ export default function Prototyper() {
           </TabsList>
         </Tabs>
 
+        <ThemeDraftStatus onReview={() => setTab("tokens" as TabId)} />
+
         <Button
           variant="ghost"
           size="icon"
@@ -496,7 +501,7 @@ export default function Prototyper() {
           aria-pressed={themerOpen}
           aria-label={themerOpen ? "Hide the themer" : "Show the themer"}
           title={themerOpen ? "Hide the themer" : "Show the themer"}
-          className="ml-auto shrink-0"
+          className="shrink-0"
         >
           {themerOpen ? <PanelRightClose /> : <PanelRightOpen />}
         </Button>
@@ -511,10 +516,17 @@ export default function Prototyper() {
           ) : tab === "product" ? (
             <ProductFrame />
           ) : (
-            <div className="h-full overflow-y-auto px-page py-8">
-              <SectionFilter.Provider value={active.sections!}>
-                <ExploreView showHero={false} showQuickNav={false} />
-              </SectionFilter.Provider>
+            /* The padding lives on an INNER div, not on the scroller. A
+               sticky child stops at the scroller's padding edge, so with
+               `py-8` here the token editor's sticky header parked 32px below
+               the top and the table rows scrolled visibly through the gap
+               above it. */
+            <div className="h-full overflow-y-auto">
+              <div className="px-page py-8">
+                <SectionFilter.Provider value={active.sections!}>
+                  <ExploreView showHero={false} showQuickNav={false} />
+                </SectionFilter.Provider>
+              </div>
             </div>
           )}
         </main>
@@ -598,5 +610,45 @@ function ProductFrame() {
         doc.documentElement.className = document.documentElement.className
       }}
     />
+  )
+}
+
+/*
+ * ThemeDraftStatus — "unsaved theme changes", in the header that is always on
+ * screen. Edits come from two places (the token table, the ramp controller)
+ * and both sat far from any Save; this is the one place the draft is visible
+ * from everywhere. Nothing shows while there is nothing to save. On a tab
+ * without the controller (Typography, Components…) Save is not available
+ * there, so the button takes you to Tokens instead.
+ */
+function ThemeDraftStatus({ onReview }: { onReview: () => void }) {
+  const draft = useThemeDraft()
+  const dirty = isDirty(draft)
+  return (
+    <div className="ml-auto flex shrink-0 items-center gap-2">
+      {dirty && (
+        <>
+          {/* The words give way on a narrow window (the tabs need the room);
+              the warning dot and the two buttons always stay. */}
+          <span className="flex items-center gap-1.5 text-xsmall text-foreground whitespace-nowrap">
+            <span className="size-2 rounded-full bg-warning" aria-hidden="true" />
+            <span className="sr-only xl:not-sr-only">Unsaved theme changes</span>
+          </span>
+          {draft.actions ? (
+            <>
+              {/* Discard only on a wide window: on a narrow one the tabs need
+                  the room, and Discard is one tap away in the table's bar. */}
+              <Button size="sm" variant="ghost" onClick={draft.actions.discard} className="hidden xl:inline-flex">Discard</Button>
+              <Button size="sm" onClick={() => void draft.actions!.save()}>
+                <Save />
+                Save<span className="hidden xl:inline"> as {draft.actions.name || "theme"}</span>
+              </Button>
+            </>
+          ) : (
+            <Button size="sm" variant="outline" onClick={onReview}>Review in Tokens</Button>
+          )}
+        </>
+      )}
+    </div>
   )
 }

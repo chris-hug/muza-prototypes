@@ -308,9 +308,14 @@ All map 1:1 to CSS custom properties in `app/app.css`. Light + dark modes are di
 | `border` | `#DADDCD` (neutrals-300) | `#3C3D33` (neutrals-700) | `--border` |
 | `card` | `#FEFFFB` | `#0D0D04` | `--card` |
 | `card-foreground` | `#0D0D04` | `#F9FAF0` | `--card-foreground` |
-| `destructive` | `#DC2626` (tw-red-600) | `#7F1D1D` (tw-red-900) | `--destructive` |
-| `destructive-foreground` | `#FEF2F2` (tw-red-50) | `#FEF2F2` | `--destructive-foreground` |
-| `warning` | `#F59E0B` (tw-amber-500) | `#F59E0B` | `--warning` |
+| `destructive` | `#DC2626` (red-600) | `#7F1D1D` (red-900) | `--destructive` |
+| `destructive-foreground` | `#FEF2F2` (red-50) | `#FEF2F2` | `--destructive-foreground` |
+| `success` | `#2E7A4F` (green-600) | `#5BC08A` (green-400) | `--success` |
+| `success-surface` | `#F4FAF6` (green-50) | `#27563F` (green-800) | `--success-surface` |
+| `success-ink` | `#27563F` (green-800) | `#F4FAF6` (green-50) | `--success-ink` |
+| `warning` | `#A35A06` (amber-700) | `#F2B53A` (amber-300) | `--warning` |
+| `warning-surface` | `#FEF8E0` (amber-50) | `#5C4612` (amber-900) | `--warning-surface` |
+| `warning-ink` | `#5C4612` (amber-900) | `#FEF8E0` (amber-50) | `--warning-ink` |
 | `foreground` | `#0D0D04` (neutrals-950) | `#F9FAF0` (neutrals-50) | `--foreground` |
 | `foreground` 15% | α | α | (alpha) |
 | `input` | `#ECEEDF` (neutrals-200) | `#DADDCD` (neutrals-300) | `--input` |
@@ -1052,12 +1057,13 @@ without it, the Product tab offers a prototyper inside the prototyper.
 
 ### What a theme holds
 
-Two ramps of primitives, and nothing else:
+Two ramps of primitives, plus any single primitive edited in the token table
+(`overrides`), and nothing else:
 
 | File | What it is |
 |---|---|
 | `app/themes/muza-default.json` | the palette exactly as `app.css` declares it, generated from the stylesheet. The way back from any experiment. Do not hand-edit — edit `app.css` and regenerate |
-| `app/themes/<name>.json` | a saved theme: per ramp the five curve numbers, the steps pinned to exact values, and every resulting step |
+| `app/themes/<name>.json` | a saved theme: per ramp the five curve numbers, the steps pinned to exact values, and every resulting step; plus `overrides`, the single primitives typed into the token table |
 | `app/themes/<name>.css` | the same values as plain declarations, for pasting into `app.css` when a theme wins |
 
 Saving writes real files through a dev-only Vite route (`/__theme`,
@@ -1065,6 +1071,29 @@ Saving writes real files through a dev-only Vite route (`/__theme`,
 can. The name is sanitised and the path is pinned to `app/themes/` — a name is
 user input, and user input that becomes a path is how a save button turns into
 an arbitrary file write.
+
+**One draft, one bar.** Colours are edited in two places: any primitive typed
+into the token table, and the two ramps in the controller. Both are one draft
+(`src/lib/theme-draft.ts`). Its bar is the bottom edge of the token table's
+own box, sticky to the bottom of the screen while the table is on it: which
+theme, Undo / Redo, CSS, and — only when something changed — a `warning` dot
+with the count, the name to save as, Discard and Save. The prototyper's
+header repeats the dot, Discard and Save, so the draft is visible from every
+tab (on a tab without the controller it offers "Review in Tokens"). With
+nothing changed, no Save shows anywhere: a Save on the untouched default
+would save nothing. There used to be a separate theme bar above the ramps;
+at the end of the table it stacked under the save footer, two bars saying
+the same thing, so it is gone. **A changed row says so itself:** a
+`warning` dot before its name, which is also the row's revert — hover or
+focus turns it into ↺, the tooltip names the original value. It takes no
+width: a revert button in the value cell re-laid the whole table. **Theme** is
+a dropdown (`Select`) even while `muza default` is the only saved theme, since
+that is the control it grows into. **Undo / Redo is one history for both
+editors**, in the order things happened: a table edit (typing into one field
+is one step) and a ramp change undo alike, and ⌘Z / ⇧⌘Z step the same
+history outside a text field. It used to be the ramp controller's alone, so a
+table edit sat beside greyed-out arrows. Discard, Save and loading a theme
+start it over.
 
 ### Curve, and the steps that refuse it
 
@@ -1089,6 +1118,8 @@ and `muza-default` is always one click away.
      edit the owning page and re-run `npm run sync-docs`. -->
 
 **Never `gray-*`, `slate-*`, `zinc-*` or `stone-*`.** Muza's neutral is warm and olive-tinted; Tailwind's are cool and grey, so one borrowed class reads as a different product on the same screen. Use `neutral-*` or, better, a semantic token. → [colors.md](docs/components/colors.md)
+
+**Status colour only through `destructive`, `warning` or `success`.** Never a raw `green-*`, `amber-*` or `yellow-*`: a borrowed shade is a second, unnamed status colour that skips dark mode's re-pointing. The token for dots, icons and short text; `-surface` + `-ink` for a tinted badge. → [colors.md](docs/components/colors.md)
 
 **Never a hardcoded hex.** Every colour is a CSS variable, because a literal cannot follow the pointer when dark mode reassigns it — and nothing in the build catches one. → [colors.md](docs/components/colors.md)
 

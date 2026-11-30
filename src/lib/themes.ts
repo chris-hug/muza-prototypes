@@ -1,7 +1,8 @@
 /*
  * themes — saved palettes, read off disk.
  *
- * A theme is two ramps of primitives and nothing else. It does not touch the
+ * A theme is two ramps of primitives, plus any single primitive edited in the
+ * token table (`overrides`), and nothing else. It does not touch the
  * semantic layer: `--muted` points at `--muza-neutrals-900` in light and dark
  * by a decision that belongs in `app.css`, and a theme that could re-point it
  * would be a second place where that decision lives.
@@ -32,6 +33,10 @@ export interface Theme {
   note?: string
   created?: string
   ramps: Record<string, ThemeRamp>
+  /** Single primitives typed into the token table (`muza-red-600` → value),
+   *  on top of the ramps. Any primitive, not only the two ramps the controller
+   *  generates: the table can edit them all, so a theme can hold them all. */
+  overrides?: Record<string, string>
 }
 
 const FILES = import.meta.glob("/app/themes/*.json", { eager: true }) as
@@ -54,6 +59,9 @@ export function applyTheme(theme: Theme) {
       el.style.setProperty(`--${ramp.prefix}${step}`, value)
     }
   }
+  for (const [token, value] of Object.entries(theme.overrides ?? {})) {
+    el.style.setProperty(`--${token}`, value)
+  }
 }
 
 /** Hand the page back to `app.css`. */
@@ -64,6 +72,7 @@ export function clearTheme(theme: Theme = DEFAULT_THEME as Theme) {
       el.style.removeProperty(`--${ramp.prefix}${step}`)
     }
   }
+  for (const token of Object.keys(theme?.overrides ?? {})) el.style.removeProperty(`--${token}`)
 }
 
 /** The theme as a stylesheet block — what gets written next to the JSON. */
@@ -78,6 +87,11 @@ export function themeCss(theme: Theme): string {
     for (const [step, value] of Object.entries(ramp.steps)) {
       lines.push(`  --${ramp.prefix}${step}: ${value};`)
     }
+  }
+  const overrides = Object.entries(theme.overrides ?? {})
+  if (overrides.length) {
+    lines.push(`  /* single primitives, edited in the token table */`)
+    for (const [token, value] of overrides) lines.push(`  --${token}: ${value};`)
   }
   lines.push(`}`, ``)
   return lines.join("\n")
