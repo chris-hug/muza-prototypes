@@ -333,7 +333,7 @@ and the doc, not about the frame.
 | `size` | `sm` | `settings-view` ×12 · `shop-settings-view` ×6 · `vinyl-create-listing` ×6 · `token-editor` ×6 · `upload-music-dialog` ×4 · `design-system` ×3 · +26 more |
 | `size` | `lg` | `upload-music-dialog` ×10 · `subscription-dialogs` ×7 · `cart-drawer` ×6 · `purchase-album-dialog` ×5 · `media-header` ×5 · `manage-v2` ×4 · +22 more |
 | `size` | `icon` | `upload-music-dialog` ×6 · `playlist-edit-drawer` ×3 · `design-system` ×2 · `add-music-dialog` · `add-to-playlist-dialog` · `create-playlist-dialog` · +5 more |
-| `size` | `icon-sm` | `song-list-item` ×6 · `player-overlay` ×5 · `media-list-table` ×4 · `order-detail-view` ×3 · `card-rail` ×2 · `product-dialog` ×2 · +23 more |
+| `size` | `icon-sm` | `song-list-item` ×6 · `player-overlay` ×5 · `media-list-table` ×4 · `order-detail-view` ×3 · `card-rail` ×2 · `product-dialog` ×2 · +24 more |
 | `size` | `icon-lg` | `media-header` ×6 · `search-results-view` · `settings-view` · `studio-music` · `upload-music-dialog` · `vinyl-create-listing` · +1 more |
 
 Counted where the value is written out at a call site; a component left at its default is not listed.

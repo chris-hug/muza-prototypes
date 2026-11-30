@@ -154,13 +154,13 @@ handler).
 | `variant` | `outline` | `home` · `product-card` |
 | `variant` | `primary` | *no call site* |
 | `variant` | `success` | *no call site* |
-| `variant` | `new` | `design-system` · `home` · `artist-profile-view` · `product-dialog` · `studio-music` · `product-card` |
-| `variant` | `updated` | `design-system` · `home` |
+| `variant` | `new` | `design-system` · `home` · `artist-profile-view` · `product-dialog` · `shipping-zone-editor` · `studio-music` · +1 more |
+| `variant` | `updated` | `shipping-zone-editor` ×2 · `design-system` · `home` |
 | `variant` | `count` | `shop-view` · `chip` |
 | `variant` | `inverse` | `topbar` · `filter-button` |
 | `variant` | `destructive` | *no call site* |
 | `shape` | `square` | *no call site* |
-| `shape` | `square-xs` | `local-badge` ×2 · `studio-music` · `media-list-item` · `purchased-badge` · `song-list-item` |
+| `shape` | `square-xs` | `shipping-zone-editor` ×3 · `local-badge` ×2 · `studio-music` · `media-list-item` · `purchased-badge` · `song-list-item` |
 | `shape` | `pill` | `artist-profile-view` · `shop-view` · `topbar` · `chip` · `filter-button` |
 
 Counted where the value is written out at a call site; a component left at its default is not listed.

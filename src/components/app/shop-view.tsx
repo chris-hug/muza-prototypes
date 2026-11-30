@@ -183,7 +183,7 @@ function TabsChrome() {
   // we fall back to a context-sensitive default: Settings when the
   // shop isn't live yet (drop the seller onto the onboarding banner),
   // Orders in steady state (the daily-attention surface).
-  const { isShopLive, actionRequiredCount } = useShopSettings()
+  const { isShopLive, actionRequiredCount, settingsDirty } = useShopSettings()
   const [params, setParams] = useSearchParams()
   const raw = params.get("shop-tab")
   const explicit = TABS.some(t => t.value === raw)
@@ -252,6 +252,13 @@ function TabsChrome() {
             <TabsTrigger key={t.value} value={t.value}>
               {t.value === "settings" && <Settings />}
               {t.label}
+              {/* Unsaved settings show on the tab, with the system's "needs
+                   you" dot: the draft outlives the tab (leave Settings with a
+                   change open, and it is still open), and the save bar that
+                   would say so lives inside it. */}
+              {t.value === "settings" && settingsDirty && (
+                <span className="size-1.5 shrink-0 rounded-full bg-warning" role="img" aria-label="Unsaved changes" />
+              )}
               {/* Action-required count on Orders: the count a Chip carries
                    (`variant="count"`), since a pill tab is a chip that
                    switches. It was the inverse black pill with a hand-made

@@ -1603,6 +1603,34 @@ live and is part of the page's draft: the save bar appears, Discard takes it
 back. A module store, because the
 buyer side renders outside the Shop hub's provider.
 
+**A shop's state outlives the Shop page.** The settings provider is mounted
+inside the Shop page, so it unmounts whenever the seller leaves — Publish
+goes to the artist page, the sidebar goes anywhere, the switcher swaps shops.
+Its state is kept per shop and picked up again on return: a taken-over rate,
+its notice, an unsaved change. (It used to restart from the defaults, which
+read as "I changed the rate and Settings shows nothing".) A full page reload
+still starts every shop fresh — the prototype has no server.
+
+**The draft belongs to the shop, not to the page.** The saved baseline is
+held by the settings provider, so anything that differs from it is unsaved
+and stays unsaved when the tab is left and reopened. While it is, the
+Settings tab carries the 6px warning dot. (The page used to take its own
+snapshot each time it opened, which silently saved whatever had changed in
+the meantime.)
+
+**The draft says what changed, in words.** One line per change, as a seller
+would say it — "Vinyl to Europe: $12 → $3", "Zone added: Japan", "Currency:
+USD → EUR", "New order: turned off" (`shop-settings-changes.ts`). The save
+bar shows them ("Unsaved: Vinyl to Europe: $12 → $3"; with several, the
+count and as many as fit), and each section lists its own under its title,
+each with the warning dot. In the rates list the changed price also shows
+its old value ("Europe $3 (was $12)"), and a rate not saved yet is marked
+"New". "Unsaved changes" alone was enough while every change was made on the
+page under the seller's own cursor; once one could arrive from the listing
+form it said only that something, somewhere in six sections, was different.
+A "Changed" badge on the section title was the first fix and was still too
+vague: it pointed at the whole of Shipping for one price.
+
 **Save only when changed.** The settings keep a snapshot of their state as
 last saved; with a difference, a bar sticky to the TOP — just under the app's
 top bar, where Shopify puts its save bar — says "Unsaved changes" with Discard
@@ -1619,7 +1647,10 @@ countries ship afterwards — "Everywhere else" or nowhere). One tap on the bin
 used to take the zone and its rates, with Discard, which drops every other
 change too, as the only way back.
 
-**Every shop starts with Europe and the United States** as zones, plus
+**Every shop starts with the EU and the United States** as zones — "EU"
+being the 27 member states and only those: inside it there is no customs
+border, to the UK, Switzerland, Norway and Iceland there is, so they are not
+in it (they ship as "Everywhere else" until given a zone) —, plus
 everywhere else, with rates filled in for Vinyl, CD and Apparel and one set
 for everything else — a new shop is never without
 shipping, and the seller corrects numbers instead of building the table from
@@ -1637,7 +1668,20 @@ many products ship at it ("12 products ship at that rate and will change
 with it"), with "This product only" and "Change rate". Asked for by
 that button, never on save: pricing one odd parcel must not raise the
 question every time. Switched-off zones are never written back; they stay
-with the product.
+with the product. Taken over means **saved**: the dialog was the question, so the rate goes
+into the shop's settings and their saved baseline together, and what follows
+is a notice, twice: a toast naming the rate ("Rate for Vinyl updated · Saved
+in Shop settings") with Undo, and — because a toast is gone in five seconds
+and in another view — an `Alert` at the top of the Shipping section that
+stays until dismissed: "Updated from the listing “…” · Vinyl to Europe: $12
+→ $14. Already saved." The rate's own row carries the same news where the
+eye goes: an "Updated" badge and the old price ("Europe $14 (was $12)", or
+"each additional $4, was $3"), since a change that is only visible after
+opening Edit has not been announced. Both end when the seller opens that rate with Edit —
+seen is seen — or dismisses the Alert; Undo removes them again. They had no
+end at first, and a badge still saying "Updated" weeks later is not true. For a moment it landed as an unsaved change that had to
+be saved again in Settings: the same question twice, the second time where
+the seller was not looking.
 
 **Zones are a list, edited in a dialog.** Each zone is one row — name, then
 its first three countries by name and "+N" for the rest — with Edit and Remove; Edit (and New zone, the last row of the list)

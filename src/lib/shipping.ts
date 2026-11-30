@@ -35,7 +35,7 @@
  *   Each rate has two prices, FIRST item and EACH ADDITIONAL item, the
  *   Etsy / Bandcamp model. An order to one zone pays the highest first-item
  *   price among its items, plus the additional price of every other item:
- *   1 LP + 2 CDs to Europe = $12 + $1 + $1 = $14. (Shopify does this with
+ *   1 LP + 2 CDs to the EU = $12 + $1 + $1 = $14. (Shopify does this with
  *   weight brackets instead; a fixed "each additional" is easier to reason
  *   about for a label packing records.)
  *
@@ -92,23 +92,32 @@ export const resolvedRates = (s: ShippingSettings) =>
 
 // ─── Defaults ────────────────────────────────────────────────────────────────
 //
-// Every shop starts with Europe and the United States as zones — the two
+// Every shop starts with the EU and the United States as zones — the two
 // places most of a label's parcels go — plus everywhere else, with rates
-// filled in for Vinyl, CD and Apparel and one set for everything else. A new shop is therefore never without shipping: the seller
-// corrects numbers instead of building the table from nothing. Every country
-// is spelled out, so what "Europe" means can be seen and changed. (The first
-// defaults were a Berlin label's: Germany as a home zone, Europe, North
-// America. A home zone is one seller's; these two are everybody's.)
+// filled in for Vinyl, CD and Apparel and one set for everything else. A new
+// shop is therefore never without shipping: the seller corrects numbers
+// instead of building the table from nothing. Every country is spelled out,
+// so what a zone means can be seen and changed.
+//
+// "EU" is the 27 member states, and only those. The zone was "Europe" first,
+// with the United Kingdom, Switzerland, Norway and Iceland in it — a map's
+// idea of the region. For a parcel it is the wrong line: inside the EU there
+// is no customs border, no declaration and no import VAT for the buyer;
+// to those four there is all of it, with other postage and other paperwork.
+// A zone is a set of countries that cost the same to ship to, so the customs
+// union is the zone, and the four fall under "Everywhere else" until the
+// seller gives them a zone of their own. (The very first defaults were a
+// Berlin label's: Germany as a home zone, Europe, North America.)
 
-const EUROPE = [
+const EU = [
   "AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU",
   "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES",
-  "SE", "GB", "CH", "NO", "IS",
+  "SE",
 ]
 
 export const DEFAULT_SHIPPING_ZONES: ShippingZone[] = [
-  { id: "europe", name: "Europe",        countries: EUROPE },
-  { id: "us",     name: "United States", countries: ["US"] },
+  { id: "eu", name: "EU",            countries: EU },
+  { id: "us", name: "United States", countries: ["US"] },
 ]
 
 const r = (first: string, additional: string): ShippingRate => ({ first, additional })
@@ -119,14 +128,14 @@ export const DEFAULT_SHIPPING: ShippingSettings = {
   // What anything without rates of its own ships at (cassettes, posters,
   // whatever "Other" turns out to be): a middle figure.
   baseRates: {
-    europe: r("10.00", "2.00"), us: r("15.00", "3.00"), [EVERYWHERE_ELSE]: r("20.00", "4.00"),
+    eu: r("10.00", "2.00"), us: r("15.00", "3.00"), [EVERYWHERE_ELSE]: r("20.00", "4.00"),
   },
   // The three things a label sells most, each with a parcel of its own
   // kind: an LP mailer, a jewel case, a folded shirt.
   groups: [
-    { id: "vinyl",   types: ["Vinyl"],        rates: { europe: r("12.00", "3.00"), us: r("18.00", "4.00"), [EVERYWHERE_ELSE]: r("22.00", "5.00") } },
-    { id: "cd",      types: ["Compact Disc"], rates: { europe: r("6.00", "1.00"),  us: r("9.00", "1.50"),  [EVERYWHERE_ELSE]: r("11.00", "2.00") } },
-    { id: "apparel", types: ["Apparel"],      rates: { europe: r("8.00", "2.00"),  us: r("12.00", "3.00"), [EVERYWHERE_ELSE]: r("15.00", "3.50") } },
+    { id: "vinyl",   types: ["Vinyl"],        rates: { eu: r("12.00", "3.00"), us: r("18.00", "4.00"), [EVERYWHERE_ELSE]: r("22.00", "5.00") } },
+    { id: "cd",      types: ["Compact Disc"], rates: { eu: r("6.00", "1.00"),  us: r("9.00", "1.50"),  [EVERYWHERE_ELSE]: r("11.00", "2.00") } },
+    { id: "apparel", types: ["Apparel"],      rates: { eu: r("8.00", "2.00"),  us: r("12.00", "3.00"), [EVERYWHERE_ELSE]: r("15.00", "3.50") } },
   ],
 }
 

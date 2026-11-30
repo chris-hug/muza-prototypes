@@ -20,10 +20,11 @@
 
 import { useEffect, useMemo, useRef, useState } from "react"
 import {
-  CheckCircle2, Circle,
+  CheckCircle2, Circle, Info, X,
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { Alert, AlertTitle, AlertDescription, AlertAction } from "@/components/ui/alert"
 import { Progress } from "@/components/ui/progress"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -43,6 +44,7 @@ import {
 import { CURRENCIES } from "@/lib/cart"
 import { useShopStatus, shopStatus, returnLabel, type ShopStatus } from "@/lib/shop-status"
 import { ShippingSettingsEditor } from "@/components/app/shipping-zone-editor"
+import { describeChanges, type SettingsSection } from "@/components/app/shop-settings-changes"
 import { COUNTRY_CODES, countryName } from "@/lib/countries"
 import {
   useShopSettings,
@@ -69,6 +71,8 @@ export function ShopSettingsView() {
     notifs,    setNotifs,
     legal,     setLegal,
     checklist, isShopLive,
+    settingsDirty, savedSettings, saveSettings, discardSettings,
+    shippingNotice, dismissShippingNotice,
   } = useShopSettings()
 
   const completedCount = Object.values(checklist).filter(Boolean).length
@@ -82,12 +86,8 @@ export function ShopSettingsView() {
      Save (the snapshot moves). The shop status, its message and return date
      are part of it too: they show live while you set them, and Discard takes
      them back like any other field. (They used to apply at once with no bar,
-     so a change there had no Save and no way back.) */
-  const status = useShopStatus()
-  const current = useMemo(
-    () => ({ profile, shipping, templates, notifs, legal, status }),
-    [profile, shipping, templates, notifs, legal, status],
-  )
+     so a change there had no Save and no way back.) The snapshot itself is
+     the provider's, so the bar also answers for changes made elsewhere. */
   /* A task that gets done says so. Most are finished far down the page —
      the terms in Legal, the rates in Shipping — with the task card out of
      sight, so the tick happened where nobody was looking. A toast names what
@@ -118,15 +118,24 @@ export function ShopSettingsView() {
   }, [checklist, toast])
   useEffect(() => () => { if (doneTimer.current) clearTimeout(doneTimer.current) }, [])
 
-  const [saved, setSaved] = useState(current)
-  const dirty = JSON.stringify(current) !== JSON.stringify(saved)
-  const discard = () => {
-    setProfile(saved.profile); setShipping(saved.shipping); setTemplates(saved.templates)
-    setNotifs(saved.notifs); setLegal(saved.legal)
-    shopStatus.set(saved.status)
-  }
+  // The draft and its saved baseline live in the provider (lib/shop-settings):
+  // a change made outside this page, or before it was opened, is unsaved too.
+  const status = useShopStatus()
+  const dirty = settingsDirty
+  /* WHAT changed, in words — one line per change ("Vinyl to Europe: $12 →
+     $3"), from `describeChanges`. The save bar shows them, and each section
+     lists its own under its title. A "Changed" badge on the section title
+     stood here for a day: it pointed at a whole section and left the seller
+     to find the one number ("must be more specific"). */
+  const changes = useMemo(
+    () => describeChanges(savedSettings, { profile, shipping, templates, notifs, legal, status },
+      CURRENCIES[profile.currency]?.symbol ?? "$"),
+    [savedSettings, profile, shipping, templates, notifs, legal, status],
+  )
+  const changesIn = (section: SettingsSection) => changes.filter(c => c.section === section).map(c => c.text)
+  const discard = discardSettings
   const save = () => {
-    setSaved(current)
+    saveSettings()
     toast({ type: "success", title: "Shop settings saved" } as never)
   }
 
@@ -162,7 +171,13 @@ export function ShopSettingsView() {
             className="sticky top-[calc(var(--shop-tabs-h,0px)+var(--topbar-shift,0px)+0.75rem)] z-20 flex items-center gap-2.5 rounded-full border border-border bg-background py-1.5 pl-4 pr-1.5 shadow-lg transition-[top] duration-200 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none"
           >
             <span className="size-1.5 shrink-0 rounded-full bg-warning" aria-hidden="true" />
-            <span className="text-xsmall text-foreground">Unsaved changes</span>
+            {/* One change: say it. Several: the count, and the first ones,
+                cut off by the bar's width — the full list is under each
+                section's title. */}
+            <span className="min-w-0 truncate text-xsmall text-foreground">
+              {changes.length === 1 ? "Unsaved: " : `${changes.length} unsaved changes: `}
+              <span className="text-muted-foreground">{changes.map(c => c.text).join(" · ")}</span>
+            </span>
             {/* `sm` buttons, argued: the bar floats over the form for as long
                 as there is a change, so it should cost as little of the page
                 as it can — 46px tall instead of the 66 it was with the lg
@@ -183,31 +198,52 @@ export function ShopSettingsView() {
           )}
         </div>
 
-        <SectionShell id="shop-profile" title="Shop profile"
+        <SectionShell id="shop-profile" title="Shop profile" changes={changesIn("shop-profile")}
           description="How buyers see your shop. Display name and contact email are required to go live.">
           <ProfileSection profile={profile} onChange={setProfile} />
         </SectionShell>
 
-        <SectionShell id="shipping" title="Shipping"
+        <SectionShell id="shipping" title="Shipping" changes={changesIn("shipping")}
           description="Your own zones, and what each product type costs to ship there. A new product uses the rates for its type.">
+          {/* A rate taken over from a listing is saved at once, so no bar
+              and no dot announce it here. This is its trace: what changed and
+              where from, until it is dismissed. An Alert, the system's own
+              notice — not a warning, nothing is wrong. */}
+          {shippingNotice && (
+            <Alert>
+              <Info />
+              <AlertTitle>Updated from {shippingNotice.source}</AlertTitle>
+              <AlertDescription>
+                {shippingNotice.changes.length ? `${shippingNotice.changes.join(" · ")}.` : "Shipping rates changed."} Already saved.
+              </AlertDescription>
+              <AlertAction>
+                <Button variant="ghost" size="icon-sm" aria-label="Dismiss" onClick={dismissShippingNotice}>
+                  <X />
+                </Button>
+              </AlertAction>
+            </Alert>
+          )}
           <ShippingSettingsEditor
             value={shipping}
             onChange={setShipping}
             currencySymbol={CURRENCIES[profile.currency]?.symbol ?? "$"}
+            saved={savedSettings.shipping}
+            recent={shippingNotice}
+            onRecentSeen={dismissShippingNotice}
           />
         </SectionShell>
 
-        <SectionShell id="communication" title="Communication"
+        <SectionShell id="communication" title="Communication" changes={changesIn("communication")}
           description="Your personal message appears at the top of every email Muza sends to your buyers. The receipt, shipping address, and tracking info render automatically underneath.">
           <CommunicationSection templates={templates} onChange={setTemplates} />
         </SectionShell>
 
-        <SectionShell id="notifications" title="Notifications"
+        <SectionShell id="notifications" title="Notifications" changes={changesIn("notifications")}
           description="Choose which events ping you. Email and in-app pings fire together — split routing is on the roadmap.">
           <NotificationsSection prefs={notifs} onChange={setNotifs} />
         </SectionShell>
 
-        <SectionShell id="legal" title="Legal"
+        <SectionShell id="legal" title="Legal" changes={changesIn("legal")}
           description="Muza is the merchant of record for sales through Muza. Your responsibility is income tax in your jurisdiction.">
           <LegalSection legal={legal} onChange={setLegal} />
         </SectionShell>
@@ -444,9 +480,9 @@ const SETUP_STEPS: {
   key: keyof OnboardingChecklist; label: string; why: string; action: string; target: string
 }[] = [
   { key: "profile",   label: "Add a display name and contact email", why: "The name buyers see, and where we reach you.",     action: "Add details",    target: "shop-profile" },
-  // Not "create a zone": every shop starts with Europe, the United States
+  // Not "create a zone": every shop starts with the EU, the United States
   // and rates. What is left for the seller is to check OUR numbers.
-  { key: "shipping",  label: "Review your shipping rates",           why: "Europe and the United States are set up. Check the prices, then mark this done.", action: "Review rates", target: "shipping" },
+  { key: "shipping",  label: "Review your shipping rates",           why: "The EU and the United States are set up. Check the prices, then mark this done.", action: "Review rates", target: "shipping" },
   { key: "legalAck",  label: "Accept the marketplace terms",         why: "Muza is the merchant of record for your sales.",    action: "Review terms",   target: "legal" },
   { key: "residency", label: "Set your tax residency",               why: "The country you pay income tax in.",                action: "Choose country", target: "legal" },
 ]
@@ -550,9 +586,11 @@ function SetupPanel({
 // box.
 
 function SectionShell({
-  id, title, description, children,
+  id, title, description, changes, children,
 }: {
   id:           string
+  /** This section's unsaved changes, in words: listed under the title. */
+  changes?:     string[]
   title:        string
   description?: string
   children:     React.ReactNode
@@ -570,6 +608,19 @@ function SectionShell({
           <p className="text-xsmall text-muted-foreground max-w-prose">{description}</p>
         )}
       </header>
+      {/* Unsaved changes of THIS section, each as a line with the system's
+          "needs you" dot. Under the header and above the content, so the
+          section opens on what is different in it. */}
+      {changes && changes.length > 0 && (
+        <ul className="flex flex-col gap-1" aria-label="Unsaved changes in this section">
+          {changes.map(c => (
+            <li key={c} className="flex items-baseline gap-2 text-xsmall text-foreground">
+              <span className="size-1.5 shrink-0 -translate-y-px rounded-full bg-warning" aria-hidden="true" />
+              {c}
+            </li>
+          ))}
+        </ul>
+      )}
       {children}
     </section>
   )

@@ -30,6 +30,7 @@ import { Label } from "@/components/ui/label"
 import { FormItem, FormLabel, FormControl, FormDescription } from "@/components/ui/form"
 import { Textarea } from "@/components/ui/textarea"
 import { Switch } from "@/components/ui/switch"
+import { useToast } from "@/components/ui/toast"
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
   DialogFooter, DialogClose,
@@ -38,7 +39,8 @@ import { Chip, ChipDismiss, ChipGroup } from "@/components/ui/chip"
 import { InputSelect } from "@/components/ui/input-select"
 import { RatesTable, typeNames } from "@/components/app/shipping-zone-editor"
 import { PRODUCT_COUNT } from "@/components/app/shop-my-products"
-import { PRODUCT_CATEGORIES, ratesFor, type ZoneRates } from "@/lib/shipping"
+import { shippingChanges } from "@/components/app/shop-settings-changes"
+import { PRODUCT_CATEGORIES, ratesFor, type ShippingSettings, type ZoneRates } from "@/lib/shipping"
 import { CURRENCIES as SHOP_CURRENCIES } from "@/lib/cart"
 import { Separator } from "@/components/ui/separator"
 import { DatePicker } from "@/components/ui/date-picker"
@@ -1121,7 +1123,7 @@ function PricingInventorySection({ price, setPrice, nameYourPrice, setNameYourPr
 
 // ─── Shipping ─────────────────────────────────────────────────────────────────
 
-function ShippingSection() {
+function ShippingSection({ listingTitle }: { listingTitle: string }) {
   // A listing ships at the shop's rates for its product type, set once
   // under Shop settings › Shipping (see lib/shipping): the rate its type is
   // in — alone or grouped with others — or "Everything else". So the switch
@@ -1140,11 +1142,12 @@ function ShippingSection() {
   // one odd parcel must not be asked on every save whether that is the new
   // rule; a seller who has just found the right numbers should not have to
   // retype them in Settings.
-  const { shipping, setShipping, profile } = useShopSettings()
+  const { shipping, applyShipping, profile } = useShopSettings()
   const [useTypeRates, setUseTypeRates] = useState(true)
   const [ownRates, setOwnRates] = useState<ZoneRates>(() => ratesFor(shipping, "Vinyl"))
   const [excluded, setExcluded] = useState<string[]>([])
   const [confirming, setConfirming] = useState(false)
+  const { add: toast } = useToast()
 
   const group = shipping.groups.find(g => g.types.includes("Vinyl"))
   const rateName = group ? typeNames(group.types) : "everything else"
@@ -1153,13 +1156,39 @@ function ShippingSection() {
   const differs = JSON.stringify(ownRates) !== JSON.stringify(ratesFor(shipping, "Vinyl"))
 
   const applyToShop = () => {
-    setShipping(group
-      ? { ...shipping, groups: shipping.groups.map(g => (g.id === group.id ? { ...g, rates: ownRates } : g)) }
-      : { ...shipping, baseRates: ownRates })
+    const before = ratesFor(shipping, "Vinyl")
+    const write = (rates: ZoneRates) => (s: ShippingSettings): ShippingSettings => group
+      ? { ...s, groups: s.groups.map(g => (g.id === group.id ? { ...g, rates } : g)) }
+      : { ...s, baseRates: rates }
+    /* Taken over means SAVED. The dialog asked, the seller said yes; a
+       second "Save changes" over in Shop settings would be the same question
+       again, in a place they are not looking ("when I say take this over I
+       expect it to be taken over, not that I have to save it again"). So
+       the change goes into the shop's settings and its saved baseline
+       together (`applyShipping`), and what is owed instead is a NOTICE: a
+       toast that names the rate, says it is saved, and offers Undo. */
+    // What exactly changed, in words — for the notice Settings keeps.
+    const symbol = SHOP_CURRENCIES[profile.currency]?.symbol ?? "$"
+    const changes = shippingChanges(shipping, write(ownRates)(shipping), symbol)
+    applyShipping(write(ownRates), {
+      source: `the listing "${listingTitle}"`, changes,
+      rateId: group ? group.id : "base", before,
+    })
     // Back on the shop's rates — they are these now. Unless this product
     // also skips a zone: that part is its own and stays.
+    const wasCustom = !useTypeRates
     if (excluded.length === 0) setUseTypeRates(true)
     setConfirming(false)
+    toast({
+      type: "success",
+      title: `Rate for ${rateName} updated`,
+      description: "Saved in Shop settings.",
+      data: {
+        actionLabel: "Undo",
+        // Undo also takes the notice away: there is nothing left to notice.
+        onAction: () => { applyShipping(write(before), null); if (wasCustom) setUseTypeRates(false) },
+      },
+    } as never)
   }
 
   return (
@@ -1219,7 +1248,7 @@ function ShippingSection() {
           <DialogHeader>
             <DialogTitle>Change your rate for {rateName}?</DialogTitle>
             <DialogDescription>
-              This replaces the prices for {rateName} in Shop settings.{" "}
+              This changes the prices for {rateName} in Shop settings.{" "}
               {others > 0
                 ? `${others} ${others === 1 ? "product ships" : "products ship"} at that rate and will change with it.`
                 : "No other product uses that rate yet."}
@@ -1521,7 +1550,7 @@ export function VinylCreateListing({
           />
           <TracklistSection tracks={tracks} setTracks={setTracks} linked={linked} />
           <PricingInventorySection price={price} setPrice={setPrice} nameYourPrice={nameYourPrice} setNameYourPrice={setNameYourPrice} />
-          <ShippingSection />
+          <ShippingSection listingTitle={title.trim() || "Untitled vinyl"} />
           <DescriptionSection />
           <VisibilityPublishingSection artistName={mainArtists[0] || "your"} />
         </div>

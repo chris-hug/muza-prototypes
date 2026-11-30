@@ -13,6 +13,7 @@
 import * as React from "react"
 
 import { DEFAULT_SHIPPING, type ShippingSettings } from "@/lib/shipping"
+import { shopStatus, useShopStatus, type ShopStatusState } from "@/lib/shop-status"
 import { ORDERS, type OrderStatus } from "@/components/app/orders-view"
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -127,6 +128,27 @@ export const MANAGED_SHOPS: ManagedShop[] = [
   { id: "blue-note",     name: "Blue Note Records", kind: "label",  location: "New York, NY" },
 ]
 
+// ─── Kept state ──────────────────────────────────────────────────────────────
+//
+// One entry per shop, written on every change and read when the provider
+// mounts. On `globalThis`, so a hot reload does not split it either. It is
+// the prototype's stand-in for a server: a full page reload still starts
+// every shop from its defaults.
+
+interface KeptShop {
+  profile: ShopProfile
+  shipping: ShippingSettings
+  shippingReviewed: boolean
+  templates: CommTemplates
+  notifs: NotificationPrefs
+  legal: LegalState
+  orderStatuses: Record<string, OrderStatus>
+  saved: SettingsSnapshot
+  shippingNotice: ShippingNotice | null
+}
+const G = globalThis as unknown as { __muzaShopSettings?: Map<string, KeptShop> }
+const KEPT: Map<string, KeptShop> = (G.__muzaShopSettings ??= new Map())
+
 // ─── Context ─────────────────────────────────────────────────────────────────
 
 /**
@@ -140,6 +162,27 @@ export const MANAGED_SHOPS: ManagedShop[] = [
 export interface EditingState {
   productType: string
   productId?: string
+}
+
+/** A change to the shipping settings that was made and saved somewhere
+ *  else — where from, and what, in words. */
+export interface ShippingNotice {
+  source: string
+  changes: string[]
+  /** Which rate it touched — a rate group's id, or "base" for "Everything
+   *  else" — and that rate's prices before, so its row in the list can carry
+   *  the mark and the old price itself. */
+  rateId: string
+  before: import("@/lib/shipping").ZoneRates
+}
+
+export interface SettingsSnapshot {
+  profile:   ShopProfile
+  shipping:  ShippingSettings
+  templates: CommTemplates
+  notifs:    NotificationPrefs
+  legal:     LegalState
+  status:    ShopStatusState
 }
 
 interface ShopSettingsValue {
@@ -161,6 +204,25 @@ interface ShopSettingsValue {
   checklist: OnboardingChecklist
   /** All required fields complete — gates publishing. */
   isShopLive: boolean
+  /** The settings differ from what was last saved. */
+  settingsDirty: boolean
+  /** The settings as last saved — what a draft is compared against, so the
+   *  page can say WHAT changed, not only that something did. */
+  savedSettings: SettingsSnapshot
+  /** Keep the current settings as the saved ones. */
+  saveSettings: () => void
+  /** Back to the last saved settings. */
+  discardSettings: () => void
+  /** Change the shipping settings AND save that change, in one step — for a
+   *  change that was confirmed where it was made (the listing form's "Use
+   *  these rates for all …" dialog). The same update is applied to the
+   *  saved baseline, so it is not left as an unsaved change, and whatever
+   *  else is unsaved stays unsaved. */
+  applyShipping: (update: (s: ShippingSettings) => ShippingSettings, notice?: ShippingNotice | null) => void
+  /** What was last changed in the shipping settings from OUTSIDE the
+   *  settings page, for the page to show until it is dismissed. */
+  shippingNotice: ShippingNotice | null
+  dismissShippingNotice: () => void
 
   /** Active create/edit flow. Null when the seller is on the regular
    *  Products / Orders / Settings tabs. */
@@ -186,7 +248,16 @@ export function ShopSettingsProvider({ children, shop = MANAGED_SHOPS[0] }: {
    *  profile. Key the provider by `shop.id` so each shop keeps its own. */
   shop?: ManagedShop
 }) {
-  const [profile,   setProfile]   = React.useState<ShopProfile>(() => ({
+  /* What this shop looked like when the provider last unmounted, if it did.
+     The provider lives inside the Shop page, so it unmounts whenever the
+     seller leaves it — "Publish" goes to the artist page, the sidebar goes
+     anywhere, the shop switcher swaps it for another shop — and every
+     `useState` below used to start again from the defaults. A rate taken
+     over from a listing, its notice, an unsaved change: gone the moment the
+     page was left, which read as "I changed the rate and Settings shows
+     nothing". Each piece of state now starts from the kept copy. */
+  const kept = KEPT.get(shop.id)
+  const [profile,   setProfile]   = React.useState<ShopProfile>(() => kept?.profile ?? ({
     ...DEFAULT_PROFILE,
     displayName: shop.fresh ? "" : shop.name,
     location: shop.location,
@@ -194,23 +265,24 @@ export function ShopSettingsProvider({ children, shop = MANAGED_SHOPS[0] }: {
   }))
   // Shipping is the one thing a fresh shop already has: every shop starts
   // with the default zones and rates (lib/shipping).
-  const [shipping,  setShipping]  = React.useState<ShippingSettings>(DEFAULT_SHIPPING)
+  const [shipping,  setShipping]  = React.useState<ShippingSettings>(kept?.shipping ?? DEFAULT_SHIPPING)
   /* A new shop HAS shipping — the default zones and rates — so "there is a
      zone" cannot be the task: it was ticked before the seller had seen a
      number, and those numbers are ours, not theirs. The task is to review
      them, and it is done when the seller SAYS so ("Mark as done", in the
      task's own row on the setup card) — not by visiting the section, and not
      by changing one number in it, neither of which is a review. */
-  const [shippingReviewed, setShippingReviewed] = React.useState(!shop.fresh)
+  const [shippingReviewed, setShippingReviewed] = React.useState(kept?.shippingReviewed ?? !shop.fresh)
   const markShippingReviewed = React.useCallback(() => setShippingReviewed(true), [])
-  const [templates, setTemplates] = React.useState<CommTemplates>(DEFAULT_TEMPLATES)
-  const [notifs,    setNotifs]    = React.useState<NotificationPrefs>(DEFAULT_NOTIFS)
+  const [templates, setTemplates] = React.useState<CommTemplates>(kept?.templates ?? DEFAULT_TEMPLATES)
+  const [notifs,    setNotifs]    = React.useState<NotificationPrefs>(kept?.notifs ?? DEFAULT_NOTIFS)
   const [legal,     setLegal]     = React.useState<LegalState>(
-    () => shop.fresh ? { ...DEFAULT_LEGAL, facilitatorAck: false, facilitatorAckAt: undefined, taxResidency: "" } : DEFAULT_LEGAL,
+    // Parentheses matter: `a ?? b ? x : y` is `(a ?? b) ? x : y`.
+    () => kept?.legal ?? (shop.fresh ? { ...DEFAULT_LEGAL, facilitatorAck: false, facilitatorAckAt: undefined, taxResidency: "" } : DEFAULT_LEGAL),
   )
   const [editing,   setEditing]   = React.useState<EditingState | null>(null)
   const [orderStatuses, setOrderStatuses] = React.useState<Record<string, OrderStatus>>(
-    () => Object.fromEntries(ORDERS.map(o => [o.id, o.status])),
+    () => kept?.orderStatuses ?? Object.fromEntries(ORDERS.map(o => [o.id, o.status])),
   )
 
   const startEditing  = React.useCallback((s: EditingState) => setEditing(s), [])
@@ -218,6 +290,48 @@ export function ShopSettingsProvider({ children, shop = MANAGED_SHOPS[0] }: {
   const setOrderStatus = React.useCallback((id: string, status: OrderStatus) => {
     setOrderStatuses(prev => ({ ...prev, [id]: status }))
   }, [])
+
+  /* The DRAFT, and what it is a draft of. `saved` is the settings as last
+     saved; anything that differs is unsaved, wherever it was changed.
+
+     It lives here, not in the settings page. The page used to take its own
+     snapshot each time it mounted, so a change made elsewhere — the listing
+     form handing its rates to the shop — was simply "saved" by the time the
+     page opened, by accident rather than by design; and leaving the page
+     with unsaved changes and coming back quietly kept them too. (The
+     listing form's take-over IS saved at once, but on purpose, through
+     `applyShipping` — its dialog was the confirmation.) The shop status
+     (a module store, lib/shop-status) is part of the draft. */
+  const status = useShopStatus()
+  const draft = React.useMemo(
+    () => ({ profile, shipping, templates, notifs, legal, status }),
+    [profile, shipping, templates, notifs, legal, status],
+  )
+  const [saved, setSaved] = React.useState<SettingsSnapshot>(kept?.saved ?? draft)
+  const settingsDirty = JSON.stringify(draft) !== JSON.stringify(saved)
+  const saveSettings = React.useCallback(() => setSaved(draft), [draft])
+  const discardSettings = React.useCallback(() => {
+    setProfile(saved.profile); setShipping(saved.shipping); setTemplates(saved.templates)
+    setNotifs(saved.notifs); setLegal(saved.legal)
+    shopStatus.set(saved.status)
+  }, [saved])
+  /* A take-over is saved at once, so nothing in Settings would show that it
+     happened: no bar, no dot — and the toast that says so is gone in five
+     seconds, in another view. The notice is the trace: it stays in the
+     Shipping section until the seller dismisses it. */
+  const [shippingNotice, setShippingNotice] = React.useState<ShippingNotice | null>(kept?.shippingNotice ?? null)
+  const dismissShippingNotice = React.useCallback(() => setShippingNotice(null), [])
+  const applyShipping = React.useCallback((update: (s: ShippingSettings) => ShippingSettings, notice: ShippingNotice | null = null) => {
+    setShipping(update)
+    setSaved(prev => ({ ...prev, shipping: update(prev.shipping) }))
+    setShippingNotice(notice)
+  }, [])
+
+  React.useEffect(() => {
+    KEPT.set(shop.id, {
+      profile, shipping, shippingReviewed, templates, notifs, legal, orderStatuses, saved, shippingNotice,
+    })
+  }, [shop.id, profile, shipping, shippingReviewed, templates, notifs, legal, orderStatuses, saved, shippingNotice])
 
   const value = React.useMemo<ShopSettingsValue>(() => {
     const checklist: OnboardingChecklist = {
@@ -239,6 +353,8 @@ export function ShopSettingsProvider({ children, shop = MANAGED_SHOPS[0] }: {
       legal,     setLegal,
       checklist,
       isShopLive,
+      settingsDirty, savedSettings: saved, saveSettings, discardSettings, applyShipping,
+      shippingNotice, dismissShippingNotice,
       editing,
       startEditing,
       stopEditing,
@@ -246,7 +362,7 @@ export function ShopSettingsProvider({ children, shop = MANAGED_SHOPS[0] }: {
       setOrderStatus,
       actionRequiredCount,
     }
-  }, [profile, shipping, shippingReviewed, markShippingReviewed, templates, notifs, legal, editing, startEditing, stopEditing, orderStatuses, setOrderStatus])
+  }, [profile, shipping, shippingReviewed, markShippingReviewed, templates, notifs, legal, editing, startEditing, stopEditing, orderStatuses, setOrderStatus, settingsDirty, saved, saveSettings, discardSettings, applyShipping, shippingNotice, dismissShippingNotice])
 
   return (
     <ShopSettingsContext.Provider value={value}>

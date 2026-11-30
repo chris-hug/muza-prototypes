@@ -27,6 +27,7 @@ import { useEffect, useState } from "react"
 import { Plus, Trash2, Globe, Package } from "lucide-react"
 
 import { cn } from "@/lib/utils"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
@@ -65,8 +66,19 @@ const LIST_ACTION_ROW =
 // ─── Shop settings › Shipping ────────────────────────────────────────────────
 
 export function ShippingSettingsEditor({
-  value, onChange, currencySymbol = "$",
+  value, onChange, currencySymbol = "$", saved, recent, onRecentSeen,
 }: {
+  /** A rate that was changed and saved from somewhere else a moment ago (the
+   *  listing form's take-over): its row is marked "Updated" and shows the
+   *  price it had, until the notice is dismissed. Without it the change sat
+   *  in the list looking like any other row — found only by opening Edit. */
+  recent?: { rateId: string; before: ZoneRates } | null
+  /** The seller has opened that rate — seen is seen, the mark can go. */
+  onRecentSeen?: () => void
+  /** The shipping settings as last saved. Given, a rate whose prices differ
+   *  shows the old price beside the new one ("Europe $14 (was $12)") and a
+   *  rate that is not saved yet says "New". */
+  saved?: ShippingSettings
   value: ShippingSettings
   onChange: (next: ShippingSettings) => void
   /** The shop currency's symbol (Shop profile › Currency). */
@@ -91,7 +103,7 @@ export function ShippingSettingsEditor({
           title="Rates"
           note="What shipping costs to each zone. Add rates for a product type that costs more or less to ship; everything else shares one set."
         />
-        <RatesList value={value} onChange={onChange} currencySymbol={currencySymbol} />
+        <RatesList value={value} onChange={onChange} currencySymbol={currencySymbol} saved={saved} recent={recent} onRecentSeen={onRecentSeen} />
       </div>
     </div>
   )
@@ -278,7 +290,7 @@ function ZoneDialog({
                 id="zone-name"
                 value={draft.name}
                 onChange={e => setDraft({ ...draft, name: e.target.value })}
-                placeholder="e.g. Europe"
+                placeholder="e.g. United Kingdom"
               />
             </div>
             <div className="flex flex-col gap-1.5">
@@ -325,8 +337,11 @@ export const typeNames = (types: ProductCategory[]) => {
 }
 
 function RatesList({
-  value, onChange, currencySymbol,
+  value, onChange, currencySymbol, saved, recent, onRecentSeen,
 }: {
+  recent?: { rateId: string; before: ZoneRates } | null
+  onRecentSeen?: () => void
+  saved?: ShippingSettings
   value: ShippingSettings
   onChange: (next: ShippingSettings) => void
   currencySymbol: string
@@ -344,9 +359,27 @@ function RatesList({
   ]
   /* "Europe $12 · United States $18 · …": the first-item price per zone. The
      additional price is the detail; it lives in the dialog. */
-  const summary = (rates: ZoneRates) => zoneRows.length === 0
+  /* With `was` — the same rate as last saved — a price that changed is
+     followed by its old value, in the foreground so the eye lands on it:
+     "Europe $14 (was $12)". Only the first-item price is in the row, so a
+     change to "each additional" alone is flagged without a number. */
+  const summary = (rates: ZoneRates, was?: ZoneRates) => zoneRows.length === 0
     ? "Create a zone to set your rates"
-    : zoneRows.map(z => `${z.name} ${money(rates[z.id]?.first)}`).join(" · ")
+    : zoneRows.map((z, i) => {
+        const now = rates[z.id], old = was?.[z.id]
+        const firstChanged = !!was && old?.first !== now?.first
+        const addChanged = !!was && !firstChanged && old?.additional !== now?.additional
+        return (
+          <span key={z.id}>
+            {i > 0 && " · "}
+            {z.name} {money(now?.first)}
+            {firstChanged && <span className="text-foreground"> (was {money(old?.first)})</span>}
+            {addChanged && (
+              <span className="text-foreground"> (each additional {money(now?.additional)}, was {money(old?.additional)})</span>
+            )}
+          </span>
+        )
+      })
   /* Whole amounts without the ".00": the zones have to fit a row, and "$5"
      reads faster than "$5.00" in a list. The dialog keeps the decimals. */
   const money = (v?: string) => {
@@ -372,12 +405,28 @@ function RatesList({
             <div className="min-w-0 flex-1">
               {/* The types' own labels, as in the Products table — one badge
                   per type the rate covers. */}
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 {g.types.map(t => <ProductTypeBadge key={t} type={t} />)}
+                {saved && !saved.groups.some(x => x.id === g.id) && (
+                  <Badge variant="new" shape="square-xs">New</Badge>
+                )}
+                {recent?.rateId === g.id && <Badge variant="updated" shape="square-xs">Updated</Badge>}
               </div>
-              <p className="mt-1 text-xsmall text-muted-foreground tabular-nums">{summary(g.rates)}</p>
+              <p className="mt-1 text-xsmall text-muted-foreground tabular-nums">
+                {summary(g.rates, recent?.rateId === g.id ? recent.before : saved?.groups.find(x => x.id === g.id)?.rates)}
+              </p>
             </div>
-            <Button variant="ghost" size="sm" onClick={() => setEditing({ key: "group", ...g })}>Edit</Button>
+            {/* Opening the rate is what ends its "Updated" mark: the seller
+                has looked at the numbers, which is all the mark asked for. It
+                had no end at all at first, and a badge that still says
+                "Updated" three weeks later is no longer true. */}
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => { setEditing({ key: "group", ...g }); if (recent?.rateId === g.id) onRecentSeen?.() }}
+            >
+              Edit
+            </Button>
             <Button variant="ghost" size="icon-sm" aria-label={`Remove the rate for ${typeNames(g.types)}`} onClick={() => setRemoving(g)}>
               <Trash2 />
             </Button>
@@ -401,10 +450,21 @@ function RatesList({
           <li className="flex items-center gap-3 px-4 py-3">
             <Package className="size-4 shrink-0 text-muted-foreground" />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-small text-foreground">{restName}</p>
-              <p className="text-xsmall text-muted-foreground tabular-nums">{summary(value.baseRates)}</p>
+              <p className="flex items-center gap-1.5 text-small text-foreground">
+                <span className="truncate">{restName}</span>
+                {recent?.rateId === "base" && <Badge variant="updated" shape="square-xs">Updated</Badge>}
+              </p>
+              <p className="text-xsmall text-muted-foreground tabular-nums">
+                {summary(value.baseRates, recent?.rateId === "base" ? recent.before : saved?.baseRates)}
+              </p>
             </div>
-            <Button variant="ghost" size="sm" onClick={() => setEditing({ key: "base", rates: value.baseRates })}>Edit</Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => { setEditing({ key: "base", rates: value.baseRates }); if (recent?.rateId === "base") onRecentSeen?.() }}
+            >
+              Edit
+            </Button>
           </li>
         )}
 
