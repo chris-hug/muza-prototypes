@@ -1514,8 +1514,10 @@ own header.
 shell sets it on the scroll area: `0px`, or `-54px` while the bar is away.
 Without it a sticky strip stays 54px down and the page scrolls through the
 gap above it. It moves on the bar's curve (`transition-[top] duration-200`,
-the house easing). Today: the Shop's tab strip, and through `--shop-tabs-h`
-the settings' save bar and section nav.
+the house easing). Today: the Shop's tab strip, through `--shop-tabs-h` the
+settings' save bar and section nav, and the Create-listing header. `npm run
+check:visual` does not look for this; a new sticky bar on a Studio page has
+to be given the variable by hand.
 
 ## Shop settings — status, save, currency
 

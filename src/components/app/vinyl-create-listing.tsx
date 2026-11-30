@@ -1117,8 +1117,11 @@ function PricingInventorySection({ price, setPrice, nameYourPrice, setNameYourPr
 // ─── Shipping ─────────────────────────────────────────────────────────────────
 
 function ShippingSection() {
-  // A listing ships at its product type's rates, set once under Shop
-  // settings › Shipping (see lib/shipping). One that ships differently, a
+  // A listing ships at the shop's rates for its product type, set once
+  // under Shop settings › Shipping (see lib/shipping): the rate its type is
+  // in — alone or grouped with others — or "Everything else". So the switch
+  // says "your shop's rates", not "Vinyl rates": Vinyl may share its rate,
+  // or have none of its own. One that ships differently, a
   // box set or a 10" with a hard mailer, turns the switch off and gets its
   // own copy of the table, seeded from the Vinyl rates.
   const { shipping, profile } = useShopSettings()
@@ -1130,11 +1133,11 @@ function ShippingSection() {
       <div className="flex items-center justify-between gap-3">
         <div className="flex flex-col gap-0.5">
           <Label htmlFor="use-type-rates" className="cursor-pointer">
-            Use Vinyl shipping rates
+            Use your shop's shipping rates
           </Label>
           <p className="text-xsmall text-muted-foreground">
-            The rates Vinyl ships at in Shop settings, and they follow when you
-            change them there. Turn off to set rates for this product only.
+            The rates set in Shop settings, and they follow when you change
+            them there. Turn off to set rates for this product only.
           </p>
         </div>
         <Switch
@@ -1397,8 +1400,13 @@ export function VinylCreateListing({
            under it (`h-full overflow-hidden` + an `overflow-auto` body), but
            nothing above gives the editor a height, so the page scrolled and
            took the bar with it. Sticky works against whichever ancestor
-           scrolls, so it does not depend on that height. */}
-      <div className="sticky top-0 z-20 shrink-0 flex items-center justify-between gap-6 px-page pt-8 pb-6 border-b border-border bg-background">
+           scrolls, so it does not depend on that height.
+
+           `--topbar-shift`: in Studio the app's top bar slides away on a
+           scroll down (see the shell, home.tsx), and anything stuck under it
+           has to follow. With plain `top-0` this bar stayed 54px down and the
+           form scrolled through the gap above it. */}
+      <div className="sticky top-(--topbar-shift,0px) z-20 shrink-0 flex items-center justify-between gap-6 px-page pt-8 pb-6 border-b border-border bg-background transition-[top] duration-200 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="icon-sm" onClick={onCancel} aria-label="Back to products">
             <ArrowLeft className="size-4" />
