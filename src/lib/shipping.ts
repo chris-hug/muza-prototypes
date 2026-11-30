@@ -14,7 +14,11 @@
  *   it was unusable.
  *
  *   RATES are ONE set for everything the shop sells, plus an exception for
- *   each product type that ships differently. Most of what a label sends
+ *   each product type that ships differently — or for several types at
+ *   once: a rate is a GROUP of types, as a zone is a group of countries, so
+ *   CDs and cassettes that cost the same are one rate, entered and changed
+ *   once. (It was one rate per type first, which meant typing the same
+ *   numbers twice and keeping them in step by hand.) Most of what a label sends
  *   costs the same to post — an LP is an LP — and the few that do not (a CD
  *   or a cassette is lighter) get rates of their own. A product takes its
  *   type's rates if the type has any, otherwise the general ones; one product
@@ -59,18 +63,27 @@ export interface ShippingRate {
 /** zone id (or EVERYWHERE_ELSE) → rate */
 export type ZoneRates = Record<string, ShippingRate>
 
+/** A set of rates shared by one or more product types — the way a zone is a
+ *  set of countries. A type is in at most one group. */
+export interface RateGroup {
+  id:    string
+  types: ProductCategory[]
+  rates: ZoneRates
+}
+
 export interface ShippingSettings {
   zones:               ShippingZone[]
   shipsEverywhereElse: boolean
-  /** What everything ships at, unless its type has rates of its own. */
+  /** What everything ships at, unless its type is in a group. */
   baseRates:           ZoneRates
-  /** Only the product types that ship differently. */
-  rates:               Partial<Record<ProductCategory, ZoneRates>>
+  /** Only the product types that ship differently, grouped where several
+   *  share one set of rates. */
+  groups:              RateGroup[]
 }
 
 /** The rates a product of this type ships at. */
 export const ratesFor = (s: ShippingSettings, category: ProductCategory): ZoneRates =>
-  s.rates[category] ?? s.baseRates
+  s.groups.find(g => g.types.includes(category))?.rates ?? s.baseRates
 
 /** Every category resolved to the rates it actually uses. */
 export const resolvedRates = (s: ShippingSettings) =>
@@ -109,11 +122,11 @@ export const DEFAULT_SHIPPING: ShippingSettings = {
   },
   // The three things a label sells most, each with a parcel of its own
   // kind: an LP mailer, a jewel case, a folded shirt.
-  rates: {
-    "Vinyl":        { europe: r("12.00", "3.00"), us: r("18.00", "4.00"), [EVERYWHERE_ELSE]: r("22.00", "5.00") },
-    "Compact Disc": { europe: r("6.00", "1.00"),  us: r("9.00", "1.50"),  [EVERYWHERE_ELSE]: r("11.00", "2.00") },
-    "Apparel":      { europe: r("8.00", "2.00"),  us: r("12.00", "3.00"), [EVERYWHERE_ELSE]: r("15.00", "3.50") },
-  },
+  groups: [
+    { id: "vinyl",   types: ["Vinyl"],        rates: { europe: r("12.00", "3.00"), us: r("18.00", "4.00"), [EVERYWHERE_ELSE]: r("22.00", "5.00") } },
+    { id: "cd",      types: ["Compact Disc"], rates: { europe: r("6.00", "1.00"),  us: r("9.00", "1.50"),  [EVERYWHERE_ELSE]: r("11.00", "2.00") } },
+    { id: "apparel", types: ["Apparel"],      rates: { europe: r("8.00", "2.00"),  us: r("12.00", "3.00"), [EVERYWHERE_ELSE]: r("15.00", "3.50") } },
+  ],
 }
 
 // ─── Lookups ─────────────────────────────────────────────────────────────────

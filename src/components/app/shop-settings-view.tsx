@@ -405,7 +405,7 @@ function ShopStatusPanel() {
 const SETUP_STEPS: {
   key: keyof OnboardingChecklist; label: string; why: string; action: string; target: string
 }[] = [
-  { key: "profile",   label: "Add a display name and contact email", why: "So buyers know who they are buying from.",          action: "Add details",    target: "shop-profile" },
+  { key: "profile",   label: "Add a display name and contact email", why: "The name buyers see, and where we reach you.",     action: "Add details",    target: "shop-profile" },
   { key: "shipping",  label: "Create a shipping zone",               why: "Where you ship to, and what it costs.",             action: "Set up shipping", target: "shipping" },
   { key: "legalAck",  label: "Accept the marketplace terms",         why: "Muza is the merchant of record for your sales.",    action: "Review terms",   target: "legal" },
   { key: "residency", label: "Set your tax residency",               why: "The country you pay income tax in.",                action: "Choose country", target: "legal" },
@@ -566,6 +566,31 @@ function ProfileSection({ profile, onChange }: {
         />
       </div>
 
+      {/* Order: who you are (name, contact, bio), then where and in what
+          currency you sell. */}
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="profile-email">Contact email</Label>
+        <Input
+          id="profile-email"
+          type="email"
+          value={profile.contactEmail}
+          onChange={(e) => update("contactEmail", e.target.value)}
+          placeholder="contact@yourshop.com"
+          hint="Private. We email you here about new orders and buyer messages."
+        />
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="profile-bio">Bio</Label>
+        <Textarea
+          id="profile-bio"
+          value={profile.bio}
+          onChange={(e) => update("bio", e.target.value)}
+          rows={3}
+          placeholder="One or two sentences about your shop."
+        />
+      </div>
+
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="profile-location">Location</Label>
@@ -590,29 +615,6 @@ function ProfileSection({ profile, onChange }: {
           </Select>
           <p className="text-xsmall text-muted-foreground">Every price in your shop, shipping included.</p>
         </div>
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="profile-email">Contact email</Label>
-        <Input
-          id="profile-email"
-          type="email"
-          value={profile.contactEmail}
-          onChange={(e) => update("contactEmail", e.target.value)}
-          placeholder="contact@yourshop.com"
-          hint="Used by buyers when they click Contact seller on an order."
-        />
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="profile-bio">Bio</Label>
-        <Textarea
-          id="profile-bio"
-          value={profile.bio}
-          onChange={(e) => update("bio", e.target.value)}
-          rows={3}
-          placeholder="One or two sentences about your shop."
-        />
       </div>
     </div>
   )

@@ -1612,20 +1612,23 @@ opens a dialog with the name and the countries as chips. With every chip on
 the page, Europe alone took half a screen and five zones of your own made the
 section endless. An accordion would have put the chips back mid-page.
 
-**Rates are one set, plus exceptions — also a list.** Everything ships at
-the general rates — the LAST row, **"Everything else"**, with an icon: the
-same place and shape as "Everywhere else" in the zones, because it is the
-same idea on the other axis (every product type without rates of its own;
-there, every country without a zone of its own). With no exceptions it is
-"Everything you sell", as the zones' rest is "Worldwide"; a product type that ships differently (a
-CD is lighter than an LP) gets a row of its own, started as a copy of the
-general ones. Each row writes out the first-item price to every zone
-("Germany $5 · Europe $12 · …"), Edit opens the full table (first item ·
-each additional) in a dialog, and removing a type's rates asks first. It was
-five tabs, one per product type, each with its own full table: forty numbers,
-eight on screen, most of them equal — nobody clicks through five tabs to
-check that they agree. Shopify does the same with a general shipping profile
-and custom ones.
+**Rates are one set, plus exceptions — also a list.** A rate is a GROUP of
+product types, as a zone is a group of countries: CDs and cassettes that
+cost the same to post are one rate, entered and changed once, and a type is
+in one rate only. Each row shows the types' badges (the Products table's own
+labels) and the first-item price to every zone ("Europe $12 · United States
+$18 · …"); Edit opens a dialog with the types as toggle chips — a type that
+already has a rate is disabled — and the full table (first item · each
+additional). "New rate", the list's last row, starts from a copy of the
+general rates; removing a rate asks first. Whatever has no rate ships at the
+general ones — the LAST row, **"Everything else"**, with an icon: the same
+place and shape as "Everywhere else" in the zones, because it is the same
+idea on the other axis. With no rates at all it is "Everything you sell", as
+the zones' rest is "Worldwide"; with a rate for every type the row is gone,
+since it would apply to nothing. Every shop starts with a rate each for
+Vinyl, CD and Apparel. It was five tabs, one per product type, each with its
+own full table: forty numbers, eight on screen, most of them equal — nobody
+clicks through five tabs to check that they agree.
 
 **One shop currency** (Shop profile › Currency): every price in the shop is
 set in it, and the shipping rates and their worked example show its symbol.

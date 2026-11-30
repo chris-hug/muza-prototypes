@@ -8,12 +8,13 @@
  *     Zones   your own, as a compact list (name, the first three
  *             countries and "+N" for the rest) with Edit opening a dialog of chips; then "Everywhere
  *             else" with an on/off switch.
- *     Rates   a list too: one row per product type that ships
- *             differently, then the rest ("Everything else", last, like
- *             "Everywhere else" in the zones), each with its
- *             first-item price to every zone written out; Edit opens the
- *             zone × (first, additional) table in a dialog. Under it, a
- *             worked example in the current numbers, so the two-price rule
+ *     Rates   a list too: one row per rate — a group of product types
+ *             that ship at the same prices, shown as their badges — then
+ *             the rest ("Everything else", last, like "Everywhere else" in
+ *             the zones). Each row writes out the first-item price to every
+ *             zone; Edit opens the types (toggle chips) and the zone ×
+ *             (first, additional) table in a dialog. Under it, a worked
+ *             example in the current numbers, so the two-price rule
  *             explains itself. (It was one tab per category.)
  *
  *   RatesTable  the zone × (first, additional) table on its own. The
@@ -35,16 +36,13 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import { Combobox, ComboboxTrigger, ComboboxContent, ComboboxItem } from "@/components/ui/combobox"
-import { ChipDismiss, ChipGroup } from "@/components/ui/chip"
+import { Chip, ChipDismiss, ChipGroup } from "@/components/ui/chip"
 import { COUNTRIES, countryName } from "@/lib/countries"
-import { ProductTypeBadge, TYPE_ICON, TYPE_LABEL } from "@/components/app/product-type-badge"
+import { ProductTypeBadge, TYPE_LABEL } from "@/components/app/product-type-badge"
 import {
   PRODUCT_CATEGORIES, EVERYWHERE_ELSE, shippingForOrder, ratesFor, resolvedRates,
-  type ProductCategory, type ShippingSettings, type ShippingZone, type ZoneRates,
+  type ProductCategory, type RateGroup, type ShippingSettings, type ShippingZone, type ZoneRates,
 } from "@/lib/shipping"
 
 const COUNTRY_CODES_ALL = COUNTRIES.map(c => c.code)
@@ -76,7 +74,7 @@ export function ShippingSettingsEditor({
   return (
     <div className="flex flex-col gap-10">
       <div className="flex flex-col gap-3">
-        <SubHeading title="Zones" note="Groups of countries that share rates. A country belongs to one zone." />
+        <SubHeading title="Zones" note="Groups of countries that share rates." />
         <ZoneList
           zones={value.zones}
           onChange={setZones}
@@ -268,7 +266,7 @@ function ZoneDialog({
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{isNew ? "New zone" : "Edit zone"}</DialogTitle>
-          <DialogDescription>A country belongs to one zone. Rates are set per product type below the zones.</DialogDescription>
+          <DialogDescription>The countries in a zone share the same rates.</DialogDescription>
         </DialogHeader>
         {draft && (
           <div className="flex flex-col gap-4">
@@ -314,11 +312,14 @@ function ZoneDialog({
 // equal to their neighbours'. The model changed with the layout (lib/shipping):
 // one general set, plus only the types that differ.
 
-type RateSet = { key: "base" | ProductCategory; rates: ZoneRates }
+/* What the dialog edits: the general set (no types — it is whatever is
+   left), or a group of product types. */
+type RateSet = { key: "base"; rates: ZoneRates } | ({ key: "group" } & RateGroup)
 
-function TypeIcon({ type }: { type: ProductCategory }) {
-  const Icon = TYPE_ICON[type]
-  return <Icon />
+/** "CD", "CD and Cassette", "Vinyl, CD and Apparel". */
+const typeNames = (types: ProductCategory[]) => {
+  const n = types.map(t => TYPE_LABEL[t])
+  return n.length <= 1 ? (n[0] ?? "") : `${n.slice(0, -1).join(", ")} and ${n[n.length - 1]}`
 }
 
 function RatesList({
@@ -329,50 +330,53 @@ function RatesList({
   currencySymbol: string
 }) {
   const [editing, setEditing] = useState<RateSet | null>(null)
-  const [removing, setRemoving] = useState<ProductCategory | null>(null)
+  const [removing, setRemoving] = useState<RateGroup | null>(null)
 
-  const own = PRODUCT_CATEGORIES.filter(c => value.rates[c])
-  const free = PRODUCT_CATEGORIES.filter(c => !value.rates[c])
-  const restName = own.length ? "Everything else" : "Everything you sell"
+  const taken = new Map<ProductCategory, string>()
+  for (const g of value.groups) for (const t of g.types) taken.set(t, g.id)
+  const free = PRODUCT_CATEGORIES.filter(c => !taken.has(c))
+  const restName = value.groups.length ? "Everything else" : "Everything you sell"
   const zoneRows = [
     ...value.zones.map(z => ({ id: z.id, name: z.name || "Unnamed zone" })),
     ...(value.shipsEverywhereElse ? [{ id: EVERYWHERE_ELSE, name: catchAllName(value.zones) }] : []),
   ]
-  /* "Germany $5.00 · Europe $12.00 · …": the first-item price per zone. The
+  /* "Europe $12 · United States $18 · …": the first-item price per zone. The
      additional price is the detail; it lives in the dialog. */
   const summary = (rates: ZoneRates) => zoneRows.length === 0
     ? "Create a zone to set your rates"
     : zoneRows.map(z => `${z.name} ${money(rates[z.id]?.first)}`).join(" · ")
-  /* Whole amounts without the ".00": four zones have to fit a row, and
-     "$5" reads faster than "$5.00" in a list. The dialog keeps the decimals. */
+  /* Whole amounts without the ".00": the zones have to fit a row, and "$5"
+     reads faster than "$5.00" in a list. The dialog keeps the decimals. */
   const money = (v?: string) => {
     const n = Number(v || 0)
     return `${currencySymbol}${Number.isInteger(n) ? n : n.toFixed(2)}`
   }
 
   const save = (set: RateSet) => {
-    onChange(set.key === "base"
-      ? { ...value, baseRates: set.rates }
-      : { ...value, rates: { ...value.rates, [set.key]: set.rates } })
+    if (set.key === "base") onChange({ ...value, baseRates: set.rates })
+    else {
+      const { key: _k, ...group } = set
+      const exists = value.groups.some(g => g.id === group.id)
+      onChange({ ...value, groups: exists ? value.groups.map(g => (g.id === group.id ? group : g)) : [...value.groups, group] })
+    }
     setEditing(null)
-  }
-  const remove = (c: ProductCategory) => {
-    const { [c]: _gone, ...rest } = value.rates
-    onChange({ ...value, rates: rest })
   }
 
   return (
     <div className="flex flex-col gap-2">
       <ul className="flex flex-col divide-y divide-border overflow-hidden rounded-2xl border border-border">
-        {own.map(c => (
-          <li key={c} className="flex items-center gap-3 px-4 py-3">
+        {value.groups.map(g => (
+          <li key={g.id} className="flex items-center gap-3 px-4 py-3">
             <div className="min-w-0 flex-1">
-              {/* The type's own label, as in the Products table. */}
-              <ProductTypeBadge type={c} />
-              <p className="mt-1 text-xsmall text-muted-foreground tabular-nums">{summary(value.rates[c]!)}</p>
+              {/* The types' own labels, as in the Products table — one badge
+                  per type the rate covers. */}
+              <div className="flex flex-wrap gap-1.5">
+                {g.types.map(t => <ProductTypeBadge key={t} type={t} />)}
+              </div>
+              <p className="mt-1 text-xsmall text-muted-foreground tabular-nums">{summary(g.rates)}</p>
             </div>
-            <Button variant="ghost" size="sm" onClick={() => setEditing({ key: c, rates: value.rates[c]! })}>Edit</Button>
-            <Button variant="ghost" size="icon-sm" aria-label={`Remove ${TYPE_LABEL[c]} rates`} onClick={() => setRemoving(c)}>
+            <Button variant="ghost" size="sm" onClick={() => setEditing({ key: "group", ...g })}>Edit</Button>
+            <Button variant="ghost" size="icon-sm" aria-label={`Remove the rate for ${typeNames(g.types)}`} onClick={() => setRemoving(g)}>
               <Trash2 />
             </Button>
           </li>
@@ -381,41 +385,42 @@ function RatesList({
         {/* The REST, last and with an icon — the same place and the same shape
             as "Everywhere else" in the zones above, because it is the same
             idea on the other axis: there, every country without a zone of
-            its own; here, every product type without rates of its own. They
+            its own; here, every product type without a rate of its own. They
             used to look unrelated: that one last, named for what is left,
             with a globe; this one FIRST, called "Your rates", with nothing
             ("they belong together somehow, but have completely different
             names and sit in different places"). Named in parallel:
             Everywhere else · Everything else — and Worldwide · Everything
             you sell while there is nothing to be else to. */}
-        <li className="flex items-center gap-3 px-4 py-3">
-          <Package className="size-4 shrink-0 text-muted-foreground" />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-small text-foreground">{restName}</p>
-            <p className="text-xsmall text-muted-foreground tabular-nums">{summary(value.baseRates)}</p>
-          </div>
-          <Button variant="ghost" size="sm" onClick={() => setEditing({ key: "base", rates: value.baseRates })}>Edit</Button>
-        </li>
+        {/* Only while something is left for it: with a rate for every product
+            type, "Everything else" would be a row of prices that apply to
+            nothing. It returns the moment a type is taken out of a rate. */}
+        {free.length > 0 && (
+          <li className="flex items-center gap-3 px-4 py-3">
+            <Package className="size-4 shrink-0 text-muted-foreground" />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-small text-foreground">{restName}</p>
+              <p className="text-xsmall text-muted-foreground tabular-nums">{summary(value.baseRates)}</p>
+            </div>
+            <Button variant="ghost" size="sm" onClick={() => setEditing({ key: "base", rates: value.baseRates })}>Edit</Button>
+          </li>
+        )}
 
-        {/* Last row of the list, the same row as "New zone". A type's own
-            rates start as a copy of the general ones: the change is usually
-            one or two numbers, not a blank table. */}
+        {/* Last row of the list, the same row as "New zone". A new rate
+            starts as a copy of the general one — the change is usually one or
+            two numbers, not a blank table — and with no product type chosen
+            yet: which types it is for is the first thing its dialog asks.
+            Gone when every type already has a rate. */}
         {free.length > 0 && (
           <li>
-            <DropdownMenu>
-              <DropdownMenuTrigger render={<button type="button" className={LIST_ACTION_ROW} />}>
-                <Plus />
-                New rate
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                {free.map(c => (
-                  <DropdownMenuItem key={c} onClick={() => setEditing({ key: c, rates: value.baseRates })}>
-                    <TypeIcon type={c} />
-                    {TYPE_LABEL[c]}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <button
+              type="button"
+              className={LIST_ACTION_ROW}
+              onClick={() => setEditing({ key: "group", id: crypto.randomUUID(), types: [], rates: value.baseRates })}
+            >
+              <Plus />
+              New rate
+            </button>
           </li>
         )}
       </ul>
@@ -423,7 +428,8 @@ function RatesList({
       <RatesDialog
         restName={restName}
         set={editing}
-        isNew={!!editing && editing.key !== "base" && !value.rates[editing.key]}
+        isNew={!!editing && editing.key === "group" && !value.groups.some(g => g.id === editing.id)}
+        isTakenElsewhere={(t) => !!editing && editing.key === "group" && taken.has(t) && taken.get(t) !== editing.id}
         zones={value.zones}
         shipsEverywhereElse={value.shipsEverywhereElse}
         currencySymbol={currencySymbol}
@@ -434,15 +440,20 @@ function RatesList({
       <AlertDialog open={!!removing} onOpenChange={o => { if (!o) setRemoving(null) }}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Remove {removing && TYPE_LABEL[removing]} rates?</AlertDialogTitle>
+            <AlertDialogTitle>Remove the rate for {removing && typeNames(removing.types)}?</AlertDialogTitle>
             <AlertDialogDescription>
-              {removing && TYPE_LABEL[removing]} products will ship at your "Everything else" rates again.
+              {removing && typeNames(removing.types)} products will ship at your "Everything else" rates again.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Keep rates</AlertDialogCancel>
-            <AlertDialogAction onClick={() => { if (removing) remove(removing); setRemoving(null) }}>
-              Remove rates
+            <AlertDialogCancel>Keep rate</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (removing) onChange({ ...value, groups: value.groups.filter(g => g.id !== removing.id) })
+                setRemoving(null)
+              }}
+            >
+              Remove rate
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -451,12 +462,18 @@ function RatesList({
   )
 }
 
+/* One rate, edited on its own. For a group: WHICH product types it covers
+   first — toggle chips, five of them, so no search field like the zones'
+   250 countries need — then the table. A type that already has a rate
+   elsewhere is disabled: a type is in one rate, as a country is in one zone.
+   A draft; Cancel leaves the rate as it was. */
 function RatesDialog({
-  set, isNew, restName, zones, shipsEverywhereElse, currencySymbol, onCancel, onSave,
+  set, isNew, restName, isTakenElsewhere, zones, shipsEverywhereElse, currencySymbol, onCancel, onSave,
 }: {
   restName: string
   set: RateSet | null
   isNew: boolean
+  isTakenElsewhere: (type: ProductCategory) => boolean
   zones: ShippingZone[]
   shipsEverywhereElse: boolean
   currencySymbol: string
@@ -465,31 +482,66 @@ function RatesDialog({
 }) {
   const [draft, setDraft] = useState<RateSet | null>(set)
   useEffect(() => { setDraft(set) }, [set])
-  const what = !draft ? "" : draft.key === "base" ? restName.toLowerCase() : TYPE_LABEL[draft.key]
+  const group = draft?.key === "group" ? draft : null
+  const canSave = !!draft && (draft.key === "base" || draft.types.length > 0)
+  const toggle = (t: ProductCategory) => group && setDraft({
+    ...group,
+    // Kept in the catalogue's order, whatever order they were ticked in.
+    types: PRODUCT_CATEGORIES.filter(c => (c === t ? !group.types.includes(t) : group.types.includes(c))),
+  })
 
   return (
     <Dialog open={!!set} onOpenChange={o => { if (!o) onCancel() }}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{isNew ? `New rate for ${what}` : `Rates for ${what}`}</DialogTitle>
+          <DialogTitle>
+            {!draft ? "" : draft.key === "base" ? `Rates for ${restName.toLowerCase()}` : isNew ? "New rate" : "Edit rate"}
+          </DialogTitle>
           <DialogDescription>
             {draft?.key === "base"
               ? "What buyers pay for shipping to each zone: one price for the first item, one for each additional item."
-              : `${what} products ship at these rates instead of your "Everything else" rates.`}
+              : `The product types you pick ship at these rates instead of your "Everything else" rates.`}
           </DialogDescription>
         </DialogHeader>
         {draft && (
-          <RatesTable
-            zones={zones}
-            shipsEverywhereElse={shipsEverywhereElse}
-            rates={draft.rates}
-            onChange={rates => setDraft({ ...draft, rates })}
-            currencySymbol={currencySymbol}
-          />
+          <div className="flex flex-col gap-6">
+            {group && (
+              <div className="flex flex-col gap-1.5">
+                <Label>Product types</Label>
+                <ChipGroup>
+                  {PRODUCT_CATEGORIES.map(t => (
+                    <Chip
+                      key={t}
+                      selected={group.types.includes(t)}
+                      aria-pressed={group.types.includes(t)}
+                      disabled={isTakenElsewhere(t)}
+                      onClick={() => toggle(t)}
+                    >
+                      {TYPE_LABEL[t]}
+                    </Chip>
+                  ))}
+                </ChipGroup>
+                {PRODUCT_CATEGORIES.some(isTakenElsewhere) && (
+                  <p className="text-2xsmall text-muted-foreground">
+                    Greyed-out types already have a rate. A type can be in one rate only.
+                  </p>
+                )}
+              </div>
+            )}
+            <RatesTable
+              zones={zones}
+              shipsEverywhereElse={shipsEverywhereElse}
+              rates={draft.rates}
+              onChange={rates => setDraft({ ...draft, rates })}
+              currencySymbol={currencySymbol}
+            />
+          </div>
         )}
         <DialogFooter>
           <DialogClose render={<Button size="lg" variant="outline" />}>Cancel</DialogClose>
-          <Button size="lg" onClick={() => draft && onSave(draft)}>{isNew ? "Add rates" : "Save rates"}</Button>
+          <Button size="lg" disabled={!canSave} onClick={() => draft && onSave(draft)}>
+            {isNew ? "Create rate" : "Save rate"}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

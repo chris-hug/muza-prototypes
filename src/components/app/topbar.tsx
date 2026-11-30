@@ -3,9 +3,10 @@
 import { Badge } from "@/components/ui/badge"
 import { useState, useRef, useEffect } from "react"
 import { useSearchParams } from "react-router"
-import { Search, ShoppingCart, User, Receipt, Wallet, Settings, LogOut, ChevronLeft, X } from "lucide-react"
+import { ArrowDownToLine, Search, ShoppingCart, User, Receipt, Wallet, Settings, LogOut, ChevronLeft, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
+import { useToast } from "@/components/ui/toast"
 import { SearchPanel } from "@/components/ui/search-panel"
 import { useSearchNav } from "@/lib/use-search-nav"
 import { useCart } from "@/lib/cart"
@@ -300,6 +301,45 @@ export function ProfileMenu({ avatarClassName, triggerClassName, onOpenCart }: {
 
 // ─── Default actions used in demo ─────────────────────────────────────────────
 
+/*
+ * "Install app" — the way to get muza as an installed app (a PWA), left of
+ * the cart, as on staging. A ghost `sm` Button: it is an offer, not an
+ * action of the page, so it is the quietest thing in the bar.
+ *
+ * In the app it calls the browser's install prompt. The prototype has no web
+ * app manifest, so nothing can be installed: if a browser offers a prompt
+ * anyway it is used, otherwise the button says so. Hidden once the page runs
+ * as an installed app, and in the compact header, where the bar keeps only
+ * the search and the profile menu.
+ */
+function InstallAppButton() {
+  const { add: toast } = useToast()
+  const [prompt, setPrompt] = useState<{ prompt: () => void } | null>(null)
+  const [installed, setInstalled] = useState(false)
+
+  useEffect(() => {
+    setInstalled(window.matchMedia("(display-mode: standalone)").matches)
+    const onPrompt = (e: Event) => { e.preventDefault(); setPrompt(e as unknown as { prompt: () => void }) }
+    window.addEventListener("beforeinstallprompt", onPrompt)
+    return () => window.removeEventListener("beforeinstallprompt", onPrompt)
+  }, [])
+
+  if (installed) return null
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      onClick={() => {
+        if (prompt) prompt.prompt()
+        else toast({ type: "info", title: "Installing the app is not in the prototype yet" } as never)
+      }}
+    >
+      <ArrowDownToLine />
+      Install app
+    </Button>
+  )
+}
+
 export function TopbarDefaultActions() {
   const ref = useRef<HTMLDivElement>(null)
   const compact = useCompactHeader(ref)
@@ -309,6 +349,7 @@ export function TopbarDefaultActions() {
 
   return (
     <div ref={ref} className="flex items-center gap-2">
+      {!compact && <InstallAppButton />}
       {!compact && <CartButton onOpen={() => setCartOpen(true)} />}
       <ProfileMenu onOpenCart={compact ? () => setCartOpen(true) : undefined} />
       <CartDrawer open={cartOpen} onOpenChange={setCartOpen} />
