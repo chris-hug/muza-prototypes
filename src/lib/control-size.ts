@@ -21,11 +21,12 @@
  * built to remove. `sm` drops one step to 16px because 19px in a 32px box
  * leaves no optical room.
  *
- * This module holds no horizontal padding for the *pill* controls: what sits
- * on the right edge differs per control (a chevron flush at `pr-2`, a search
- * icon on the left, nothing at all), so each one composes its own edge from
- * `PAD_X` or writes it directly. Height and type are the part that must match,
- * and that part lives here.
+ * What sits on a pill's edge differs per control (a chevron, a search icon,
+ * nothing at all), so each control composes its own edge — but from the
+ * ladders below, not from its own numbers: `CONTROL_PAD_X` for text on the
+ * edge, `CONTROL_PAD_GLYPH` for a glyph on it, and `CONTROL_GLYPH_NUDGE` for
+ * where that glyph sits vertically. Those two used to be written out in each
+ * component, which is how four of them carried the same wrong value.
  *
  * Anything with a `size` prop writes it back as `data-size`, so the ladder can
  * be read off the DOM — that is how the design-system page measures a row of
@@ -62,6 +63,46 @@ export const CONTROL_PAD_Y: Record<ControlSize, string> = {
   sm: "pt-1 pb-[6px]",
   default: "pt-[6px] pb-[10px]",
   lg: "pt-[10px] pb-[14px]",
+}
+
+/*
+ * A glyph on the edge of a pill — a chevron, a search or calendar icon.
+ *
+ * INSET. Tighter than text at the same step (a glyph is not a word), and it
+ * grows with the height: 10 / 12 / 16. `Select` had `pr-2` at every step,
+ * right for the 40px field it was drawn at; when 48px became the default the
+ * chevron sat 9px from the edge against the text's 21, inside the curve.
+ *
+ * NUDGE. `CONTROL_PAD_Y` lifts the text, so a 16px glyph centred in the same
+ * box sits high against it and is pushed back down — by ONE pixel at 40 and
+ * 48px, by nothing at 32. Measured against the cap height of the value, icon
+ * centre minus cap centre, at 40 / 48px:
+ *
+ *   top 0     −1.01px   (high)
+ *   top 1px   −0.01px
+ *   top 2px   +0.99px   (low)   ← what Select, Combobox, DatePicker and
+ *                                 FilterButton each wrote, from April 2026
+ *
+ * The 2px was reasoned ("the padding moves 2px, so move the glyph 2px") and
+ * never measured: the capitals sit 1px above the box's centre, not 2. It is
+ * `top`, not `translate`, so it does not compose with a chevron's
+ * `rotate-180` into a jump mid-animation.
+ *
+ * `npm run check:visual` measures this on the rendered page, at every size.
+ */
+export const CONTROL_PAD_GLYPH: Record<ControlSize, { end: string; both: string }> = {
+  sm:      { end: "pr-2.5", both: "px-2.5" },
+  default: { end: "pr-3",   both: "px-3" },
+  lg:      { end: "pr-4",   both: "px-4" },
+}
+
+export const CONTROL_GLYPH_NUDGE: Record<ControlSize, string> = {
+  // 32px, 16px type: the lift is smaller and the capitals land on the box's
+  // centre by themselves. With the 1px the glyph sat 0.97px LOW (found by
+  // check:visual on the design-system page the day the ladder was measured).
+  sm: "relative",
+  default: "relative top-px",
+  lg: "relative top-px",
 }
 
 /*

@@ -50,6 +50,27 @@ root sets, so a part deep in `children` knows which surface it is in without
 a prop. That is why the items can be the same JSX on both: nothing in
 `DetailMenuItems` or `AlbumCardMenuItems` mentions the window.
 
+### A row with a description
+
+`DropdownMenuItem` takes `description`: a muted line under the label, for a
+menu whose entries are choices that need a sentence each rather than a list
+of verbs (My Music › Upload music: "Upload a release" / "Import catalog").
+
+```tsx
+<DropdownMenuItem description="One album, EP or single.">
+  <Upload />Upload a release<Badge variant="new" shape="square-xs">New</Badge>
+</DropdownMenuItem>
+```
+
+The first child is the leading icon and stays one; everything after it is the
+title line (`text-small font-medium leading-snug`), so a `Badge` sits beside
+the title. The description is `text-xsmall leading-snug
+text-muted-foreground` — the same two-line recipe as `SelectItem`,
+`CheckboxField` and `RadioCard`. The row itself goes `items-start gap-3
+py-2.5` and nudges its icon onto the title line (6px in the popup, measured:
+5px left it 1.01px high; 3px for the sheet's 20px glyph). In the sheet the
+same prop gives the big row its second line.
+
 ## Two presentations, one gate
 
 ```tsx

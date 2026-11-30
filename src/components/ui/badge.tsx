@@ -70,12 +70,19 @@ const badgeVariants = cva(
         // resting and hover fills, and flips to a translucent light pill when
         // the parent chip is selected. Owning both states here is the point:
         // call sites used to patch this in with `className`, which is exactly
-        // the hand-crafted badge colour the rules forbid.
+        // the hand-crafted badge colour the rules forbid. The same goes for
+        // the ACTIVE pill tab (`group/tab`, set on TabsTrigger): its fill is
+        // `bg-accent`, the count's own, so there the count steps ONE UP, to
+        // `bg-secondary-hover` — the same "one step above the host" rule as
+        // at rest. (It stepped down to `bg-background` first: a white dot in
+        // a grey pill, which read as a hole, not a count.)
         count:
           "bg-accent text-foreground " +
-          "group-data-[selected]/chip:bg-background/20 group-data-[selected]/chip:text-primary-foreground",
-        // A count that asks for attention on its own: unread orders on a tab,
-        // the cart's items, active filters. Foreground on background, so it
+          "group-data-[selected]/chip:bg-background/20 group-data-[selected]/chip:text-primary-foreground " +
+          "group-data-[active]/tab:bg-secondary-hover",
+        // A count that asks for attention on its own: the cart's items, active
+        // filters, a count on a LINE tab. On a pill tab use `count` (above):
+        // black on the pill's quiet fill was the heaviest thing in the row. Foreground on background, so it
         // reads in both modes. Three call sites drew this by hand, each with
         // its own size and its own guess at the optical nudge.
         inverse:

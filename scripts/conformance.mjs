@@ -19,10 +19,25 @@
  *   node scripts/conformance.mjs
  */
 
-import { readFileSync, readdirSync, statSync } from "node:fs"
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs"
 import { join, relative } from "node:path"
 
 const ROOTS = ["src", "app"]
+
+/* Visual utilities on a named component's className, with or without a
+   variant prefix (sm:, hover:, data-…:). Layout — width, margin, placement,
+   visibility — is not in the list and passes. */
+const LOOK = /(?:^|\s)(?:[\w-]+(?:\[[^\]]*\])?:)*(?:-?translate-[xy]-|gap-|size-|h-(?!full\b)|px-|py-|pt-|pb-|pl-|pr-|p-|rounded|font-(?:normal|medium|semibold|bold)|leading-|tracking-|text-(?:2xsmall|xsmall|small|base|large|xlarge|2xlarge|foreground|muted-foreground|primary|destructive|background)|bg-|border-(?!0\b)|border\b|shadow|ring-)/
+function restyled(code, names) {
+  const hits = []
+  for (const m of code.matchAll(new RegExp(`<(${names})\\b([^>]*?)>`, "gs"))) {
+    const cm = m[2].match(/className=(?:"([^"]*)"|\{cn\(([\s\S]*?)\)\})/)
+    const cls = cm?.[1] ?? (cm?.[2] ?? "").match(/"([^"]*)"/g)?.join(" ") ?? ""
+    const bad = cls.split(/\s+/).filter(c => LOOK.test(" " + c.replace(/"/g, "")))
+    if (bad.length) hits.push(`<${m[1]} ${bad.join(" ")}>`)
+  }
+  return hits
+}
 
 const RULES = [
   {
@@ -105,6 +120,76 @@ const RULES = [
                p.endsWith("ui/alert-dialog.tsx") || p.endsWith("ui/dropdown-menu.tsx") ||
                p.endsWith("ui/detail-more-button.tsx"),
   },
+  /* The two below exist because DS elements kept being REBUILT at the call
+     site — Nov 2026, Shop: an inverse count pill with a hand-made 1px nudge
+     inside a tab, `gap-2` / `size-4` laid over TabsTrigger, a warning box
+     drawn with `bg-warning-surface` instead of an Alert. Every one looked
+     wrong, and no check said so, because every check here looked at tokens,
+     not at whether the component was used as the system ships it.
+
+     A DS component at a call site gets LAYOUT only: where it sits and how
+     wide it is (w-*, min-w-*, max-w-*, flex-1, shrink-0, self-*, m*-*,
+     hidden / sm:block, grid placement, absolute placement) and state
+     (a hover-revealed `opacity-0`). Its LOOK — fill,
+     ink, stroke, corner, height, padding, gap, type, an optical nudge — is
+     the component's. Something the component cannot do is a variant on the
+     component, documented on its page, not a patch here. */
+  {
+    id: "ds/no-restyle",
+    contract: "Use a DS component as it ships; call sites pass layout, never look — DESIGN_SYSTEM.md § Using the system",
+    why: "A visual class on a DS component is a local fork of it: it drifts from the system the day the component changes, and it is how a 'Badge' ends up looking like nothing in the library.",
+    scan: code => restyled(code, "Badge|Button|TabsTrigger|TabsList|SelectTrigger|Chip|Alert|Input|Textarea|ComboboxTrigger|FilterButton"),
+    skip: p => !p.startsWith("src/components/app/"),
+  },
+  /* The same rule for the Dialog's parts, as its own id because the debt is
+     its own: the Create-listing dialog re-padded the content (`p-8 gap-0
+     shadow-none`), re-set the title's type and pulled the footer out with its
+     own negative margins — a second dialog design in one call site, found
+     only because staging had drifted a third way. Width (`sm:max-w-*`) is
+     layout and is allowed; padding, gap, type and shadow are the Dialog's. */
+  {
+    id: "ds/no-restyle-dialog",
+    contract: "A Dialog's padding, gap, type and footer are the Dialog's; a call site sets its width — DESIGN_SYSTEM.md § Using the system",
+    why: "Every dialog that re-pads itself is a dialog that no longer matches the next one, and its full-bleed footer breaks the day the gutter changes.",
+    baselineNote: "Predates the rule: a Dialog part restyled at the call site. Use the part as it ships, or move what is missing (a wider gutter, a larger title) into dialog.tsx as a prop.",
+    scan: code => restyled(code, "DialogContent|DialogHeader|DialogTitle|DialogDescription|DialogFooter"),
+    skip: p => !p.startsWith("src/components/app/"),
+  },
+  /* The other half of "use the system": not a DS component restyled, but a
+     DS component DRAWN AGAIN on a raw element — which `ds/no-restyle` cannot
+     see, because there is no component there to look at. The signature is
+     the pill: `rounded-full`, a fill or a stroke, and its own height or
+     padding. On a span or div with text that is a Badge or a Chip; on a
+     `<button>` it is a Button or an icon Button. (Not every raw `<button>`:
+     a list row or a card is legitimately its own control — 85 of them in
+     the app — so this looks for the shape, not the tag.) */
+  {
+    id: "ds/no-lookalike",
+    contract: "A pill is a Badge, a Chip or a Button, never a raw element dressed as one — DESIGN_SYSTEM.md § Using the system",
+    why: "A hand-drawn pill has its own height, padding and optical centring, none of them the system's — it is how three count badges once sat 0.78px low, each in its own way.",
+    baselineNote: "Predates the rule: a pill drawn on a raw element. Each is a Badge / Chip / Button in disguise, or a bespoke control that must say why on its component page.",
+    scan(code) {
+      const hits = []
+      for (const m of code.matchAll(/<(span|div|button)\b[^>]*?className=(?:"([^"]*)"|\{cn\(([\s\S]*?)\)\})/g)) {
+        const cls = (m[2] ?? m[3] ?? "").replace(/\/\/.*$/gm, "")
+        if (!/\brounded-full\b/.test(cls)) continue
+        const sized = /(?:^|[\s"])(?:h-(?:\[|\d)|px-|min-w-|size-)/.test(cls)
+        const pill = m[1] === "button"
+          ? /(?:^|[\s"])(?:bg-(?!transparent)|border\b)/.test(cls) && sized
+          : /(?:^|[\s"])bg-(?:foreground|primary|accent|secondary|destructive|muted)\b/.test(cls) && sized && /(?:^|[\s"])text-/.test(cls)
+        if (pill) hits.push(`<${m[1]} ${cls.match(/[\w-]*(?:rounded-full|bg-[\w/-]+|(?:h|size|px)-[\w.[\]-]+)/g)?.slice(0, 4).join(" ")}>`)
+      }
+      return hits
+    },
+    skip: p => !p.startsWith("src/components/app/"),
+  },
+  {
+    id: "ds/no-hand-surface",
+    contract: "A status surface is an Alert or a Badge, never a box painted with the surface token — alert.md",
+    why: "`bg-warning-surface` on a div is an Alert drawn by hand: its own padding, corner and icon slot, none of them the system's.",
+    test: /\bbg-(?:warning|success|destructive)-surface\b/g,
+    skip: p => !p.startsWith("src/components/app/"),
+  },
 ]
 
 /* Accepted violations, each with the reason it is accepted and what would
@@ -143,6 +228,25 @@ const BASELINE = {
   },
 }
 
+/* Restyled DS components that predate `ds/no-restyle` (Nov 2026). Each note
+   says what settles it; the list shrinks, it does not grow. */
+const DS_BASELINE = {
+  "src/components/app/artist-hero.tsx": [{ rule: "ds/no-restyle", note: "Predates the rule. 48px pill CTA built from h-12 px-6: Button size=\"lg\" is the 48px step." }],
+  "src/components/app/artist-profile-view.tsx": [{ rule: "ds/no-restyle", note: "Predates the rule. Artist header tabs re-sized to 36px with zero padding: decide a Tabs size for a hero strip, or use `line` as it ships." }],
+  "src/components/app/login-dialog.tsx": [{ rule: "ds/no-restyle", note: "Predates the rule. px-4 on a Button: use the size whose padding fits, or argue a size." }],
+  "src/components/app/manage-v2.tsx": [{ rule: "ds/no-restyle", note: "Predates the rule. Inline text actions built from Button with px-0 / text colour: that is `variant=\"link\"` (and a destructive link if one is needed)." }],
+  "src/components/app/manage-view.tsx": [{ rule: "ds/no-restyle", note: "Predates the rule. Same inline text actions as manage-v2.tsx." }],
+  "src/components/app/media-list-table.tsx": [{ rule: "ds/no-restyle", note: "Predates the rule. Quiet ghost Button with muted ink: needs a quiet-ghost decision, not a call-site colour." }],
+  "src/components/app/orders-view.tsx": [{ rule: "ds/no-restyle", note: "Predates the rule. Row Cancel is a ghost Button tinted muted / destructive on hover: needs a quiet destructive ghost variant, decided on button.md." }],
+  "src/components/app/purchases-view.tsx": [{ rule: "ds/no-restyle", note: "Predates the rule. font-normal on a Button: labels are medium; drop it." }],
+  "src/components/app/report-view.tsx": [{ rule: "ds/no-restyle", note: "Predates the rule. Segment TabsList with its own gap and a border: use `default` as it ships, or add the bordered segment as a variant." }],
+  "src/components/app/settings-view.tsx": [{ rule: "ds/no-restyle", note: "Predates the rule. Line tabs with hand padding (px-4 pb-3 text-small): the strip as Shop used it before it moved to pills; use `line` as it ships." }],
+  "src/components/app/studio-music.tsx": [{ rule: "ds/no-restyle", note: "Predates the rule. Three Buttons re-sized or re-inked by hand (h-7, muted ghost, font-normal): map each to a size step or a variant. (The 56px Upload button went when it became a SplitButton.)" }],
+  "src/components/app/subscription-dialogs.tsx": [{ rule: "ds/no-restyle", note: "Predates the rule. font-normal on a Button: drop it." }],
+  "src/components/app/transfer-view.tsx": [{ rule: "ds/no-restyle", note: "Predates the rule. pl-8 on Input for a currency prefix: Input needs a leading-adornment slot like the icon one." }],
+  "src/components/app/upload-music-dialog.tsx": [{ rule: "ds/no-restyle", note: "Predates the rule. A Badge painted bg-red-50, Buttons with hand padding, a muted ghost: four separate fixes." }, { rule: "ds/no-hand-surface", note: "Match-result pill painted with bg-warning-surface: a Badge variant, not a box." }],
+}
+
 function* walk(dir) {
   for (const entry of readdirSync(dir)) {
     if (entry === "node_modules" || entry.startsWith(".")) continue
@@ -152,8 +256,37 @@ function* walk(dir) {
   }
 }
 
+/* WHICH hits are accepted, exactly — scripts/conformance-baseline.json:
+   file → rule → { hit: count }.
+
+   The notes above say why a file is on the list. Until Nov 2026 that was all
+   the baseline knew — "this file, this rule" — so a NEW violation in a file
+   already listed passed in silence: fourteen files could be restyled further
+   and nothing would say so. Now a hit counts as accepted only if it is in the
+   JSON, that many times. One more, or a different one, is a finding. And a
+   recorded hit that is gone makes the check fail too, until it is pruned —
+   the list is not allowed to describe debt that no longer exists.
+
+     --prune-baseline    drop / lower what is no longer found. Never adds.
+     --accept-baseline   record the current hits of every NOTED file+rule.
+                         For the day a rule is introduced; needs a note first. */
+const BASELINE_FILE = "scripts/conformance-baseline.json"
+const recorded = existsSync(BASELINE_FILE) ? JSON.parse(readFileSync(BASELINE_FILE, "utf8")) : {}
+const PRUNE = process.argv.includes("--prune-baseline")
+const ACCEPT = process.argv.includes("--accept-baseline")
+
+const noteFor = (rel, rule) =>
+  [].concat(BASELINE[rel] ?? [], DS_BASELINE[rel] ?? []).find(e => e.rule === rule.id)?.note
+  // A rule may carry ONE note for all of its debt, when the debt is the same
+  // thing in every file (see `ds/raw-button`). Still exact: only what the
+  // JSON records is accepted.
+  ?? (rule.baselineNote && recorded[rel]?.[rule.id] ? rule.baselineNote : undefined)
+
 const findings = []
 const baselined = []
+const stale = []
+const next = {}
+const seen = new Set()
 
 for (const root of ROOTS) {
   for (const file of walk(root)) {
@@ -166,33 +299,84 @@ for (const root of ROOTS) {
       if (rule.skip?.(rel)) continue
       const hits = rule.scan ? rule.scan(code) : [...code.matchAll(rule.test)].map(m => m[0])
       if (!hits.length) continue
-      const based = BASELINE[rel]?.rule === rule.id
-      ;(based ? baselined : findings).push({ rel, rule, hits: [...new Set(hits)] })
+      const counts = {}
+      for (const h of hits) counts[h] = (counts[h] ?? 0) + 1
+
+      const note = noteFor(rel, rule) ?? (ACCEPT && rule.baselineNote)
+      if (!note) { findings.push({ rel, rule, hits: Object.keys(counts) }); continue }
+
+      seen.add(`${rel}\n${rule.id}`)
+      const was = ACCEPT ? counts : (recorded[rel]?.[rule.id] ?? {})
+      const fresh = Object.keys(counts).filter(h => counts[h] > (was[h] ?? 0))
+      const gone = Object.keys(was).filter(h => (counts[h] ?? 0) < was[h])
+      if (fresh.length) findings.push({ rel, rule, hits: fresh, inBaselined: true })
+      if (gone.length && !PRUNE) stale.push({ rel, rule, hits: gone })
+      baselined.push({ rel, rule, note })
+      // What the file holds now, capped at what was accepted: prune lowers,
+      // accept records, neither lets a new hit in through the other.
+      const keep = {}
+      for (const h of Object.keys(counts)) {
+        const n = Math.min(counts[h], was[h] ?? 0)
+        if (n > 0) keep[h] = n
+      }
+      if (Object.keys(keep).length) (next[rel] ??= {})[rule.id] = keep
     }
   }
 }
 
+// Recorded debt for a file+rule that has no hits at all any more.
+for (const [rel, rules] of Object.entries(recorded)) {
+  for (const id of Object.keys(rules)) {
+    if (!seen.has(`${rel}\n${id}`) && !PRUNE) stale.push({ rel, rule: { id }, hits: Object.keys(rules[id]) })
+  }
+}
+
+if (PRUNE || ACCEPT) {
+  const sorted = Object.fromEntries(Object.keys(next).sort().map(k => [k, next[k]]))
+  writeFileSync(BASELINE_FILE, JSON.stringify(sorted, null, 2) + "\n")
+  console.log(`conformance: baseline ${ACCEPT ? "recorded" : "pruned"} → ${BASELINE_FILE}`)
+}
+
 if (findings.length) {
   console.log(`conformance: ${findings.length} violation${findings.length === 1 ? "" : "s"} of the documented contract\n`)
-  for (const { rel, rule, hits } of findings) {
+  for (const { rel, rule, hits, inBaselined } of findings) {
     console.log(`  ${rel}`)
     console.log(`    ${rule.id} — ${rule.contract}`)
     console.log(`    ${rule.why}`)
+    if (inBaselined) console.log(`    NEW in a file that is on the baseline — the baseline covers what was there, not what is added.`)
     console.log(`    found: ${hits.slice(0, 6).join("  ")}${hits.length > 6 ? ` … +${hits.length - 6}` : ""}\n`)
   }
-} else {
+} else if (!stale.length) {
   console.log("conformance: the code obeys every contract line this can check.")
 }
 
+if (stale.length) {
+  console.log(`conformance: ${stale.length} baseline entr${stale.length === 1 ? "y is" : "ies are"} out of date — the violation is gone, the entry is not\n`)
+  for (const { rel, rule, hits } of stale) {
+    console.log(`  ${rel} [${rule.id}]  no longer found: ${hits.slice(0, 4).join("  ")}`)
+  }
+  console.log(`\n  Run \`node scripts/conformance.mjs --prune-baseline\`, and delete the file's note if nothing is left.\n`)
+}
+
 if (baselined.length) {
+  const byNote = new Map()
+  for (const { rel, rule, note } of baselined) {
+    const k = `${rule.id}\n${note}`
+    byNote.set(k, [...(byNote.get(k) ?? []), rel])
+  }
   console.log(`Baselined (${baselined.length}):`)
-  for (const { rel } of baselined) console.log(`  ${rel} — ${BASELINE[rel].note}`)
+  for (const [k, files] of byNote) {
+    const [id, note] = k.split("\n")
+    console.log(files.length === 1
+      ? `  ${files[0]} [${id}] — ${note}`
+      : `  ${files.length} files [${id}] — ${note}`)
+  }
 }
 
 console.log(
   "\nNot checked here: anything that only exists at runtime — a target that really\n" +
   "measures 44px, a corner that really renders at 28, a backdrop that really tracks\n" +
-  "the drag. Those need a browser at 375px.",
+  "the drag. `npm run check:visual` measures a few of those in a browser.",
 )
 
-process.exit(findings.length ? 1 : 0)
+process.exit(findings.length || stale.length ? 1 : 0)

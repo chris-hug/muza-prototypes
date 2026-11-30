@@ -788,18 +788,15 @@ export function OrdersView() {
   return (
     <div className="relative flex flex-col h-full">
 
-      {/* ── Page header ──────────────────────────────────────────────── */}
-      <div className="shrink-0 flex items-center justify-between gap-6 px-page pt-8 pb-6">
-        <div>
-          <h1 className="text-2xlarge font-medium tracking-tight text-balance">Orders</h1>
-          <p className="text-small font-normal text-muted-foreground mt-1">
-            {ORDER_STATS.count} orders · ${ORDER_STATS.revenue.toLocaleString()} revenue
-          </p>
-        </div>
-      </div>
+      {/* No title of its own: the page is "Shop" and this is one of its tabs. */}
 
       {/* ── Toolbar ──────────────────────────────────────────────────── */}
-      <div className="shrink-0 flex items-center gap-3 px-page pb-8">
+      {/* One height (the filter triggers' 40px; the search was the 48px
+          default), and the same shape as the Products tab: filters + search
+          in a group that WRAPS, the action at the end that never shrinks.
+          Without the wrap, "Set columns" ran off the right edge from ~700px. */}
+      <div className="shrink-0 flex flex-wrap items-start gap-3 px-page pt-6 pb-4">
+        <div className="flex w-full min-w-0 flex-wrap items-start gap-2 sm:w-auto sm:flex-1">
         <StatusFilter selected={statusFilters} onChange={setStatusFilters} />
         <ProductFilter selected={productFilters} onChange={setProductFilters} />
         <ProductTypeFilter selected={productTypeFilters} onChange={setProductTypeFilters} />
@@ -811,22 +808,25 @@ export function OrdersView() {
              is genuinely local: the width that grows when the filter is in
              use. Three views carried three copies of the same field, which is
              how one of them ends up a step behind the other two. */}
-        <Input
-          value={searchQuery}
-          onChange={e => setSearchQuery(e.target.value)}
-          onClear={() => setSearchQuery("")}
-          placeholder="Search orders"
-          startIcon={<Search />}
-          className={cn(
-            "transition-[width,background-color,border-color]",
-            searchQuery ? "w-56 bg-muted border-foreground/40" : "w-48 focus:w-56",
-          )}
-        />
+        {/* Width on a box, not on the Input — see the Products toolbar. */}
+        <div className={cn("w-full shrink-0 transition-[width] sm:w-48", searchQuery ? "sm:w-56" : "sm:focus-within:w-56")}>
+          <Input
+            size="default"
+            value={searchQuery}
+            onChange={e => setSearchQuery(e.target.value)}
+            onClear={() => setSearchQuery("")}
+            placeholder="Search orders"
+            startIcon={<Search />}
+            className={cn("transition-[background-color,border-color]", searchQuery && "bg-muted border-foreground/40")}
+          />
+        </div>
+
+        </div>
 
         {/* Columns button */}
-        <div className="ml-auto">
+        <div className="shrink-0 sm:ml-0">
           <DropdownMenu>
-            <DropdownMenuTrigger render={<Button variant="ghost" className="font-normal" />}>
+            <DropdownMenuTrigger render={<Button variant="ghost" />}>
               <Settings2 className="size-4" />
               Set columns
             </DropdownMenuTrigger>
@@ -867,6 +867,15 @@ export function OrdersView() {
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
+      </div>
+
+      {/* The figures, UNDER the filters: they count what the list below
+          shows, so they sit with the list, and the page opens on the
+          controls. (Above the filters they read as a page subtitle.) */}
+      <div className="shrink-0 px-page pb-4">
+        <p className="text-small font-normal text-muted-foreground">
+          {ORDER_STATS.count} orders · ${ORDER_STATS.revenue.toLocaleString()} revenue
+        </p>
       </div>
 
       {/* ── Active filter chips ───────────────────────────────────────── */}

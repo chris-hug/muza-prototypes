@@ -152,10 +152,39 @@ function DropdownMenuLabel({
   )
 }
 
+/* A row with a `description`: the leading icon stays where it is, and the
+   label gets a second, muted line under it — the two-line recipe SelectItem,
+   CheckboxField and RadioCard already use (title `text-small` medium,
+   description `text-xsmall` muted, both `leading-snug`). For a menu whose
+   entries are choices that need a sentence each ("Upload a release" /
+   "Import catalog"), not a list of verbs. Anything after the label on the
+   first line — a `Badge` — stays on that line. */
+function describedRow(children: React.ReactNode, description: React.ReactNode) {
+  const parts = React.Children.toArray(children)
+  const icon = parts.length > 1 && React.isValidElement(parts[0]) ? parts[0] : null
+  return (
+    <>
+      {icon}
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-left">
+        <span className="flex items-center gap-2 text-small font-medium leading-snug text-foreground">
+          {icon ? parts.slice(1) : parts}
+        </span>
+        <span className="text-xsmall font-normal leading-snug text-muted-foreground">{description}</span>
+      </span>
+    </>
+  )
+}
+/* With two lines the row aligns to the top and the icon sits on the first
+   line. 6px in the popup, measured against the title's cap height: at 5px
+   the 16px glyph sat 1.01px high. 3px for the sheet's 20px glyph. */
+const describedPopupClass = "items-start gap-3 py-2.5 [&>svg]:mt-[6px]"
+const describedSheetClass = "items-start [&>svg]:mt-[3px]"
+
 function DropdownMenuItem({
   className,
   inset,
   variant = "default",
+  description,
   children,
   onClick,
   disabled,
@@ -163,6 +192,8 @@ function DropdownMenuItem({
 }: MenuPrimitive.Item.Props & {
   inset?: boolean
   variant?: "default" | "destructive"
+  /** A muted line under the label saying what the entry does. */
+  description?: React.ReactNode
 }) {
   const mode = React.useContext(MenuModeContext)
   if (mode === "sheet") {
@@ -187,12 +218,13 @@ function DropdownMenuItem({
               // this row's own leading icon.
               "flex w-full items-center gap-3 rounded-md px-3 py-3 text-base font-normal text-foreground text-left transition-colors active:bg-muted [@media(hover:hover)]:hover:bg-muted outline-none focus-visible:bg-muted disabled:opacity-50 disabled:pointer-events-none [&>svg]:size-5 [&>svg]:shrink-0 [&>svg:not([data-saved])]:text-muted-foreground",
               variant === "destructive" && "text-destructive [&>svg]:text-destructive",
+              description != null && describedSheetClass,
               className,
             )}
           />
         }
       >
-        {children}
+        {description != null ? describedRow(children, description) : children}
       </SheetClose>
     )
   }
@@ -203,10 +235,10 @@ function DropdownMenuItem({
       data-slot="dropdown-menu-item"
       data-inset={inset}
       data-variant={variant}
-      className={cn(dropdownMenuItemClass, className)}
+      className={cn(dropdownMenuItemClass, description != null && describedPopupClass, className)}
       {...props}
     >
-      {children}
+      {description != null ? describedRow(children, description) : children}
     </MenuPrimitive.Item>
   )
 }

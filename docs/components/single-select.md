@@ -81,7 +81,7 @@ and the popup is `DropdownMenu`, a bottom sheet below the presentation gate
   (`single-select.tsx:64`): nothing marks the current option in the open
   list — no indicator, no `aria-checked`, no `DropdownMenuRadioItem`. Either
   the rule or the component is wrong.
-- The chevron is a bare `ChevronDown` (`single-select.tsx:60`): no `top-[2px]`
+- The chevron is a bare `ChevronDown` (`single-select.tsx:60`): no `top-px`
   optical nudge and no `[[aria-expanded=true]_&]:rotate-180`, unlike
   `FilterChevron` beside it in the same toolbar and `SelectTrigger`'s chevron.
   Three chevrons, two behaviours.

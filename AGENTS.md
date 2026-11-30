@@ -29,8 +29,14 @@ Read [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) for the rules a component must obey,
 and the page for whatever you are touching in
 [`docs/components/`](docs/components/README.md).
 
-Two that catch people immediately:
+Three that catch people immediately:
 
+- **Use the system's components as they ship.** Place the existing component
+  and variant; a call site passes layout only, never look (no `gap-*`,
+  `size-*`, colour or nudge on a `Badge` / `TabsTrigger` / `Button`). If
+  nothing fits, the answer is a variant on the component, not a patch. The
+  rule lives in [`DESIGN_SYSTEM.md` › Using the system](DESIGN_SYSTEM.md#using-the-system);
+  `conformance` enforces it (`ds/no-restyle`).
 - **Semantic aliases, never primitives.** `text-small`, not `text-sm`, and never
   `text-[17px]`. Same for colour: `bg-primary`, never a hex.
 - **Touch is a first-class surface.** Phones are the default for the player.
@@ -51,6 +57,14 @@ That is `check:docs` (behaviour named · contract blocks in step · code obeys
 them), then types, then the build — the same scripts CI calls, so there is one
 definition of "the gates". `npm run doc-rules` is the fourth check and is
 advisory, so it is not in `check`: run it during a doc pass.
+
+`npm run check:visual` is the one that needs a browser (the dev server and
+Chrome): it measures the rendered page — icon positions, control heights,
+hover direction. Run it after touching a component, a size, or where a
+component is placed; the text checks cannot see any of that. It has no
+default pages: pass the ones being worked on (`npm run check:visual --
+"/?page=…"`), and **ask the user which** rather than guessing — it adds the
+design-system page itself.
 
 **Never edit between the `BEGIN GENERATED` markers in `DESIGN_SYSTEM.md`.** Edit
 the `contract:` line in the page that owns the rule and re-run `npm run

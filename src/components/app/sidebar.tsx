@@ -65,9 +65,10 @@ const NAV_GROUPS: NavGroup[] = [
   },
   {
     // Studio sidebar trimmed to four top-level surfaces: Pages, Music,
-    // Analytics, Shop. Shop owns its own internal tabs for Products /
-    // Orders / Settings — keeping commerce concerns scoped inside the
-    // thing they configure. Wallet moved out of Studio into the avatar
+    // Analytics, Shop. Shop owns its own internal tabs for Orders and
+    // Products — the day-to-day — with Shop settings behind a button in
+    // their tab row, a page of its own (muza is a streaming platform; the
+    // shop is one area of several, so it stays one entry here). Wallet moved out of Studio into the avatar
     // dropdown (it's a per-user concept, not per-shop).
     label: "Studio",
     icon: <Sliders className="size-4" />,

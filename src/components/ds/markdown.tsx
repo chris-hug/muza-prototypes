@@ -65,7 +65,9 @@ export function MarkdownInline({ source }: { source: string }) {
 /* ── block level ───────────────────────────────────────────────────────── */
 
 export function Markdown({ source, className }: { source: string; className?: string }) {
-  const lines = source.split(/\r?\n/)
+  // HTML comments are markers for the scripts (`<!-- BEGIN GENERATED: usage -->`),
+  // not prose: without this they rendered as a paragraph of angle brackets.
+  const lines = source.replace(/<!--[\s\S]*?-->/g, "").split(/\r?\n/)
   const out: React.ReactNode[] = []
   let i = 0
 

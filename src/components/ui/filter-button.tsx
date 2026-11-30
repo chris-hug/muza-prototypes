@@ -1,6 +1,7 @@
 "use client"
 
 import { Badge } from "@/components/ui/badge"
+import { CONTROL_GLYPH_NUDGE } from "@/lib/control-size"
 import { ChevronDown } from "lucide-react"
 import { cn } from "@/lib/utils"
 
@@ -26,11 +27,13 @@ export const filterTriggerCls = (active: boolean) =>
 // ─── FilterChevron ────────────────────────────────────────────────────────────
 
 export function FilterChevron() {
-  // `relative top-[2px]` for optical alignment — kept separate from the
+  // The shared glyph nudge (`lib/control-size`), measured here against the
+  // label's cap height: at 2px the chevron sat 1.35px LOW, at 1px 0.35.
+  // A `top` offset, kept separate from the
   // `transform` used for the open-state rotation so the two don't compose
   // into a rotated translate that visually jumps the icon mid-animation.
   return (
-    <ChevronDown className="pointer-events-none relative top-[2px] size-4 text-muted-foreground transition-transform duration-200 [[aria-expanded=true]_&]:rotate-180" />
+    <ChevronDown className={cn(CONTROL_GLYPH_NUDGE.default, "pointer-events-none size-4 text-muted-foreground transition-transform duration-200 [[aria-expanded=true]_&]:rotate-180")} />
   )
 }
 

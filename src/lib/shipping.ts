@@ -6,18 +6,26 @@
  * an LP, set once and applied to every product.
  *
  *   ZONES are the seller's own: a name and the countries in it, every one
- *   of them visible ("Europe" = these chips, not a definition hidden
- *   somewhere). "Everywhere else" catches the rest and can be switched
+ *   of them visible — summarised in the list ("Austria, Belgium,
+ *   Bulgaria +27"), each as a chip in the zone's edit dialog, never
+ *   a definition hidden somewhere. "Everywhere else" catches the rest and can be switched
  *   off. An earlier version offered fixed "European Union / United States
  *   / Rest of world" rows; nobody could see which countries "EU" meant, so
  *   it was unusable.
  *
- *   RATES hang off the product categories the shop already has (Vinyl,
- *   Compact Disc, Cassette, Apparel, Other), not off a second layer of
- *   "shipping profiles" that would say nearly the same thing. A new product
- *   takes its category's rates; editing the table changes every product in
- *   that category. One product that ships differently (a box set) overrides
- *   its own rates in the listing form.
+ *   RATES are ONE set for everything the shop sells, plus an exception for
+ *   each product type that ships differently. Most of what a label sends
+ *   costs the same to post — an LP is an LP — and the few that do not (a CD
+ *   or a cassette is lighter) get rates of their own. A product takes its
+ *   type's rates if the type has any, otherwise the general ones; one product
+ *   that ships differently again (a box set) overrides its own in the
+ *   listing form.
+ *
+ *   The first version gave EVERY category its own full table, behind five
+ *   tabs: 5 types × 4 zones × 2 prices = 40 numbers, eight visible at a time,
+ *   most of them the same. Nobody clicks through five tabs to check that
+ *   they agree ("who clicks through all those tabs?"). The exceptions are
+ *   the information; the rest was repetition.
  *
  *   Each rate has two prices, FIRST item and EACH ADDITIONAL item, the
  *   Etsy / Bandcamp model. An order to one zone pays the highest first-item
@@ -27,7 +35,7 @@
  *   about for a label packing records.)
  *
  * Prices are strings in the shop currency, as typed. "0" or "0.00" ships
- * free. Prototype: USD only.
+ * free, in the shop currency (Shop profile › Currency).
  */
 
 export const PRODUCT_CATEGORIES = ["Vinyl", "Compact Disc", "Cassette", "Apparel", "Other"] as const
@@ -54,25 +62,39 @@ export type ZoneRates = Record<string, ShippingRate>
 export interface ShippingSettings {
   zones:               ShippingZone[]
   shipsEverywhereElse: boolean
-  rates:               Record<ProductCategory, ZoneRates>
+  /** What everything ships at, unless its type has rates of its own. */
+  baseRates:           ZoneRates
+  /** Only the product types that ship differently. */
+  rates:               Partial<Record<ProductCategory, ZoneRates>>
 }
+
+/** The rates a product of this type ships at. */
+export const ratesFor = (s: ShippingSettings, category: ProductCategory): ZoneRates =>
+  s.rates[category] ?? s.baseRates
+
+/** Every category resolved to the rates it actually uses. */
+export const resolvedRates = (s: ShippingSettings) =>
+  Object.fromEntries(PRODUCT_CATEGORIES.map(c => [c, ratesFor(s, c)])) as Record<ProductCategory, ZoneRates>
 
 // ─── Defaults ────────────────────────────────────────────────────────────────
 //
-// A starting point a Berlin label would recognise, every country spelled
-// out so the seller can see and change it: home, Europe, North America,
-// everywhere else.
+// Every shop starts with Europe and the United States as zones — the two
+// places most of a label's parcels go — plus everywhere else, with rates
+// filled in for Vinyl, CD and Apparel and one set for everything else. A new shop is therefore never without shipping: the seller
+// corrects numbers instead of building the table from nothing. Every country
+// is spelled out, so what "Europe" means can be seen and changed. (The first
+// defaults were a Berlin label's: Germany as a home zone, Europe, North
+// America. A home zone is one seller's; these two are everybody's.)
 
 const EUROPE = [
-  "AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "GR", "HU", "IE",
-  "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE",
-  "GB", "CH", "NO", "IS",
+  "AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU",
+  "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES",
+  "SE", "GB", "CH", "NO", "IS",
 ]
 
 export const DEFAULT_SHIPPING_ZONES: ShippingZone[] = [
-  { id: "home",          name: "Germany",       countries: ["DE"] },
-  { id: "europe",        name: "Europe",        countries: EUROPE },
-  { id: "north-america", name: "North America", countries: ["US", "CA"] },
+  { id: "europe", name: "Europe",        countries: EUROPE },
+  { id: "us",     name: "United States", countries: ["US"] },
 ]
 
 const r = (first: string, additional: string): ShippingRate => ({ first, additional })
@@ -80,27 +102,17 @@ const r = (first: string, additional: string): ShippingRate => ({ first, additio
 export const DEFAULT_SHIPPING: ShippingSettings = {
   zones: DEFAULT_SHIPPING_ZONES,
   shipsEverywhereElse: true,
+  // What anything without rates of its own ships at (cassettes, posters,
+  // whatever "Other" turns out to be): a middle figure.
+  baseRates: {
+    europe: r("10.00", "2.00"), us: r("15.00", "3.00"), [EVERYWHERE_ELSE]: r("20.00", "4.00"),
+  },
+  // The three things a label sells most, each with a parcel of its own
+  // kind: an LP mailer, a jewel case, a folded shirt.
   rates: {
-    "Vinyl": {
-      home: r("5.00", "1.50"), europe: r("12.00", "3.00"),
-      "north-america": r("18.00", "4.00"), [EVERYWHERE_ELSE]: r("22.00", "5.00"),
-    },
-    "Compact Disc": {
-      home: r("3.00", "0.50"), europe: r("6.00", "1.00"),
-      "north-america": r("9.00", "1.50"), [EVERYWHERE_ELSE]: r("11.00", "2.00"),
-    },
-    "Cassette": {
-      home: r("3.00", "0.50"), europe: r("6.00", "1.00"),
-      "north-america": r("9.00", "1.50"), [EVERYWHERE_ELSE]: r("11.00", "2.00"),
-    },
-    "Apparel": {
-      home: r("4.00", "1.00"), europe: r("8.00", "2.00"),
-      "north-america": r("12.00", "3.00"), [EVERYWHERE_ELSE]: r("15.00", "3.50"),
-    },
-    "Other": {
-      home: r("5.00", "1.50"), europe: r("12.00", "3.00"),
-      "north-america": r("18.00", "4.00"), [EVERYWHERE_ELSE]: r("22.00", "5.00"),
-    },
+    "Vinyl":        { europe: r("12.00", "3.00"), us: r("18.00", "4.00"), [EVERYWHERE_ELSE]: r("22.00", "5.00") },
+    "Compact Disc": { europe: r("6.00", "1.00"),  us: r("9.00", "1.50"),  [EVERYWHERE_ELSE]: r("11.00", "2.00") },
+    "Apparel":      { europe: r("8.00", "2.00"),  us: r("12.00", "3.00"), [EVERYWHERE_ELSE]: r("15.00", "3.50") },
   },
 }
 

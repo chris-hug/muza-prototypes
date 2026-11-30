@@ -21,13 +21,16 @@
  */
 
 import { Badge } from "@/components/ui/badge"
+
+import { Settings } from "lucide-react"
 import { useSearchParams } from "react-router"
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ShopMyProductsView } from "@/components/app/shop-my-products"
 import { OrdersView } from "@/components/app/orders-view"
 import { ShopSettingsView } from "@/components/app/shop-settings-view"
-import { ShopSettingsProvider, useShopSettings } from "@/lib/shop-settings"
+import { ShopSettingsProvider, useShopSettings, MANAGED_SHOPS } from "@/lib/shop-settings"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { VinylCreateListing, type VinylDraft } from "@/components/app/vinyl-create-listing"
 import { publishListing } from "@/lib/shop-listings"
 import { getArtistProfile } from "@/lib/artist-catalog"
@@ -38,6 +41,11 @@ import { slugify } from "@/lib/media-nav"
 // less-frequent inventory chore. Settings is configured once and
 // rarely revisited. Matches Stripe / Shopify / Etsy seller-dashboard
 // conventions (action surface leads, config trails).
+/* Orders · Products · ⚙ Settings. Settings is a tab again, last and with its
+   icon, because an account can run several shops: the switcher in the head
+   picks the shop, and all three tabs belong to it — settings included. As a
+   separate sub-page behind a button ("← Shop / Shop settings") it read as
+   app-level, not as this shop's. */
 const TABS = [
   { value: "orders",   label: "Orders"   },
   { value: "products", label: "Products" },
@@ -47,10 +55,44 @@ const TABS = [
 type ShopTab = typeof TABS[number]["value"]
 
 export function ShopView() {
+  // Which shop: `&shop=<id>`, so a link opens the right one. Keyed provider —
+  // each shop its own settings, orders badge and editing state.
+  const [params] = useSearchParams()
+  const shop = MANAGED_SHOPS.find(s => s.id === params.get("shop")) ?? MANAGED_SHOPS[0]
   return (
-    <ShopSettingsProvider>
+    <ShopSettingsProvider key={shop.id} shop={shop}>
       <ShopChrome />
     </ShopSettingsProvider>
+  )
+}
+
+/* The account's shops, when it runs more than one: an artist and two labels,
+   say. Sits in the Shop head beside "Shop settings" — settings, orders and
+   products all belong to the shop chosen here. */
+function ShopSwitcher() {
+  const [params, setParams] = useSearchParams()
+  if (MANAGED_SHOPS.length < 2) return null
+  const current = MANAGED_SHOPS.find(s => s.id === params.get("shop")) ?? MANAGED_SHOPS[0]
+  return (
+    <Select
+      value={current.id}
+      onValueChange={v => v && setParams(prev => {
+        const next = new URLSearchParams(prev)
+        next.set("shop", String(v))
+        return next
+      }, { replace: true })}
+    >
+      <SelectTrigger size="default" variant="secondary" aria-label="Shop">
+        <SelectValue>{(v: string) => MANAGED_SHOPS.find(s => s.id === v)?.name ?? v}</SelectValue>
+      </SelectTrigger>
+      <SelectContent align="end">
+        {MANAGED_SHOPS.map(s => (
+          <SelectItem key={s.id} value={s.id} description={s.kind === "artist" ? "Artist" : "Label"}>
+            {s.name}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   )
 }
 
@@ -165,24 +207,58 @@ function TabsChrome() {
   }
 
   return (
-    <Tabs value={active} onValueChange={(v) => setActive(v as ShopTab)} className="flex flex-col h-full gap-0">
+    <Tabs value={active} onValueChange={(v) => setActive(v as ShopTab)} className="flex flex-col h-full gap-0 [--shop-tabs-h:65px]">
 
-      {/* ── Tab bar ─────────────────────────────────────────────
-           No outer "Shop" H1 — the active tab itself is the section
-           identifier (Products / Orders / Settings), and the sidebar
-           already highlights Shop. Each tab content keeps its own H1
-           and toolbar inside it. */}
-      <div className="shrink-0 px-page pt-6 border-b border-border">
-        <TabsList variant="line" className="w-auto justify-start gap-0 h-auto pb-0">
+      {/* ── Page head + tabs ─────────────────────────────────────
+           The same block as Pages / the other Studio areas (StudioView in
+           home.tsx): `px-page pt-4 sm:pt-8`, the title, 20px, the tab strip
+           with the border at its foot. The shop's status lives in its
+           Settings tab.
+
+           The TAB STRIP is sticky; the title row scrolls away. Settings is
+           six sections long and Orders a long table, and the way to the
+           other tab should not be a scroll back up. `top` 0 lands right under
+           the app's top bar: the scroll area's `pt-[54px]` clears that bar,
+           and sticky offsets count from its padding edge. In Studio that bar
+           slides away on a scroll down, and `--topbar-shift` (-54px then,
+           set by the shell) takes the strip up with it, on the same curve. `py-3` is the air
+           around the row once stuck; the top 12px is taken from the title's
+           margin (`mb-2`), so at rest the title still sits 20px above the
+           tabs. `--shop-tabs-h` is the strip's height (12 + the 40px switcher, which outsizes the 38px pills, + 12
+           + 1px border), so what sticks inside a tab (the
+           settings' save bar and section nav) sits below it.
+
+           PILL tabs and a SECONDARY Select, not the underline strip and an
+           outlined field: one family of filled pills in one row. The outlined
+           switcher beside underlined tabs read as a form field that had
+           wandered into the navigation.
+
+           The SHOP SWITCHER is in the strip, on the right, so it sticks too:
+           with several shops, which one you are editing must stay in view
+           while you scroll its orders or settings. */}
+      <div className="hidden shrink-0 px-page pt-8 sm:block">
+        <h1 className="mb-2 text-2xlarge font-medium tracking-tight text-balance">Shop</h1>
+      </div>
+      {/* Phone: the strip has room for three tabs and no more, and the
+          switcher pushed Settings out of sight. It gets a row of its own above
+          the strip there, scrolling away with the page (the phone header
+          already names the area). */}
+      <div className="shrink-0 px-page pt-4 sm:hidden empty:hidden">
+        <ShopSwitcher />
+      </div>
+      <div className="sticky top-(--topbar-shift,0px) z-30 flex shrink-0 items-center justify-between gap-4 border-b border-border bg-background px-page py-3 transition-[top] duration-200 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none">
+        <TabsList variant="pill" className="min-w-0">
           {TABS.map(t => (
-            <TabsTrigger key={t.value} value={t.value} className="flex-none px-4 pb-3 text-small gap-2">
+            <TabsTrigger key={t.value} value={t.value}>
+              {t.value === "settings" && <Settings />}
               {t.label}
-              {/* Action-required badge on Orders. Same chrome as the
-                   topbar cart-count pill: foreground fill, background
-                   text — reads as "you have N things to handle". */}
+              {/* Action-required count on Orders: the count a Chip carries
+                   (`variant="count"`), since a pill tab is a chip that
+                   switches. It was the inverse black pill with a hand-made
+                   1px nudge, heavy against the pill's quiet fill. */}
               {t.value === "orders" && actionRequired > 0 && (
                 <Badge
-                  variant="inverse"
+                  variant="count"
                   shape="pill"
                   aria-label={`${actionRequired} ${actionRequired === 1 ? "new order" : "new orders"}`}
                 >
@@ -192,21 +268,27 @@ function TabsChrome() {
             </TabsTrigger>
           ))}
         </TabsList>
+        <div className="hidden shrink-0 sm:block">
+          <ShopSwitcher />
+        </div>
       </div>
 
       {/* ── Tab content ─────────────────────────────────────────── */}
-      {/* Each child view manages its own scroll. We hand off `flex-1
-           overflow-hidden` so children that already wire `overflow-auto`
-           internally (ShopMyProductsView, ShopSettingsView) win. */}
       <TabsContent value="products" className="flex-1 overflow-hidden">
         <ShopMyProductsView />
       </TabsContent>
       <TabsContent value="orders" className="flex-1 overflow-hidden">
         <OrdersView />
       </TabsContent>
-      <TabsContent value="settings" className="flex-1 overflow-hidden flex flex-col">
+      {/* `overflow-clip`, not `overflow-hidden`: hidden makes this a scroll
+          container that never scrolls (it is as tall as its content), and a
+          sticky child sticks to it instead of the screen — the settings'
+          "Unsaved changes" bar would not stick. `clip` crops the same
+          without creating one. */}
+      <TabsContent value="settings" className="flex-1 overflow-clip flex flex-col">
         <ShopSettingsView />
       </TabsContent>
     </Tabs>
   )
 }
+

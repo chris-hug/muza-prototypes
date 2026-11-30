@@ -224,7 +224,7 @@ function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
         // `translate`, and `box-shadow`, which repaints the focus ring frame
         // by frame — and it brings the house curve, where the old list still
         // ran on Tailwind's default easing.
-        "relative z-10 inline-flex items-center justify-center gap-1.5 whitespace-nowrap font-medium state-fade-quick outline-none pb-px",
+        "group/tab relative z-10 inline-flex items-center justify-center gap-1.5 whitespace-nowrap font-medium state-fade-quick outline-none pb-px",
         "disabled:pointer-events-none disabled:opacity-50",
         "focus-visible:border-ring focus-ring",
         "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
@@ -276,7 +276,13 @@ function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
         "group-data-[variant=pill]/tabs-list:h-[38px] group-data-[variant=pill]/tabs-list:px-[18px]",
         "group-data-[variant=pill]/tabs-list:text-small group-data-[variant=pill]/tabs-list:font-medium",
         "group-data-[variant=pill]/tabs-list:text-muted-foreground",
+        /* Hover fills an INACTIVE pill only. The active fill is the
+           travelling indicator (`bg-accent`), drawn BEHIND the trigger; a
+           hover fill on the trigger painted over it, and `muted` is the
+           lighter of the two, so hovering the active tab made it lighter —
+           hover must never lighten. */
         "group-data-[variant=pill]/tabs-list:hover:bg-muted",
+        "group-data-[variant=pill]/tabs-list:data-active:hover:bg-transparent",
         "group-data-[variant=pill]/tabs-list:hover:text-foreground",
         "group-data-[variant=pill]/tabs-list:data-active:text-foreground",
 

@@ -1,0 +1,209 @@
+{
+  "src/components/app/add-music-dialog.tsx": {
+    "ds/no-restyle-dialog": {
+      "<DialogContent max-sm:pt-[var(--sheet-bar-h)] h-[calc(100svh-var(--kb,0px)-8px-env(safe-area-inset-top))] sm:h-auto>": 1,
+      "<DialogTitle sm:text-large>": 1,
+      "<DialogFooter border-t-0 bg-transparent\">": 1
+    }
+  },
+  "src/components/app/add-to-playlist-dialog.tsx": {
+    "ds/no-restyle-dialog": {
+      "<DialogTitle sm:text-large>": 2,
+      "<DialogContent max-sm:pt-[var(--sheet-bar-h)]>": 1,
+      "<DialogFooter max-sm:border-t-0 max-sm:bg-transparent\">": 1
+    }
+  },
+  "src/components/app/artist-hero.tsx": {
+    "ds/no-restyle": {
+      "<Button h-12 px-6 rounded-full>": 2
+    },
+    "ds/no-restyle-dialog": {
+      "<DialogContent p-0 gap-0>": 1,
+      "<DialogTitle text-large font-medium leading-tight>": 1
+    }
+  },
+  "src/components/app/artist-profile-view.tsx": {
+    "ds/no-restyle": {
+      "<TabsList gap-0 h-9>": 1,
+      "<TabsTrigger h-9 px-0 pt-0 pb-0>": 3
+    }
+  },
+  "src/components/app/create-playlist-dialog.tsx": {
+    "ds/no-restyle-dialog": {
+      "<DialogTitle sm:text-large>": 1
+    }
+  },
+  "src/components/app/credits-dialog.tsx": {
+    "ds/no-restyle-dialog": {
+      "<DialogContent \"p-0 gap-0 sm:p-0 sm:gap-0 \"h-[round(down,80svh,1px)] sm:translate-y-0\">": 1
+    }
+  },
+  "src/components/app/edit-release-dialog.tsx": {
+    "ds/no-restyle-dialog": {
+      "<DialogContent \"p-0 gap-0 shadow-none>": 1,
+      "<DialogHeader px-3 pt-3 pb-4 sm:px-8 sm:pt-8 sm:pb-6 border-b border-border>": 1,
+      "<DialogTitle sm:text-large font-semibold leading-none>": 1,
+      "<DialogDescription gap-1.5 text-small text-muted-foreground font-normal>": 1,
+      "<DialogFooter p-3 sm:p-8>": 1
+    },
+    "ds/no-lookalike": {
+      "<button touch-target size-6 size-7 rounded-full>": 1
+    }
+  },
+  "src/components/app/feedback-dialog.tsx": {
+    "ds/no-restyle-dialog": {
+      "<DialogTitle sm:text-large>": 1
+    }
+  },
+  "src/components/app/login-dialog.tsx": {
+    "ds/no-restyle": {
+      "<Button px-4>": 1
+    },
+    "ds/no-restyle-dialog": {
+      "<DialogContent max-sm:px-6 max-sm:pt-7 max-sm:gap-6 max-sm:pb-[max(24px,env(safe-area-inset-bottom))]>": 1
+    }
+  },
+  "src/components/app/manage-v2.tsx": {
+    "token/no-hex": {
+      "bg-[#005eb8]": 1,
+      "text-[#1a1f71]": 1
+    },
+    "ds/no-restyle": {
+      "<Button text-primary-text px-0>": 1,
+      "<Button text-destructive px-0 h-auto>": 1
+    }
+  },
+  "src/components/app/manage-view.tsx": {
+    "token/no-hex": {
+      "bg-[#005eb8]": 1,
+      "text-[#1a1f71]": 1
+    },
+    "ds/no-restyle": {
+      "<Button text-primary-text px-0>": 1,
+      "<Button text-destructive px-0 h-auto>": 1
+    }
+  },
+  "src/components/app/media-list-table.tsx": {
+    "ds/no-restyle": {
+      "<Button gap-1.5 text-muted-foreground>": 1
+    }
+  },
+  "src/components/app/order-detail-view.tsx": {
+    "ds/no-lookalike": {
+      "<div rounded-full bg-muted/40 px-4 h-10>": 1
+    }
+  },
+  "src/components/app/orders-view.tsx": {
+    "ds/no-restyle": {
+      "<Button text-muted-foreground hover:text-destructive>": 1
+    }
+  },
+  "src/components/app/product-dialog.tsx": {
+    "ds/no-restyle-dialog": {
+      "<DialogContent pt-12 sm:p-12>": 1,
+      "<DialogTitle text-2xlarge font-medium leading-none tracking-tight text-foreground>": 1
+    }
+  },
+  "src/components/app/purchase-album-dialog.tsx": {
+    "ds/no-restyle-dialog": {
+      "<DialogContent p-0 gap-0 sm:gap-0>": 1,
+      "<DialogFooter border-t border-border bg-muted px-4 py-3 rounded-b-xl sm:rounded-b-2xl>": 1
+    }
+  },
+  "src/components/app/purchases-view.tsx": {
+    "ds/no-restyle": {
+      "<Button font-normal>": 2
+    },
+    "ds/no-lookalike": {
+      "<div size-14 rounded-full bg-muted>": 1
+    }
+  },
+  "src/components/app/report-view.tsx": {
+    "ds/no-restyle": {
+      "<TabsList gap-1 sm:gap-1.5>": 1,
+      "<TabsList border border-border>": 1
+    }
+  },
+  "src/components/app/settings-view.tsx": {
+    "ds/no-restyle": {
+      "<TabsList gap-0 h-auto pb-0>": 1,
+      "<TabsTrigger px-4 pb-3 text-small>": 5
+    },
+    "ds/no-lookalike": {
+      "<span size-8 rounded-full bg-primary bg-background>": 1
+    }
+  },
+  "src/components/app/sidebar.tsx": {
+    "ds/no-lookalike": {
+      "<button size-11 rounded-full h-9 px-3>": 1,
+      "<button size-11 rounded-full bg-sidebar-primary bg-sidebar-accent>": 1
+    }
+  },
+  "src/components/app/studio-music.tsx": {
+    "ds/no-restyle": {
+      "<Button h-7 gap-1.5 text-xsmall px-2.5>": 1,
+      "<Button gap-1.5 text-muted-foreground>": 1,
+      "<Button font-normal>": 1
+    }
+  },
+  "src/components/app/subscription-dialogs.tsx": {
+    "ds/no-restyle": {
+      "<Button font-normal>": 1
+    },
+    "ds/no-restyle-dialog": {
+      "<DialogContent p-0 gap-0 bg-muted>": 1,
+      "<DialogContent p-0 gap-0>": 1,
+      "<DialogFooter border-t border-border bg-muted px-6 py-4 rounded-b-xl sm:rounded-b-2xl>": 1
+    }
+  },
+  "src/components/app/transfer-view.tsx": {
+    "ds/no-restyle": {
+      "<Input pl-8>": 2
+    }
+  },
+  "src/components/app/upload-music-dialog.tsx": {
+    "ds/no-restyle": {
+      "<Badge \"bg-red-50 border-transparent\">": 1,
+      "<Button px-8>": 1,
+      "<Button px-4>": 1,
+      "<Button text-muted-foreground hover:text-foreground>": 3
+    },
+    "ds/no-lookalike": {
+      "<div rounded-full bg-secondary size-7 size-14>": 1,
+      "<span rounded-full bg-muted px-3 h-8>": 1,
+      "<div size-11 rounded-full bg-secondary>": 2,
+      "<button size-6 rounded-full bg-secondary bg-secondary-hover>": 1
+    },
+    "ds/no-hand-surface": {
+      "bg-warning-surface": 1
+    }
+  },
+  "src/components/app/vinyl-create-listing.tsx": {
+    "ds/no-lookalike": {
+      "<span rounded-full bg-muted px-3 h-8>": 1,
+      "<span rounded-full bg-muted px-2>": 1
+    }
+  },
+  "src/components/ui/badge.tsx": {
+    "token/no-hex": {
+      "bg-[#00D5A3]": 1,
+      "border-[#00b889]": 1,
+      "bg-[#FEF8E0]": 1,
+      "text-[#5C4612]": 1,
+      "border-[#5C4612]": 1,
+      "bg-[#5C4612]": 1,
+      "text-[#FEF8E0]": 1,
+      "border-[#FEF8E0]": 1
+    }
+  },
+  "src/components/ui/order-status-badge.tsx": {
+    "token/no-tailwind-status": {
+      "bg-amber-50": 1,
+      "text-amber-700": 1,
+      "border-amber-200": 1,
+      "bg-amber-500": 1,
+      "text-amber-200": 1,
+      "border-amber-500": 1
+    }
+  }
+}

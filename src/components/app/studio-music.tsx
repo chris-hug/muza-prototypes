@@ -3,7 +3,9 @@
 import React, { useState, useRef, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { BulkActionBar, BulkActionButton } from "@/components/ui/bulk-action-bar"
-import { ContentTypeBadge } from "@/components/ui/badge"
+import { Badge, ContentTypeBadge } from "@/components/ui/badge"
+import { SplitButton } from "@/components/ui/split-button"
+import { useToast } from "@/components/ui/toast"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { Checkbox } from "@/components/ui/checkbox"
 import { ChipDismiss } from "@/components/ui/chip"
@@ -17,7 +19,7 @@ import { filterTriggerCls, FilterChevron } from "@/components/ui/filter-button"
 import { MultiSelect } from "@/components/ui/multi-select"
 import {
   Settings2, ChevronDown,
-  Download, Pencil, Play, Search, Upload, X, Laptop, ChevronLeft } from "lucide-react"
+  Download, Library, Pencil, Play, Search, Upload, X, Laptop, ChevronLeft } from "lucide-react"
 import { UploadMusicDialog } from "@/components/app/upload-music-dialog"
 import { EditReleaseDialog } from "@/components/app/edit-release-dialog"
 import { useIsMobile } from "@/lib/use-media-query"
@@ -617,6 +619,7 @@ export function StudioMusicView({ onOpenUpload }: { onOpenUpload?: () => void })
   // Below the presentation gate (640px) the table is unusable — switch to a card list with a
   // simplified toolbar (no column manager, larger tap targets).
   const isMobile = useIsMobile()
+  const { add: toast } = useToast()
 
   // Lifted release statuses
   const [statuses, setStatuses] = useState<Record<string, ReleaseStatus>>(
@@ -746,6 +749,25 @@ export function StudioMusicView({ onOpenUpload }: { onOpenUpload?: () => void })
   // cramming the full upload dialog onto a phone.
   const [desktopOnly, setDesktopOnly] = useState(false)
   const requestUpload = () => { if (isMobile) setDesktopOnly(true); else onOpenUpload?.() }
+  const uploadMenu = (
+    <>
+      <DropdownMenuItem
+        onClick={requestUpload}
+        description="One album, EP or single. We match it to MusicBrainz as you go."
+      >
+        <Upload />
+        Upload a release
+      </DropdownMenuItem>
+      <DropdownMenuItem
+        onClick={() => toast({ type: "info", title: "Import catalog is not in the prototype yet" } as never)}
+        description="Hundreds of albums from a folder on your computer. You review everything before it uploads."
+      >
+        <Library />
+        Import catalog
+        <Badge variant="new" shape="square-xs">New</Badge>
+      </DropdownMenuItem>
+    </>
+  )
 
   if (desktopOnly) return <UploadOnDesktop onBack={() => setDesktopOnly(false)} />
 
@@ -764,16 +786,26 @@ export function StudioMusicView({ onOpenUpload }: { onOpenUpload?: () => void })
           </p>
         </div>
         <div className="flex items-center gap-3 shrink-0">
-          {/* Compact icon-only Upload on mobile, full button on desktop */}
-          <Button
-            size={isMobile ? "icon-lg" : "lg"}
-            className={cn(!isMobile && "text-base px-8 h-14 gap-2.5")}
-            onClick={requestUpload}
-            aria-label="Upload music"
-          >
-            <Upload className={isMobile ? "size-5" : "size-5"} />
-            {!isMobile && "Upload music"}
-          </Button>
+          {/* A split button: the pill uploads a release (what almost
+              everybody is here for), the chevron opens both ways in. Entries
+              and copy as on staging. Import catalog has no flow in the
+              prototype yet, so it says so instead of opening something empty.
+
+              On a phone there is NO menu: uploading is not possible there at
+              all, so the one icon button goes straight to the "open this on
+              a computer" notice (`requestUpload`). A sheet offering two ways
+              to do something neither of which works would be a longer road
+              to the same notice. */}
+          {isMobile ? (
+            <Button size="icon-lg" aria-label="Upload music" onClick={requestUpload}>
+              <Upload />
+            </Button>
+          ) : (
+            <SplitButton onClick={requestUpload} menu={uploadMenu} menuLabel="More upload options">
+              <Upload />
+              Upload music
+            </SplitButton>
+          )}
         </div>
       </div>
 

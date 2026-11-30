@@ -12,8 +12,9 @@ contract:
   - "[color] **A component names a semantic token, never a primitive and never a hex.** `bg-primary`, not `bg-[#000DA2]` and not the primitive behind it: a literal opts out of dark mode silently, and nothing catches it."
   - "[color] **Dark mode reassigns the pointer, not the colour.** `--primary` moves from one primitive to another; neither primitive changes. That is the entire mechanism, and it is why a hard-coded colour cannot follow."
   - "[color] **Always `oklch`, and never a clipped value.** A colour that falls outside the display gamut is silently clamped, so two tokens that read as different in the file render identically on screen."
+  - "[color] **A hover never moves a surface back toward the page.** The fills are a ladder — `background` → `muted` → `accent` → `secondary` → `secondary-hover` — and hover, press and selection only ever climb it: darker in light mode, lighter in dark. A hover fill that sits BELOW what is already painted there (`muted` over an `accent` pill) reads as the control switching off under the pointer."
   - "[token] **Never `gray-*`, `slate-*`, `zinc-*` or `stone-*`.** Muza's neutral is warm and olive-tinted; Tailwind's are cool and grey, so one borrowed class reads as a different product on the same screen. Use `neutral-*` or, better, a semantic token."
-  - "[token] **Status colour only through `destructive`, `warning` or `success`.** Never a raw `green-*`, `amber-*` or `yellow-*`: a borrowed shade is a second, unnamed status colour that skips dark mode's re-pointing. The token for dots, icons and short text; `-surface` + `-ink` for a tinted badge."
+  - "[token] **Status colour only through `destructive`, `warning` or `success`.** Never a raw `green-*`, `amber-*` or `yellow-*`: a borrowed shade is a second, unnamed status colour that skips dark mode's re-pointing. The bare token is for dots and icons; `-surface` + `-ink` for a tinted badge. `success` and `destructive` also carry short text; **`warning` does not** — no amber is both vivid and legible, so warning text takes `warning-ink`."
   - "[token] **Never a hardcoded hex.** Every colour is a CSS variable, because a literal cannot follow the pointer when dark mode reassigns it — and nothing in the build catches one."
 ---
 
@@ -43,6 +44,32 @@ A component may name `--primary`, `bg-background`, `text-muted-foreground`. It
 may never name `--muza-brand-500`, and it may never write a hex. A literal opts
 that element out of dark mode **silently** — nothing errors, nothing warns, and
 the bug shows up as one wrong rectangle on a dark screen months later.
+
+## The fill ladder — which way hover goes
+
+Five surface fills, in order of distance from the page:
+
+| Step | Token | Light | Dark | Used for |
+|---|---|---|---|---|
+| 0 | `background` | white | black | the page |
+| 1 | `muted` | neutrals-50 | neutrals-900 | hovered rows, table heads, the hover of an outline control or an inactive pill tab |
+| 2 | `accent` | neutrals-100 | neutrals-800 | menu hover and focus, the hover of a ghost control, the active pill tab, a count |
+| 3 | `secondary` | neutrals-200 | neutrals-800 | the quiet filled control |
+| 4 | `secondary-hover` | neutrals-300 | neutrals-700 | hover of a filled control; a count on an `accent` pill |
+
+**Hover, press and selection only climb.** Each is "more than rest", so
+each moves away from the page. The rule exists because of the pill tabs: the
+trigger carried `hover:bg-muted` (step 1) and sat ABOVE the travelling
+indicator that paints the active pill `accent` (step 2), so hovering the
+active tab painted a lighter fill over a darker one and the tab seemed to
+switch off under the pointer. No class was wrong on its own — which is why
+this cannot be checked as text. `npm run check:visual` checks it on the
+rendered page (`hover/darkens`): it reads the pixels before and during a
+hover, the only place the layering is visible.
+
+The same ladder answers "what fill does a thing ON a fill take": one step
+up from its host. A count on the page is `accent`; on an `accent` pill it is
+`secondary-hover` ([badge](badge.md), [tabs](tabs.md)).
 
 ## "Used for" lives in the stylesheet
 
@@ -180,9 +207,28 @@ them `--muza-mint-signal-light` and grouped them as "mint & honey" beside
 "tw red", which put meaning and origin into the layer that holds neither.
 Meaning is the semantic token's job; the primitive is only a colour.
 
-Green and amber start from the Mint and Honey pairs of the avatar palette
-(`src/lib/avatar.ts`), which the badges already used, so status colour belongs
-to the same warm family as everything else. Before, the code borrowed
+Green starts from the Mint pair of the avatar palette (`src/lib/avatar.ts`),
+which the badges already used. Amber started from its Honey pair too, and
+that was the mistake: Honey is a pale tint and a brown ink, fine as a badge,
+and the ramp interpolated between them through mud — chroma around 0.13 where
+the red ramp holds 0.21, hue sliding to 60. `--warning` pointed at its 700
+(#A35A06), which as a 6px dot read as brown, not as a warning. The amber ramp
+was rebuilt (Nov 2026): every step at about 95% of the chroma sRGB can show
+at its lightness, hue from 92 to 50, so it is saturated and nothing clips.
+
+| | Light | Dark | Contrast on the page (light) | For |
+|---|---|---|---|---|
+| `warning` | amber-600 `#DA7C12` | amber-400 `#FCB321` | 3.07:1 | dots and icons — a mark, not text |
+| `warning-surface` | amber-50 `#FFF9E8` | amber-900 `#6E3916` | — | a warning badge's fill |
+| `warning-ink` | amber-800 `#8E4511` | amber-50 | 6.99:1 | warning TEXT: on the badge, and on the page (a low-stock number) |
+
+One amber cannot do both jobs: the shade that reads as a warning at 6px
+(600) is 3:1 on white, short of the 4.5:1 text needs, and the shade text
+needs (700 and down) is where amber turns brown. So `warning` is the mark and
+`warning-ink` the word. Green and red are dark enough at their signal step to
+do both.
+
+Before any of this, the code borrowed
 Tailwind's `green-600`, `green-500`, `amber-600` and `yellow-700` in a dozen
 places, each with its own hand-written `dark:` partner: three different greens
 for "good", none of them the system's.

@@ -5,7 +5,7 @@ import { Select as SelectPrimitive } from "@base-ui/react/select"
 
 import { cn } from "@/lib/utils"
 import { sheetPositionerClass, sheetPopupClass } from "@/components/ui/dialog"
-import { CONTROL_SIZE, CONTROL_PAD_Y, type ControlSize } from "@/lib/control-size"
+import { CONTROL_SIZE, CONTROL_PAD_Y, CONTROL_PAD_GLYPH, CONTROL_GLYPH_NUDGE, type ControlSize } from "@/lib/control-size"
 import { useIsMobile } from "@/lib/use-media-query"
 import { ChevronDownIcon, CheckIcon, ChevronUpIcon } from "lucide-react"
 
@@ -142,10 +142,15 @@ function SelectValue({ className, children, placeholder, ...props }: SelectPrimi
 function SelectTrigger({
   className,
   size = "lg",
+  variant = "outline",
   children,
   ...props
 }: SelectPrimitive.Trigger.Props & {
   size?: ControlSize
+  /** `outline` (default) is a form field. `secondary` is a filled pill,
+   *  Button's `secondary`, for a Select that acts as a control in a bar
+   *  rather than a field in a form (the Shop switcher next to the tabs). */
+  variant?: "outline" | "secondary"
 }) {
   const mobile = useIsMobile()
   return (
@@ -156,14 +161,20 @@ function SelectTrigger({
         // The shared form-control recipe — see the "Form controls" section of
         // DESIGN_SYSTEM.md. (This line claimed `rounded-xl, text-base` for years
         // while the class beside it said `rounded-full` and `text-small`.)
-        "flex w-fit items-center justify-between gap-1.5 rounded-full border border-border hover:border-foreground/30 bg-background pr-2 font-normal whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive invalid-ring data-placeholder:text-muted-foreground *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:aria-invalid:border-destructive/50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-        /* Height + type + the optical lift come from the shared ladder, so a
-           trigger is the same row as the Input and the Button beside it. Only
-           the LEFT padding is taken from it — the right edge is `pr-2`, flush
-           to the chevron, at every step. */
+        "flex w-fit items-center justify-between gap-1.5 rounded-full border border-border hover:border-foreground/30 bg-background font-normal whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive invalid-ring data-placeholder:text-muted-foreground *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:aria-invalid:border-destructive/50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        /* Height, type, the optical lift and the chevron's inset all come
+           from the shared ladder (`lib/control-size`), so a trigger is the
+           same row as the Input and the Button beside it. Only the LEFT
+           padding is Select's own: text starts on Input's line. */
         CONTROL_SIZE[size],
         CONTROL_PAD_Y[size],
+        CONTROL_PAD_GLYPH[size].end,
         { sm: "pl-3", default: "pl-4", lg: "pl-5" }[size],
+        /* Button's secondary fill: no stroke, `bg-secondary`, one step up on
+           hover. After the base string, so tailwind-merge drops the outline's
+           border colour and `bg-background`. The focus ring stays. */
+        variant === "secondary" &&
+          "border-transparent bg-secondary text-secondary-foreground hover:border-transparent hover:bg-secondary-hover",
         /* Full width on a phone. `w-fit` above is a desktop habit: it sizes
            the control to its longest option, which on a 296px column leaves a
            stubby pill in a form whose every other field runs edge to edge —
@@ -178,7 +189,7 @@ function SelectTrigger({
       {children}
       <SelectPrimitive.Icon
         render={
-          <ChevronDownIcon className="pointer-events-none relative top-[2px] size-4 text-muted-foreground transition-transform duration-200 [[aria-expanded=true]_&]:rotate-180" />
+          <ChevronDownIcon className={cn(CONTROL_GLYPH_NUDGE[size], "pointer-events-none size-4 text-muted-foreground transition-transform duration-200 [[aria-expanded=true]_&]:rotate-180")} />
         }
       />
     </SelectPrimitive.Trigger>
@@ -267,8 +278,15 @@ function SelectLabel({
 function SelectItem({
   className,
   children,
+  description,
   ...props
-}: SelectPrimitive.Item.Props) {
+}: SelectPrimitive.Item.Props & {
+  /** A line under the label saying what the option does — the same two-line
+   *  recipe as CheckboxField and RadioCard (label `text-small`, description
+   *  `text-xsmall` muted, both `leading-snug`). Only the label is the item's
+   *  text, so the trigger shows the label alone. */
+  description?: React.ReactNode
+}) {
   const mobile = useIsMobile()
   return (
     <SelectPrimitive.Item
@@ -278,13 +296,27 @@ function SelectItem({
         /* A finger needs more than a 1.5-line row. Same 44px-ish target the
            bottom-sheet menu rows use, so the two surfaces feel like one. */
         mobile && "min-h-11 py-2.5 pl-4 pr-10",
+        /* Two lines: the row aligns to the top (a leading dot or icon sits on
+           the label's line, not between the two) and takes a little more
+           air. The item's, not the call site's — Shop status passed these two
+           classes itself until `ds/no-restyle` existed. */
+        description != null && "items-start py-2 [&>svg]:mt-1",
         className
       )}
       {...props}
     >
-      <SelectPrimitive.ItemText className="flex flex-1 shrink-0 items-center gap-2 whitespace-nowrap">
-        {children}
-      </SelectPrimitive.ItemText>
+      {description ? (
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <SelectPrimitive.ItemText className="flex items-center gap-2 leading-snug">
+            {children}
+          </SelectPrimitive.ItemText>
+          <span className="text-xsmall leading-snug text-muted-foreground">{description}</span>
+        </span>
+      ) : (
+        <SelectPrimitive.ItemText className="flex flex-1 shrink-0 items-center gap-2 whitespace-nowrap">
+          {children}
+        </SelectPrimitive.ItemText>
+      )}
       <SelectPrimitive.ItemIndicator
         render={
           <span className="pointer-events-none absolute right-2 flex size-4 items-center justify-center" />

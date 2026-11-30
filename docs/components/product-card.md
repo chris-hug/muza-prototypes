@@ -36,6 +36,7 @@ linked from the Artist page section `8971:98290`.
 | `priceLabel` | the tail; defaults to `"or more"`, pass `""` for none |
 | `onClick` | the card and the title; on the artist page it opens the product dialog (`product-dialog.tsx`), where every image is in a gallery. On a coarse pointer the title is plain text and the card takes the tap |
 | `onAddToCart` | the pill |
+| `addDisabled` | the pill, disabled: the shop is paused (`lib/shop-status`). It stays so a row keeps its shape, but takes no order |
 
 ## Usage
 

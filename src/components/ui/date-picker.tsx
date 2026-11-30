@@ -7,7 +7,7 @@ import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useIsMobile } from "@/lib/use-media-query"
 import { sheetPositionerClass, sheetPopupClass } from "@/components/ui/dialog"
-import { CONTROL_SIZE, CONTROL_PAD_Y, type ControlSize } from "@/lib/control-size"
+import { CONTROL_SIZE, CONTROL_PAD_Y, CONTROL_GLYPH_NUDGE, type ControlSize } from "@/lib/control-size"
 import { Button } from "@/components/ui/button"
 
 // ─── Date Picker ──────────────────────────────────────────────────────────────
@@ -146,7 +146,7 @@ function DatePicker({
         <span className="truncate">
           {value ? formatDate(value) : placeholder}
         </span>
-        <CalendarIcon className="size-4 shrink-0 text-muted-foreground translate-y-[2px]" />
+        <CalendarIcon className={cn(CONTROL_GLYPH_NUDGE[size], "size-4 shrink-0 text-muted-foreground")} />
       </PopoverPrimitive.Trigger>
 
       <PopoverPrimitive.Portal keepMounted>

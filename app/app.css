@@ -1086,18 +1086,24 @@
   --muza-green-900:      oklch(35.28% 0.0512 160.3);    /* #214432 */
   --muza-green-950:      oklch(25.28% 0.0372 160.3);    /* #11281C */
 
-  /* muza colors/amber */
-  --muza-amber-50:       oklch(97.75% 0.0320 95.4);     /* #FEF8E0 */
-  --muza-amber-100:      oklch(94.50% 0.0629 90.5);     /* #FDECBD */
-  --muza-amber-200:      oklch(89.08% 0.1047 85.5);     /* #FAD688 */
-  --muza-amber-300:      oklch(80.95% 0.1491 80.6);     /* #F2B53A */
-  --muza-amber-400:      oklch(72.84% 0.1528 75.3);     /* #DE9704 */
-  --muza-amber-500:      oklch(65.95% 0.1421 70.0);     /* #C88003 */
-  --muza-amber-600:      oklch(59.87% 0.1343 64.8);     /* #B56C01 */
-  --muza-amber-700:      oklch(54.19% 0.1256 59.5);     /* #A35A06 */
-  --muza-amber-800:      oklch(46.95% 0.0984 72.1);     /* #7C5005 */
-  --muza-amber-900:      oklch(40.75% 0.0734 84.7);     /* #5C4612 */
-  --muza-amber-950:      oklch(30.75% 0.0534 84.7);     /* #3C2D0B */
+  /* muza colors/amber — rebuilt Nov 2026.
+     The first ramp started from the avatar palette's Honey pair and drifted
+     toward brown from 500 down: chroma ~0.13 where the red ramp holds 0.21,
+     so `--warning` (then amber-700, #A35A06) read as mud next to the system's
+     red and green — worst as a 6px dot. Each step is now ~95% of the most
+     chroma sRGB can show at its lightness, hue running 92 (pale yellow) to
+     50 (burnt orange), so every step is IN gamut and none is clipped. */
+  --muza-amber-50:       oklch(98.20% 0.0231 92.0);     /* #FFF9E8 */
+  --muza-amber-100:      oklch(95.80% 0.0492 90.0);     /* #FEF0CC */
+  --muza-amber-200:      oklch(91.50% 0.0930 88.0);     /* #FDE09B */
+  --muza-amber-300:      oklch(86.50% 0.1353 84.0);     /* #FCCB61 */
+  --muza-amber-400:      oklch(81.50% 0.1633 78.0);     /* #FCB321 */
+  --muza-amber-500:      oklch(76.50% 0.1610 70.0);     /* #F39D18 */
+  --muza-amber-600:      oklch(67.50% 0.1539 60.0);     /* #DA7C12 */
+  --muza-amber-700:      oklch(56.50% 0.1415 52.0);     /* #B4590B */
+  --muza-amber-800:      oklch(47.50% 0.1163 50.0);     /* #8E4511 */
+  --muza-amber-900:      oklch(40.50% 0.0888 50.0);     /* #6E3916 */
+  --muza-amber-950:      oklch(29.00% 0.0593 50.0);     /* #42210D */
 
   /* Alpha primitives */
   --muza-neutrals-a75-700: oklch(44.13% 0.0237 107.4 / 0.75);  /* #545445 @75% */
@@ -1187,9 +1193,9 @@
   --success:                 var(--muza-green-600);   /* done and fine — delivered, saved, copied, shop live. Dots, icons, short text */
   --success-surface:         var(--muza-green-50);           /* a success badge's fill */
   --success-ink:             var(--muza-green-800);           /* text on a success badge */
-  --warning:                 var(--muza-amber-700);  /* needs you, nothing lost — low stock, not connected, partial match */
+  --warning:                 var(--muza-amber-600);  /* needs you, nothing lost — not connected, a step still open. DOTS and ICONS: 3.07:1 on the page, enough for a mark, not for text */
   --warning-surface:         var(--muza-amber-50);          /* a warning badge's fill */
-  --warning-ink:             var(--muza-amber-900);          /* text on a warning badge */
+  --warning-ink:             var(--muza-amber-800);          /* warning TEXT — on a warning badge, and on the page (7:1): a low-stock number */
 
   --border:                  var(--muza-neutrals-300);        /* every hairline: field borders, dividers, table rules */
   --input:                   var(--muza-neutrals-200);        /* inactive tracks and fills — Progress, Slider, Meter, Switch off */
@@ -1257,7 +1263,7 @@
   --success:                 var(--muza-green-400);
   --success-surface:         var(--muza-green-800);
   --success-ink:             var(--muza-green-50);
-  --warning:                 var(--muza-amber-300);
+  --warning:                 var(--muza-amber-400);
   --warning-surface:         var(--muza-amber-900);
   --warning-ink:             var(--muza-amber-50);
 
@@ -1336,9 +1342,9 @@
   --success:                 var(--muza-green-600);
   --success-surface:         var(--muza-green-50);
   --success-ink:             var(--muza-green-800);
-  --warning:                 var(--muza-amber-700);
+  --warning:                 var(--muza-amber-600);
   --warning-surface:         var(--muza-amber-50);
-  --warning-ink:             var(--muza-amber-900);
+  --warning-ink:             var(--muza-amber-800);
 
   --border:                  var(--muza-neutrals-300);
   --input:                   var(--muza-neutrals-200);

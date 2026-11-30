@@ -19,13 +19,17 @@ as is), `ComboboxValue`, `ComboboxTrigger`, `ComboboxContent`, `ComboboxGroup`,
 `ComboboxGroupLabel`, `ComboboxItem`, `ComboboxSeparator`.
 
 **Trigger** — `ComboboxPrimitive.InputGroup` wearing the pill: `relative flex
-w-full items-center rounded-full border border-border bg-background h-10 px-3
-pt-[6px] pb-[10px] gap-2 hover:border-foreground/30 focus-within:border-ring
-focus-ring-within`. Inside: a `size-4
-text-muted-foreground translate-y-[2px]` search glyph (`showSearchIcon`,
+w-full items-center rounded-full border border-border bg-background gap-2
+hover:border-foreground/30 focus-within:border-ring focus-ring-within`, with
+height, vertical padding and the glyph inset from the shared ladder
+(`CONTROL_SIZE` · `CONTROL_PAD_Y` · `CONTROL_PAD_GLYPH[size].both` in
+`lib/control-size`: 40px, `pt-[6px] pb-[10px]`, `px-3` at the default step).
+Inside: a `size-4 text-muted-foreground` search glyph (`showSearchIcon`,
 default on), the input (`flex-1 bg-transparent text-small font-normal
 placeholder:text-muted-foreground`), and the chevron button (`tabIndex={-1}`,
-`ChevronDownIcon relative top-[2px] size-4`, rotating on `aria-expanded`).
+`ChevronDownIcon size-4`, rotating on `aria-expanded`). Both glyphs take
+`CONTROL_GLYPH_NUDGE[size]`. `id` lands on the input, so a `<Label htmlFor>`
+names the field and a click on the label focuses it.
 
 Where it departs from `Input`, and why:
 
@@ -33,7 +37,7 @@ Where it departs from `Input`, and why:
 |---|---|---|
 | Horizontal padding | `px-3` | with the glyph and `gap-2` the text starts at 12 + 16 + 8 = 36px — near `Input`'s `pl-10` for an icon field, not its plain `px-4` |
 | Focus | `focus-within:` | the ring belongs to the wrapper: focus is on the inner input, the pill is the group |
-| Chevron nudge | `top-[2px]`, glyph `translate-y-[2px]` | the 6/10 pair lifts the text 2px; the glyphs are pushed back down to meet it (`Select` and `DatePicker` do the same) |
+| Glyph nudge | `CONTROL_GLYPH_NUDGE[size]`: `top-px` at 40 / 48px, none at 32 | the asymmetric padding lifts the text; the glyphs are pushed back down to meet its cap height — 1px, measured (2px left both 0.99px low; see [select](select.md) › The chevron). `Select` and `DatePicker` do the same |
 | Invalid / hint | none | see Open questions |
 
 **Popup** — `ComboboxPrimitive.Popup` in a `keepMounted` portal, positioner

@@ -35,7 +35,8 @@ bg-background`, the `focus-visible` ring, `pt-[6px] pb-[10px]` for the 2px
 optical lift, `text-small font-normal`, `disabled:opacity-50`. Its own
 choices: `w-full` (a field in a form grid; `Select` is `w-fit`), `px-3`, and
 `text-muted-foreground` while empty. The `CalendarIcon` sits `size-4
-translate-y-[2px]` — the same nudge `Combobox` gives its chevron, so the glyph
+translate-y-px` — the same nudge `Combobox` gives its chevron (1px, measured;
+it was 2px and hung low — see [select](select.md) › The chevron), so the glyph
 meets the lifted text at its optical centre.
 
 **Month bar** — `ChevronLeft` / `ChevronRight` buttons at `p-1 rounded-lg

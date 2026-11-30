@@ -5,7 +5,7 @@ import { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox"
 import { CheckIcon, ChevronDownIcon, SearchIcon } from "lucide-react"
 
 import { cn } from "@/lib/utils"
-import { CONTROL_SIZE, CONTROL_PAD_Y, type ControlSize } from "@/lib/control-size"
+import { CONTROL_SIZE, CONTROL_PAD_Y, CONTROL_PAD_GLYPH, CONTROL_GLYPH_NUDGE, type ControlSize } from "@/lib/control-size"
 import { useIsMobile } from "@/lib/use-media-query"
 import { sheetPositionerClass, sheetPopupClass } from "@/components/ui/dialog"
 
@@ -50,17 +50,17 @@ function ComboboxTrigger({ id, className, placeholder, showSearchIcon = true, si
         "rounded-full border border-border bg-background",
         "gap-2",
         // A search icon on the left and a chevron on the right, so the padding
-        // is symmetric and one step tighter than a plain field at every step.
+        // is the shared glyph inset on both sides (`lib/control-size`).
         CONTROL_SIZE[size],
         CONTROL_PAD_Y[size],
-        { sm: "px-2.5", default: "px-3", lg: "px-4" }[size],
+        CONTROL_PAD_GLYPH[size].both,
         "hover:border-foreground/30",
         "focus-within:border-ring focus-ring-within",
         "transition-colors",
         className
       )}
     >
-      {showSearchIcon && <SearchIcon className="size-4 shrink-0 text-muted-foreground pointer-events-none translate-y-[2px]" />}
+      {showSearchIcon && <SearchIcon className={cn(CONTROL_GLYPH_NUDGE[size], "size-4 shrink-0 text-muted-foreground pointer-events-none")} />}
       <ComboboxPrimitive.Input
         id={id}
         data-slot="combobox-input"
@@ -79,7 +79,7 @@ function ComboboxTrigger({ id, className, placeholder, showSearchIcon = true, si
         className="shrink-0 text-muted-foreground hover:text-foreground transition-colors"
         tabIndex={-1}
       >
-        <ChevronDownIcon className="relative top-[2px] size-4 transition-transform duration-200 [[aria-expanded=true]_&]:rotate-180" />
+        <ChevronDownIcon className={cn(CONTROL_GLYPH_NUDGE[size], "size-4 transition-transform duration-200 [[aria-expanded=true]_&]:rotate-180")} />
       </ComboboxPrimitive.Trigger>
     </ComboboxPrimitive.InputGroup>
   )
@@ -131,8 +131,12 @@ function ComboboxContent({
             "isolate z-50 w-(--anchor-width) min-w-48",
             // Fit the space actually left on its side, so with flipping off
             // (see the Positioner) it shrinks rather than covering the field.
-            "max-h-[min(var(--available-height),20rem)] overflow-y-auto",
-            "origin-(--transform-origin) overflow-hidden",
+            "max-h-[min(var(--available-height),20rem)]",
+            /* Scrolls vertically, clips horizontally. It was `overflow-hidden`
+               on one line and `overflow-y-auto` on the line before: tailwind-
+               merge keeps the LATER of the two, so the list could not scroll
+               — 250 countries and no way past the first six. */
+            "origin-(--transform-origin) overflow-x-hidden overflow-y-auto",
             "rounded-xl bg-popover p-1 text-popover-foreground",
             "shadow-md ring-1 ring-foreground/10",
             "duration-100",

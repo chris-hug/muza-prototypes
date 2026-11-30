@@ -57,12 +57,15 @@ export interface ProductCardProps {
   isNew?:       boolean
   onClick?:     () => void
   onAddToCart?: () => void
+  /** Buying is off — the shop is paused (lib/shop-status). The pill stays,
+   *  so a row of cards keeps its shape, but does not take an order. */
+  addDisabled?: boolean
   className?: string
 }
 
 export function ProductCard({
   cover, images, title, price, priceLabel = "or more", badge, compareAt, discount, isNew,
-  onClick, onAddToCart, className,
+  onClick, onAddToCart, addDisabled = false, className,
 }: ProductCardProps) {
   const coarse = useCoarsePointer()
   const stop = (fn?: () => void) => (e: React.MouseEvent) => {
@@ -169,6 +172,7 @@ export function ProductCard({
           variant="secondary"
           size="sm"
           onClick={stop(onAddToCart)}
+          disabled={addDisabled}
           className="w-full"
         >
           <ShoppingCart />

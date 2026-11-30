@@ -12,18 +12,19 @@
  *   4. Notifications         — when Muza pings the seller about orders
  *   5. Legal                 — marketplace-facilitator ack + tax residency
  *
- * First-time visit shows an "Onboarding" banner above section 1 with a
- * 4-item checklist (Profile / Legal ack / Tax residency / Shipping).
- * Once all required items pass, the banner collapses to a "Shop is live"
- * status row.
+ * Until the required setup is done, the status box at the top is the
+ * SetupPanel: progress, and the steps still open as links to their fields;
+ * the section nav marks which sections hold a step. Once all pass, the same
+ * box is the Open / Paused / Closed status.
  */
 
-import { useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import {
   CheckCircle2, Circle,
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { Progress } from "@/components/ui/progress"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
@@ -35,11 +36,18 @@ import {
 import { CheckboxField } from "@/components/ui/checkbox"
 import { useToast } from "@/components/ui/toast"
 import { cn } from "@/lib/utils"
+import { DatePicker } from "@/components/ui/date-picker"
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "@/components/ui/select"
+import { CURRENCIES } from "@/lib/cart"
+import { useShopStatus, shopStatus, returnLabel, type ShopStatus } from "@/lib/shop-status"
 import { ShippingSettingsEditor } from "@/components/app/shipping-zone-editor"
 import { COUNTRY_CODES, countryName } from "@/lib/countries"
 import {
   useShopSettings,
   type ShopProfile, type CommTemplates, type NotificationPrefs, type LegalState,
+  type OnboardingChecklist,
 } from "@/lib/shop-settings"
 
 // ─── Component ───────────────────────────────────────────────────────────────
@@ -58,17 +66,84 @@ export function ShopSettingsView() {
   const completedCount = Object.values(checklist).filter(Boolean).length
   const allComplete    = isShopLive
 
-  return (
-    <div className="flex-1 overflow-auto">
-      {/* Same body chrome as the create-listing flow: 720px column, px-8
-           py-10, gap-6 between boxed sections. */}
-      <div className="max-w-[720px] mx-auto px-8 py-10 flex flex-col gap-6">
+  /* Save only when there is something to save. The page used to end in a
+     Discard / Save pair that was always there, at the bottom of six long
+     sections, with or without a change. Now a snapshot of the settings as
+     last saved is the baseline: equal, no bar; different, a bar sticky to the
+     bottom of the screen with the state, Discard (back to the snapshot) and
+     Save (the snapshot moves). The shop status, its message and return date
+     are part of it too: they show live while you set them, and Discard takes
+     them back like any other field. (They used to apply at once with no bar,
+     so a change there had no Save and no way back.) */
+  const status = useShopStatus()
+  const current = useMemo(
+    () => ({ profile, shipping, templates, notifs, legal, status }),
+    [profile, shipping, templates, notifs, legal, status],
+  )
+  const [saved, setSaved] = useState(current)
+  const dirty = JSON.stringify(current) !== JSON.stringify(saved)
+  const discard = () => {
+    setProfile(saved.profile); setShipping(saved.shipping); setTemplates(saved.templates)
+    setNotifs(saved.notifs); setLegal(saved.legal)
+    shopStatus.set(saved.status)
+  }
+  const save = () => {
+    setSaved(current)
+    toast({ type: "success", title: "Shop settings saved" } as never)
+  }
 
-        <OnboardingBanner
-          checklist={checklist}
-          allComplete={allComplete}
-          completedCount={completedCount}
-        />
+  return (
+    /* No `overflow-auto`: the app's <main> is the scroller. This div never
+       scrolled, but as an overflow box it captured the sticky save bar. */
+    <div className="@container flex-1">
+      {/* The form is capped at 720px: fields wider than that are hard to
+          scan, and the page is a form, not a table like Orders, so the extra
+          width carries nothing. That column and the section nav beside it
+          are centred as one block in the space under the tabs. (It sat on
+          the left gutter for a while, to line up with the title; at desktop
+          widths that left a strip of empty page on the right as wide as the
+          form.) The nav shows when THIS view is 768px wide (`@3xl`, a
+          container query), not at a viewport breakpoint: the app sidebar
+          takes 52 or 208px, so `lg` hid the nav in a 1000px window with
+          room to spare. Narrower than that the form needs the width, and a
+          phone scrolls six sections fast enough without it. */}
+      <div className="mx-auto grid max-w-[calc(720px+2.5rem+11rem+2*var(--page-px))] grid-cols-1 gap-10 px-page py-8 @3xl:grid-cols-[minmax(0,720px)_11rem]">
+      <div className="flex min-w-0 flex-col gap-6">
+
+        {/* The save bar, at the TOP: 12px under the Shop's sticky tab strip
+            (`--shop-tabs-h`, set in shop-view), which itself sticks under the
+            app's 54px top bar — the scroll area's own `pt-[54px]` clears that
+            bar, and sticky offsets count from that padding edge. At the
+            bottom it floated mid-page — the scroll area keeps 128px free for
+            the player, so "bottom" was 144px up, over the content — and it
+            competed with the player there. Top is also where Shopify puts its
+            save bar. Only with something to save. */}
+        {dirty && (
+          <div
+            role="status"
+            className="sticky top-[calc(var(--shop-tabs-h,0px)+var(--topbar-shift,0px)+0.75rem)] z-20 flex items-center gap-2.5 rounded-full border border-border bg-background py-1.5 pl-4 pr-1.5 shadow-lg transition-[top] duration-200 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none"
+          >
+            <span className="size-1.5 shrink-0 rounded-full bg-warning" aria-hidden="true" />
+            <span className="text-xsmall text-foreground">Unsaved changes</span>
+            {/* `sm` buttons, argued: the bar floats over the form for as long
+                as there is a change, so it should cost as little of the page
+                as it can — 46px tall instead of the 66 it was with the lg
+                pair, which read as a second header. It is a bar's control
+                size, not a form's; the 44px touch target is the Button's own. */}
+            <span className="ml-auto flex items-center gap-1.5">
+              <Button size="sm" variant="ghost" onClick={discard}>Discard</Button>
+              <Button size="sm" onClick={save}>Save changes</Button>
+            </span>
+          </div>
+        )}
+
+        <div id="shop-status" className="scroll-mt-[calc(var(--shop-tabs-h,0px)+6rem)]">
+          {allComplete ? (
+            <ShopStatusPanel />
+          ) : (
+            <SetupPanel checklist={checklist} completedCount={completedCount} />
+          )}
+        </div>
 
         <SectionShell id="shop-profile" title="Shop profile"
           description="How buyers see your shop. Display name and contact email are required to go live.">
@@ -77,7 +152,11 @@ export function ShopSettingsView() {
 
         <SectionShell id="shipping" title="Shipping"
           description="Your own zones, and what each product type costs to ship there. A new product uses the rates for its type.">
-          <ShippingSettingsEditor value={shipping} onChange={setShipping} />
+          <ShippingSettingsEditor
+            value={shipping}
+            onChange={setShipping}
+            currencySymbol={CURRENCIES[profile.currency]?.symbol ?? "$"}
+          />
         </SectionShell>
 
         <SectionShell id="communication" title="Communication"
@@ -94,88 +173,307 @@ export function ShopSettingsView() {
           description="Muza is the merchant of record for sales through Muza. Your responsibility is income tax in your jurisdiction.">
           <LegalSection legal={legal} onChange={setLegal} />
         </SectionShell>
+      </div>
 
-        <div className="flex items-center justify-end gap-3 pt-2">
-          <Button size="lg" variant="outline">Discard</Button>
-          <Button size="lg" onClick={() => toast({ type: "success", title: "Shop settings saved" } as never)}>
-            Save changes
-          </Button>
-        </div>
+      <SectionNav
+        sections={[
+          { id: "shop-status",   label: allComplete ? "Status" : "Setup" },
+          // `done` only while the shop is not live: then the nav doubles as
+          // the setup checklist, marking the sections that hold a step.
+          { id: "shop-profile",  label: "Shop profile", done: allComplete ? undefined : checklist.profile },
+          { id: "shipping",      label: "Shipping",     done: allComplete ? undefined : checklist.shipping },
+          { id: "communication", label: "Communication" },
+          { id: "notifications", label: "Notifications" },
+          { id: "legal",         label: "Legal",        done: allComplete ? undefined : checklist.legalAck && checklist.residency },
+        ]}
+      />
       </div>
     </div>
+  )
+}
+
+// ─── Section nav ─────────────────────────────────────────────────────────────
+//
+// "On this page", sticky beside the form once the view is 768px wide. Six sections, the
+// last ones several screens down: the nav says where you are and jumps.
+//
+// The active entry is the LAST section whose top has passed a reading line
+// just under the top bar, read from rects on scroll — the same method as the
+// design-system page's sidebar, for the same reason: Shipping is taller than
+// any band an IntersectionObserver could watch, so an observer could only say
+// which section entered first, not which one is being read. At the very
+// bottom the last section wins, since Legal is too short to ever reach the
+// line. Listening in the capture phase on `window` catches the scroll of
+// <main>, the element that actually scrolls, without reaching for it.
+
+function SectionNav({ sections }: { sections: { id: string; label: string; done?: boolean }[] }) {
+  const [active, setActive] = useState(sections[0]?.id)
+  const navRef = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    const recalc = () => {
+      // The nearest ancestor that actually scrolls. Not `closest("main")`:
+      // <main> is a fixed-height frame whose inner div scrolls, so <main>
+      // always counted as "scrolled to the bottom" and Legal lit up on load.
+      let scroller: Element | null = navRef.current?.parentElement ?? null
+      while (scroller && !/(auto|scroll)/.test(getComputedStyle(scroller).overflowY)) {
+        scroller = scroller.parentElement
+      }
+      scroller ??= document.scrollingElement
+      if (!scroller) return
+      if (scroller.scrollHeight > scroller.clientHeight
+          && scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2) {
+        setActive(sections[sections.length - 1].id)
+        return
+      }
+      const line = scroller.getBoundingClientRect().top + 180
+      let current = sections[0].id
+      for (const s of sections) {
+        const top = document.getElementById(s.id)?.getBoundingClientRect().top
+        if (top != null && top <= line) current = s.id
+      }
+      setActive(current)
+    }
+    recalc()
+    window.addEventListener("scroll", recalc, true)
+    window.addEventListener("resize", recalc)
+    return () => {
+      window.removeEventListener("scroll", recalc, true)
+      window.removeEventListener("resize", recalc)
+    }
+  }, [sections.map(s => s.id).join()])
+
+  return (
+    <nav ref={navRef} aria-label="Settings sections" className="hidden @3xl:block">
+      <div className="sticky top-[calc(var(--shop-tabs-h,0px)+var(--topbar-shift,0px)+2rem)] flex flex-col gap-3 transition-[top] duration-200 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none">
+        <p className="text-xsmall text-muted-foreground">On this page</p>
+        <ul className="flex flex-col border-l border-border">
+          {sections.map(s => (
+            <li key={s.id}>
+              <a
+                href={`#${s.id}`}
+                aria-current={active === s.id ? "location" : undefined}
+                onClick={e => {
+                  e.preventDefault()
+                  document.getElementById(s.id)?.scrollIntoView({ behavior: "smooth", block: "start" })
+                }}
+                className={cn(
+                  // The active mark is a 2px bar laid over the rail's 1px
+                  // line (`-ml-px`), not a second border beside it.
+                  "-ml-px block border-l-2 py-1.5 pl-4 text-small outline-none state-fade-quick",
+                  "focus-visible:text-foreground focus-visible:underline",
+                  active === s.id
+                    ? "border-foreground text-foreground"
+                    : "border-transparent text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <span className="flex items-center justify-between gap-2">
+                  {s.label}
+                  {/* "Still needs you" is the system's warning dot — the 6px
+                      `bg-warning` mark LocalBadge uses for an entry that
+                      needs action. An empty circle stood here first: it
+                      reads as an unticked radio, a control, not a state. In
+                      a 16px box so it lines up with the tick of a done one. */}
+                  {s.done === true && <CheckCircle2 className="size-4 shrink-0 text-success" aria-label="done" />}
+                  {s.done === false && (
+                    <span className="flex size-4 shrink-0 items-center justify-center" role="img" aria-label="to do">
+                      <span className="size-1.5 rounded-full bg-warning" />
+                    </span>
+                  )}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </nav>
   )
 }
 
 // ─── Onboarding banner ───────────────────────────────────────────────────────
 
-function OnboardingBanner({
-  checklist, allComplete, completedCount,
-}: {
-  checklist: { profile: boolean; legalAck: boolean; residency: boolean; shipping: boolean }
-  allComplete: boolean
-  completedCount: number
-}) {
-  if (allComplete) {
-    return (
-      <div className="flex items-center justify-between gap-3 px-5 py-3 rounded-xl border border-border bg-background">
-        <div className="flex items-center gap-2.5">
-          <span className="size-2 rounded-full bg-success shrink-0" aria-hidden="true" />
-          <p className="text-small text-foreground">Your shop is live.</p>
-        </div>
-        <p className="text-xsmall text-muted-foreground tabular-nums">All required setup complete</p>
-      </div>
-    )
-  }
+// ─── Shop status ─────────────────────────────────────────────────────────────
+//
+// Open · Paused · Closed, the seller's own switch (lib/shop-status). Shown
+// once the required setup is complete — before that the onboarding checklist
+// stands here, because a shop that cannot take orders cannot be "open".
 
-  const scrollTo = (id: string) => {
-    const el = document.getElementById(id)
-    if (!el) return
-    el.scrollIntoView({ behavior: "smooth", block: "start" })
-  }
+const STATUS_COPY: Record<ShopStatus, { label: string; title: string; detail: string; caption: string; dot: string }> = {
+  open: {
+    label: "Open", title: "Your shop is open.", dot: "bg-success",
+    detail: "Buyers can order everything you have published.",
+    caption: "Everything you have published can be bought.",
+  },
+  paused: {
+    label: "Paused", title: "Your shop is paused.", dot: "bg-warning",
+    detail: "Products stay visible; buying is off. Orders already placed carry on.",
+    caption: "Products stay visible, buying is off. Buyers see your message and return date. Open orders carry on.",
+  },
+  closed: {
+    label: "Closed", title: "Your shop is closed.", dot: "bg-muted-foreground",
+    detail: "Your shop is hidden from buyers.",
+    caption: "Your shop is hidden from buyers: no Shop tab, no products.",
+  },
+}
 
+function ShopStatusPanel() {
+  const { status, pauseMessage, returnDate } = useShopStatus()
+  const copy = STATUS_COPY[status]
   return (
-    <div className="rounded-xl border border-border bg-muted/30 p-5 flex flex-col gap-4">
-      <div className="flex items-baseline justify-between gap-3">
-        <div>
-          <p className="text-large font-medium text-foreground">Welcome to Muza. Set up your shop to go live.</p>
-          <p className="text-xsmall text-muted-foreground mt-1">
-            Required: profile, legal acknowledgment, tax residency, shipping zones.
-          </p>
+    <div className="flex flex-col gap-4 rounded-xl border border-border bg-background px-5 py-4">
+      <div className="flex flex-wrap items-start gap-3">
+        {/* Top-aligned with the title line, not centred on the two lines. */}
+        <span className={cn("mt-2 size-2 shrink-0 rounded-full", copy.dot)} aria-hidden="true" />
+        <div className="min-w-0 flex-1">
+          <p className="text-small text-foreground">{copy.title}</p>
+          <p className="text-xsmall text-muted-foreground">{copy.detail}</p>
         </div>
-        <span className="text-xsmall text-muted-foreground tabular-nums shrink-0">
-          {completedCount} / 4
-        </span>
+        {/* A dropdown, not a segmented control: each state needs a line of
+            what it does to buyers, and three captions do not fit a toggle. The
+            field shows the dot and the name; the open menu explains. */}
+        <Select value={status} onValueChange={v => v && shopStatus.set({ status: v as ShopStatus })}>
+          <SelectTrigger size="default" className="self-center" aria-label="Shop status">
+            <SelectValue>
+              {(v: ShopStatus) => (
+                <span className="flex items-center gap-2">
+                  <span className={cn("size-2 rounded-full", STATUS_COPY[v].dot)} aria-hidden="true" />
+                  {STATUS_COPY[v].label}
+                </span>
+              )}
+            </SelectValue>
+          </SelectTrigger>
+          <SelectContent className="w-80" align="end">
+            {(["open", "paused", "closed"] as const).map(v => (
+              <SelectItem key={v} value={v} description={STATUS_COPY[v].caption}>
+                <span className={cn("size-2 shrink-0 rounded-full", STATUS_COPY[v].dot)} aria-hidden="true" />
+                {STATUS_COPY[v].label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
-      <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2">
-        <ChecklistItem done={checklist.profile}   label="Shop profile"    onClick={() => scrollTo("shop-profile")} />
-        <ChecklistItem done={checklist.legalAck}  label="Legal acknowledgment" onClick={() => scrollTo("legal")} />
-        <ChecklistItem done={checklist.residency} label="Tax residency"   onClick={() => scrollTo("legal")} />
-        <ChecklistItem done={checklist.shipping}  label="Shipping zones"  onClick={() => scrollTo("shipping")} />
-      </ul>
+
+      {status === "paused" && (
+        <div className="grid grid-cols-1 gap-4 border-t border-border pt-4 sm:grid-cols-[1fr_12rem]">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="pause-message">Message to buyers</Label>
+            <Textarea
+              id="pause-message"
+              rows={2}
+              value={pauseMessage}
+              onChange={e => shopStatus.set({ pauseMessage: e.target.value })}
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="pause-return">Back on (optional)</Label>
+            <DatePicker
+              id="pause-return"
+              value={returnDate ? new Date(returnDate) : undefined}
+              onChange={d => shopStatus.set({ returnDate: d ? d.toISOString() : undefined })}
+              placeholder="No date"
+              className="w-full"
+            />
+            {returnDate && (
+              <p className="text-2xsmall text-muted-foreground">Buyers see "{returnLabel(returnDate)}".</p>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   )
 }
 
-function ChecklistItem({ done, label, onClick }: { done: boolean; label: string; onClick: () => void }) {
+/* Before the shop can go live: the tasks, in the place the status will take.
+
+   TASKS, so each one reads as a thing to do: a mark that gets ticked, what
+   to do, one line of why, and a button that names the action and takes you
+   to the field. A done task stays, ticked and struck through — the list is
+   also how far you are. They are independent and can be done in any order,
+   which is why this is not the Stepper (fixed order, unreached steps locked).
+
+   In the page's ordinary outlined card; the tasks themselves stand on one
+   tinted block inside it.
+
+   How it got here: a separate "Welcome to Muza" card with its own checklist;
+   then the open steps as `Button variant="link"` — four lines of bold primary
+   blue; then `NavRow`s (mark · label · section name · chevron), which were
+   calm but read as navigation, a table of contents with circles in front
+   ("it has to feel more like tasks"). A task needs its own verb.
+
+   When the last one is done this card gives way to the Open / Paused /
+   Closed status. */
+const SETUP_STEPS: {
+  key: keyof OnboardingChecklist; label: string; why: string; action: string; target: string
+}[] = [
+  { key: "profile",   label: "Add a display name and contact email", why: "So buyers know who they are buying from.",          action: "Add details",    target: "shop-profile" },
+  { key: "shipping",  label: "Create a shipping zone",               why: "Where you ship to, and what it costs.",             action: "Set up shipping", target: "shipping" },
+  { key: "legalAck",  label: "Accept the marketplace terms",         why: "Muza is the merchant of record for your sales.",    action: "Review terms",   target: "legal" },
+  { key: "residency", label: "Set your tax residency",               why: "The country you pay income tax in.",                action: "Choose country", target: "legal" },
+]
+
+function SetupPanel({
+  checklist, completedCount,
+}: {
+  checklist: OnboardingChecklist
+  completedCount: number
+}) {
+  const jump = (id: string) =>
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" })
+
   return (
-    <li>
-      <button
-        type="button"
-        onClick={onClick}
-        className="group/check link-underline-group flex items-center gap-2 w-full text-left outline-none rounded-md"
-      >
-        {done
-          ? <CheckCircle2 className="size-4 text-success shrink-0" aria-hidden="true" />
-          : <Circle className="size-4 text-muted-foreground shrink-0" aria-hidden="true" />
-        }
-        <span className={cn(
-          "text-small",
-          done ? "text-muted-foreground line-through" : "text-foreground link-underline",
-        )}>
-          {label}
+    <div className="flex flex-col gap-4 overflow-hidden rounded-xl border border-border bg-background px-8 py-6">
+      {/* The title is the sections' own (`h2`, `text-base font-medium`, the
+          same 32px gutter), so this card heads the column like the ones
+          below it. It was the Progress's label first — `text-small`, a step
+          smaller than every other title on the page, and 12px further left.
+          The bar keeps its name for a screen reader through `aria-label`. */}
+      <header className="flex items-baseline justify-between gap-3">
+        <h2 className="text-base font-medium text-foreground">Get your shop live</h2>
+        <span className="shrink-0 text-xsmall text-muted-foreground tabular-nums">
+          {completedCount} of {SETUP_STEPS.length} tasks done
         </span>
-      </button>
-    </li>
+      </header>
+      <Progress value={(completedCount / SETUP_STEPS.length) * 100} aria-label="Shop setup" />
+      <p className="text-xsmall text-muted-foreground">
+        Buyers cannot see your shop until all four are done. You can draft products meanwhile.
+      </p>
+      {/* The card is the page's ordinary one — white, outlined, the chrome
+          of the status it turns into and of every section below. What sets
+          the tasks apart is ONE tinted band in it (`bg-muted`, the worked
+          example's surface under Shipping): no border of its own, no rules
+          between the rows. Two versions were wrong in opposite
+          directions: the whole card tinted, which made it a different kind
+          of thing from everything else on the page; and a white bordered
+          list with dividers on that tint — card, card in the card, lines in
+          that ("too many layers and cards and lines"). */}
+      {/* Full bleed: the tint runs to the card's left, right and bottom edges
+          (`-mx-8 -mb-6`, the card's own padding; the card clips it to its
+          corners), so it is the card's lower half, not a box floating in it.
+          The rows keep the card's 32px gutter, in line with the title. */}
+      <ul className="-mx-8 -mb-6 flex flex-col gap-4 bg-muted px-8 py-6">
+        {SETUP_STEPS.map(s => {
+          const done = checklist[s.key]
+          return (
+            <li key={s.key} className="flex items-center gap-3">
+              {done
+                ? <CheckCircle2 className="size-5 shrink-0 text-success" aria-label="Done" />
+                : <Circle className="size-5 shrink-0 text-muted-foreground" aria-label="To do" />}
+              <div className="min-w-0 flex-1">
+                <p className={cn("text-small", done ? "text-muted-foreground line-through" : "text-foreground")}>
+                  {s.label}
+                </p>
+                {!done && <p className="text-xsmall text-muted-foreground">{s.why}</p>}
+              </div>
+              {/* `sm`: a row action in a list, like Edit on a zone — not the
+                  form's own lg action. */}
+              {done
+                ? <span className="shrink-0 text-xsmall text-muted-foreground">Done</span>
+                : <Button variant="outline" size="sm" onClick={() => jump(s.target)}>{s.action}</Button>}
+            </li>
+          )
+        })}
+      </ul>
+    </div>
   )
 }
 
@@ -196,7 +494,7 @@ function SectionShell({
   return (
     <section
       id={id}
-      className="scroll-mt-8 bg-background border border-border rounded-xl px-8 py-6 flex flex-col gap-6"
+      className="scroll-mt-[calc(var(--shop-tabs-h,0px)+6rem)] bg-background border border-border rounded-xl px-8 py-6 flex flex-col gap-6"
     >
       <header className="flex flex-col gap-1">
         <h2 className="text-base font-medium text-foreground">{title}</h2>
@@ -255,17 +553,20 @@ function ProfileSection({ profile, onChange }: {
         />
       </div>
 
-      {/* Name + location pair */}
+      {/* Display name alone, full width: it is the shop's name, the one
+          field buyers see everywhere. Location and currency share the next
+          row — both are short, and both are about where the shop is. */}
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="profile-name">Display name</Label>
+        <Input
+          id="profile-name"
+          value={profile.displayName}
+          onChange={(e) => update("displayName", e.target.value)}
+          placeholder="Your shop name"
+        />
+      </div>
+
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="profile-name">Display name</Label>
-          <Input
-            id="profile-name"
-            value={profile.displayName}
-            onChange={(e) => update("displayName", e.target.value)}
-            placeholder="Your shop name"
-          />
-        </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="profile-location">Location</Label>
           <Input
@@ -274,6 +575,20 @@ function ProfileSection({ profile, onChange }: {
             onChange={(e) => update("location", e.target.value)}
             placeholder="City, region"
           />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="profile-currency">Currency</Label>
+          <Select value={profile.currency} onValueChange={v => v && update("currency", String(v))}>
+            <SelectTrigger id="profile-currency" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {Object.values(CURRENCIES).map(c => (
+                <SelectItem key={c.code} value={c.code}>{c.symbol} {c.code}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <p className="text-xsmall text-muted-foreground">Every price in your shop, shipping included.</p>
         </div>
       </div>
 

@@ -69,6 +69,9 @@ import { SongListItem } from "@/components/ui/song-list-item"
 import { CoverPlayButton } from "@/components/ui/cover-play-button"
 import { CardRail } from "@/components/app/card-rail"
 import { usePublishDetailHeader } from "@/lib/detail-actions"
+import { useShopStatus, returnLabel } from "@/lib/shop-status"
+import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert"
+import { CirclePause } from "lucide-react"
 
 // ─── View ───────────────────────────────────────────────────────────────────
 
@@ -102,6 +105,7 @@ function ArtistProfilePage({ profile }: { profile: ArtistProfile }) {
   const [openProduct, setOpenProduct] = useState<ShopProduct | null>(null)
   // Prices through the cart's formatter, as the dialog and the cart show
   // them: "$120.00", in whatever currency the buyer picked.
+  const shop = useShopStatus()
   const cart = useCart()
   const [kindFilter, setKindFilter] = useState<"all" | ProductKind>("all")
   const shopKinds = PRODUCT_KINDS.filter(k => PRODUCTS.some(p => p.kind === k))
@@ -242,12 +246,14 @@ function ArtistProfilePage({ profile }: { profile: ArtistProfile }) {
               >
                 Discography
               </TabsTrigger>
+              {shop.status !== "closed" && (
               <TabsTrigger
                 value="products"
                 className="flex-1 h-9 items-start px-0 pt-0 pb-0 after:hidden"
               >
                 Shop
               </TabsTrigger>
+              )}
             </TabsList>
           </Tabs>
         </div>
@@ -288,6 +294,8 @@ function ArtistProfilePage({ profile }: { profile: ArtistProfile }) {
               })}
             </CardRail>
 
+            {/* A closed shop (lib/shop-status) is hidden from buyers: no rail, no tab. */}
+            {shop.status !== "closed" && (
             <CardRail title="Products" showAllLabel="All products" onShowAll={() => openTab("products")}>
               {PRODUCTS.map(p => (
                 <li key={p.id} className="self-stretch">
@@ -297,10 +305,11 @@ function ArtistProfilePage({ profile }: { profile: ArtistProfile }) {
                        line and its pill sat lower than its neighbours'. The
                        tile is `h-full`, so a stretched <li> makes every one
                        in the rail as tall as the tallest. */}
-                  <ProductCard cover={p.images[0]?.src ?? ""} images={p.images} title={p.title} price={cart.format(p.price)} priceLabel={p.priceMode === "min" ? "or more" : ""} badge={p.kind} compareAt={discountPercent(p) ? cart.format(p.compareAt!) : undefined} discount={discountPercent(p) ? `${discountPercent(p)}% off` : undefined} isNew={p.isNew} onClick={() => setOpenProduct(p)} />
+                  <ProductCard cover={p.images[0]?.src ?? ""} images={p.images} title={p.title} price={cart.format(p.price)} priceLabel={p.priceMode === "min" ? "or more" : ""} badge={p.kind} compareAt={discountPercent(p) ? cart.format(p.compareAt!) : undefined} discount={discountPercent(p) ? `${discountPercent(p)}% off` : undefined} isNew={p.isNew} onClick={() => setOpenProduct(p)} onAddToCart={() => setOpenProduct(p)} addDisabled={shop.status !== "open"} />
                 </li>
               ))}
             </CardRail>
+            )}
 
             <CardRail title="Curated Playlists" showAllLabel="All playlists" list={{ subtitle: ARTIST.name, items: CURATED_PLAYLISTS.map(railPlaylist) }}>
               {CURATED_PLAYLISTS.map(p => {
@@ -335,8 +344,19 @@ function ArtistProfilePage({ profile }: { profile: ArtistProfile }) {
           <DiscographyView releases={DISCOGRAPHY} artistName={ARTIST.name} initialKind={discographyKind} />
         )}
 
-        {tab === "products" && (
+        {tab === "products" && shop.status !== "closed" && (
           <section className="@container/shop flex flex-col gap-6">
+            {/* Paused: the products stay, the seller's message says why
+                buying is off and until when (lib/shop-status). */}
+            {shop.status === "paused" && (
+              <Alert role="status">
+                <CirclePause aria-hidden="true" />
+                <AlertTitle>
+                  This shop is paused{returnLabel(shop.returnDate) ? ` · ${returnLabel(shop.returnDate)}` : ""}
+                </AlertTitle>
+                {shop.pauseMessage && <AlertDescription>{shop.pauseMessage}</AlertDescription>}
+              </Alert>
+            )}
             {/* `@container/shop`: the grid below counts its columns from
                  this box. A container query cannot read the element it
                  styles, so the container is the section, not the list. */}
@@ -394,7 +414,7 @@ function ArtistProfilePage({ profile }: { profile: ArtistProfile }) {
             <ul className="grid grid-cols-1 gap-x-4 gap-y-6 @min-[464px]/shop:grid-cols-2 @min-[692px]/shop:grid-cols-3 @min-[928px]/shop:grid-cols-4 @min-[1164px]/shop:grid-cols-5">
               {shownProducts.map(p => (
                 <li key={p.id}>
-                  <ProductCard cover={p.images[0]?.src ?? ""} images={p.images} title={p.title} price={cart.format(p.price)} priceLabel={p.priceMode === "min" ? "or more" : ""} badge={p.kind} compareAt={discountPercent(p) ? cart.format(p.compareAt!) : undefined} discount={discountPercent(p) ? `${discountPercent(p)}% off` : undefined} isNew={p.isNew} onClick={() => setOpenProduct(p)} className="max-w-none" />
+                  <ProductCard cover={p.images[0]?.src ?? ""} images={p.images} title={p.title} price={cart.format(p.price)} priceLabel={p.priceMode === "min" ? "or more" : ""} badge={p.kind} compareAt={discountPercent(p) ? cart.format(p.compareAt!) : undefined} discount={discountPercent(p) ? `${discountPercent(p)}% off` : undefined} isNew={p.isNew} onClick={() => setOpenProduct(p)} onAddToCart={() => setOpenProduct(p)} addDisabled={shop.status !== "open"} className="max-w-none" />
                 </li>
               ))}
             </ul>

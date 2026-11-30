@@ -24,6 +24,10 @@ export interface ShopProfile {
   bio:          string
   /** Persistent URL or data-URL preview of the shop logo. */
   logoUrl?:     string
+  /** ISO 4217 — the currency every price in the shop is set in (product
+   *  prices, shipping rates). It was "$" everywhere, written into the
+   *  fields themselves, which read oddly for a label in Berlin. */
+  currency:     string
 }
 
 export interface CommTemplates {
@@ -70,6 +74,7 @@ const DEFAULT_PROFILE: ShopProfile = {
   contactEmail: "contact@sunraestate.example",
   bio:          "Stewarding Sun Ra's recorded works since 1993 — vinyl reissues, archival cassettes, and the occasional unreleased session.",
   logoUrl:      undefined,
+  currency:     "USD",
 }
 
 const DEFAULT_TEMPLATES: CommTemplates = {
@@ -95,6 +100,32 @@ const DEFAULT_LEGAL: LegalState = {
   facilitatorAckAt: "2025-12-04T10:00:00.000Z",
   taxResidency:     "US",
 }
+
+// ─── Shops this account manages ──────────────────────────────────────────────
+//
+// One account can be admin of several artists and labels, and so run several
+// shops side by side. The Shop head switches between them (`&shop=<id>` in
+// the URL); each shop has its own settings — the provider is keyed by shop,
+// so switching gives that shop's state, not the last one's. Prototype: the
+// orders and products shown are the same mock for every shop.
+
+export interface ManagedShop {
+  id:   string
+  name: string
+  kind: "artist" | "label"
+  location: string
+  /** A shop that was just created: nothing set up yet, so it is not live and
+   *  its Settings tab opens on the setup steps. One of the three is like
+   *  this on purpose — the first-run state is otherwise unreachable in a
+   *  prototype whose seller is already onboarded. */
+  fresh?: boolean
+}
+
+export const MANAGED_SHOPS: ManagedShop[] = [
+  { id: "sun-ra-estate", name: "Sun Ra Estate",     kind: "label",  location: "Birmingham, AL" },
+  { id: "benny-golson",  name: "Benny Golson",      kind: "artist", location: "Philadelphia, PA", fresh: true },
+  { id: "blue-note",     name: "Blue Note Records", kind: "label",  location: "New York, NY" },
+]
 
 // ─── Context ─────────────────────────────────────────────────────────────────
 
@@ -147,12 +178,26 @@ interface ShopSettingsValue {
 
 const ShopSettingsContext = React.createContext<ShopSettingsValue | null>(null)
 
-export function ShopSettingsProvider({ children }: { children: React.ReactNode }) {
-  const [profile,   setProfile]   = React.useState<ShopProfile>(DEFAULT_PROFILE)
+export function ShopSettingsProvider({ children, shop = MANAGED_SHOPS[0] }: {
+  children: React.ReactNode
+  /** Which of the account's shops this is; its name and location seed the
+   *  profile. Key the provider by `shop.id` so each shop keeps its own. */
+  shop?: ManagedShop
+}) {
+  const [profile,   setProfile]   = React.useState<ShopProfile>(() => ({
+    ...DEFAULT_PROFILE,
+    displayName: shop.fresh ? "" : shop.name,
+    location: shop.location,
+    contactEmail: shop.fresh ? "" : `contact@${shop.id}.example`,
+  }))
+  // Shipping is the one thing a fresh shop already has: every shop starts
+  // with the default zones and rates (lib/shipping).
   const [shipping,  setShipping]  = React.useState<ShippingSettings>(DEFAULT_SHIPPING)
   const [templates, setTemplates] = React.useState<CommTemplates>(DEFAULT_TEMPLATES)
   const [notifs,    setNotifs]    = React.useState<NotificationPrefs>(DEFAULT_NOTIFS)
-  const [legal,     setLegal]     = React.useState<LegalState>(DEFAULT_LEGAL)
+  const [legal,     setLegal]     = React.useState<LegalState>(
+    () => shop.fresh ? { ...DEFAULT_LEGAL, facilitatorAck: false, facilitatorAckAt: undefined, taxResidency: "" } : DEFAULT_LEGAL,
+  )
   const [editing,   setEditing]   = React.useState<EditingState | null>(null)
   const [orderStatuses, setOrderStatuses] = React.useState<Record<string, OrderStatus>>(
     () => Object.fromEntries(ORDERS.map(o => [o.id, o.status])),

@@ -13,7 +13,8 @@ arrangement that procedure operates inside.
 ## The four ways a doc goes wrong
 
 They are genuinely different problems, which is why there is more than one
-mechanism. Every one of these has happened in this repo.
+mechanism. Every one of these has happened in this repo. (Four when this was
+first written; the heading stayed and the list grew — 6 and 7 are Nov 2026.)
 
 | # | Failure | What it looks like | Why it survives an ordinary review |
 |---|---|---|---|
@@ -22,6 +23,8 @@ mechanism. Every one of these has happened in this repo.
 | 3 | **A rule is never promoted** | A "must" written into a page and never added to the system file | The generator only knows about rules that already carry a contract line |
 | 4 | **A doc is confidently wrong** | "the bar is 44px" after it became 54 | Well-formed prose about a real thing. Only a reader who knows can tell |
 | 5 | **The code ignores the rule** | The contract says "never a hardcoded hex" and three files have twenty | Every document is correct and agrees with every other. Nothing was looking at the app |
+| 6 | **A component is rebuilt beside itself** | A count pill drawn on a `span` with its own 1px nudge; `gap-2` laid over `TabsTrigger`; a warning box painted with the surface token | Every token is legal and every doc is true. The component was simply not used — and everything measured into it was left behind |
+| 7 | **It is wrong only once it is drawn** | The Select's chevron 1px low and 9px from the edge for months; a hover that painted a lighter fill over a darker one; a count the colour of the pill under it | Code and doc agree on the value. The value is wrong, or right and in the wrong place, and only pixels show it |
 
 ---
 
@@ -122,6 +125,7 @@ the script.
 npm run check        # everything CI runs — docs, types, build
 npm run check:docs   # just the doc gates (~1s, no dependencies needed)
 npm run doc-rules    # advisory, not in `check` — run it during a doc pass
+npm run check:visual -- "/?page=…"   # the browser checks, on the pages you name — needs `npm run dev` and Chrome; not in CI
 ```
 
 CI calls the same scripts rather than repeating their contents, so "what the
@@ -129,14 +133,16 @@ gates are" is defined once, in `package.json`. `check:docs` runs first and
 without `npm ci`, so it reports in about a second while the other jobs are
 still installing.
 
-## The four checks
+## The checks
 
 | Command | Answers | Gates | What it caught |
 |---|---|---|---|
-| `npm run doc-sweep` | (1) is every behaviour named? | **CI, ~8s** | `--sheet-drag-progress` in the code and in no doc; `rounded-t-[28px]` at five call sites, which moved into the component instead |
-| `npm run sync-docs -- --check` | (2) has a duplicated fact drifted? | **CI** | Its own creation: `--kb` written twice, two revisions apart |
+| `npm run doc-sweep` | (1) is every behaviour named — every shared utility, **every variant value and every prop**? | **CI, ~8s** | `--sheet-drag-progress` in the code and in no doc; `rounded-t-[28px]` at five call sites, which moved into the component instead |
+| `npm run sync-docs -- --check` | (2) has a duplicated fact drifted — a contract line, **or a claim about where a variant is used**? | **CI** | Its own creation: `--kb` written twice, two revisions apart |
 | `npm run doc-rules` | (3) did a rule get promoted? | **No — advisory** | 7 candidates, 3 real (footer margins, `swipeDirection` on the root, `user-scalable=no`) |
 | `npm run conformance` | **(5) does the CODE obey the contract?** | **CI** | The header Search button with `outline-none` and no ring; 4 violations on its first run: a sheet corner written at a call site, `h-dvh` on the side drawers, and two files with hardcoded card colours |
+| `npm run conformance` — `ds/*` | **(6) is a DS component rebuilt or restyled?** | **CI** | Its own cause: a Badge nudged by hand in a tab, `gap-2` on `TabsTrigger`, two hand-painted warning boxes. 14 files of older restyles and 7 hand-drawn pills on its first run, all baselined with what settles each |
+| `npm run check:visual` | **(7) is it right once rendered?** | **No — needs a browser** | Reintroduced on purpose, it found all four of the day's bugs; on its first real run, the `sm` Select and DatePicker 0.97px low — a size nobody had looked at |
 
 Failure (5) was the last to get a check, and the most embarrassing to have
 missed: the first three all compare documents with documents. `conformance`
@@ -144,8 +150,61 @@ reads the source and asks whether it does what the contract says. It found four
 violations the day it was written — including one in `sheet.tsx`, which the
 same day's own rule had been written about.
 
-Failure (4) has no mechanism and cannot have one. It is the **reconcile** step
-of the doc pass, and it needs somebody who knows what the number should be.
+Failure (4) has no general mechanism and cannot have one. It is the
+**reconcile** step of the doc pass, and it needs somebody who knows what the
+number should be. `check:visual` takes a few numbers out of that category by
+measuring them — see below — but only the ones somebody thought to measure.
+
+### Using the system — failures 6 and 7
+
+Both arrived the same day (Nov 2026, the Shop), and they are two halves of one
+thing: **the work that went into a component only counts where the component
+is used, and only as far as it was measured.**
+
+**(6)** is covered by four `conformance` rules, all scoped to
+`src/components/app/`: `ds/no-restyle` (a DS component given visual classes at
+a call site — layout is allowed, look is not), `ds/no-restyle-dialog` (the
+same for a Dialog's parts: width is the call site's, padding, type and footer
+are not), `ds/no-lookalike` (a pill drawn
+on a raw `span` / `div` / `button`) and `ds/no-hand-surface` (a status box
+painted with `bg-*-surface`). The rule they enforce is
+`DESIGN_SYSTEM.md` § Using the system.
+
+**(7)** is `npm run check:visual`. It opens the app in Chrome and measures
+five invariants, each one a bug that shipped: an icon sits on the cap height
+of the text beside it; the last glyph in a pill keeps a quarter of its height
+from the edge; a control on the size ladder is that tall; a count differs from
+what is behind it; hover never lightens. It reads pixels for the last two,
+because layering is invisible to computed styles. It is **not in `check`** —
+CI has no dev server and no Chrome — so it is run by whoever touched a
+component, a size, or where a component sits. It has **no default
+pages**: the caller names the pages being worked on, and it adds the
+design-system page (every component at every size). A fixed list would go on
+measuring last week's screen and reporting it clean.
+
+The lesson inside (7): the chevron's 2px was *reasoned* ("the padding moves
+the text 2px") and written into four components and their docs. Reasoned and
+consistent is exactly what the text checks reward. A value that is about how
+something LOOKS is not known until it is measured on the rendered page — and
+it lives once, in `lib/control-size`, not once per component.
+
+### The baseline is exact
+
+`conformance` accepts old violations from a list — and the list is
+`scripts/conformance-baseline.json`: file → rule → the exact hits, with
+counts. The notes in the script say why a file is there; the JSON says what
+is accepted. A new hit in a listed file fails; so does a listed hit that is
+gone, until `--prune-baseline` removes it. It used to know only "this file,
+this rule", which meant a file on the list could collect new violations
+unseen.
+
+### Where a variant is used is generated
+
+A page can carry `<!-- BEGIN GENERATED: usage -->`; `sync-docs` fills it with
+a table of every variant value and string-option prop of the page's `source:`
+file and the files that pass it (`scripts/sync-usage.mjs`). Prose says what a
+variant is FOR; the table says where it IS. `badge.md` and `tabs.md` disagreed
+about one tab's count for a day because both said it in prose.
 
 ### Why `doc-rules` must not gate
 
@@ -160,7 +219,12 @@ on the way past.** Its exit code is always 0, and its judgements live in a
 ## When you change something
 
 - **A component's behaviour** → run the doc pass. `doc-sweep` will tell you if
-  you missed a shared utility; it will not tell you if you missed a paragraph.
+  you missed a shared utility, a variant or a prop; it will not tell you if
+  you missed a paragraph.
+- **How a component looks, its sizes, or where it is placed** → `npm run
+  check:visual` with the dev server up.
+- **Something a component cannot do** → a variant on the component, on its
+  page; never classes at the call site (`conformance` will say so).
 - **A rule** → edit the `contract:` line in the owning page, then
   `npm run sync-docs`. CI fails if you forget the second half.
 - **A number** → change it where it is derived. If you find yourself editing

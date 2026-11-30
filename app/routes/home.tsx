@@ -107,8 +107,13 @@ import MeterBasicExample from "@/ds-examples/meter-basic"
 import meterBasicExampleSrc from "@/ds-examples/meter-basic.tsx?raw"
 import SpinnerBasicExample from "@/ds-examples/spinner-basic"
 import spinnerBasicExampleSrc from "@/ds-examples/spinner-basic.tsx?raw"
+import { OfflineBanner } from "@/components/ui/offline-banner"
 import TopProgressBarBasicExample from "@/ds-examples/top-progress-bar-basic"
 import topProgressBarBasicExampleSrc from "@/ds-examples/top-progress-bar-basic.tsx?raw"
+import SplitButtonBasicExample from "@/ds-examples/split-button-basic"
+import splitButtonBasicExampleSrc from "@/ds-examples/split-button-basic.tsx?raw"
+import OfflineBannerBasicExample from "@/ds-examples/offline-banner-basic"
+import offlineBannerBasicExampleSrc from "@/ds-examples/offline-banner-basic.tsx?raw"
 import SeparatorBasicExample from "@/ds-examples/separator-basic"
 import separatorBasicExampleSrc from "@/ds-examples/separator-basic.tsx?raw"
 import AvatarBasicExample from "@/ds-examples/avatar-basic"
@@ -1125,7 +1130,7 @@ export function ExploreView({ showHero = true, showQuickNav = true }: { showHero
           {[
             { label: "Regular",  cls: "font-normal",               val: "400", note: "default",             noteCls: "text-success" },
             { label: "Medium",   cls: "font-medium",               val: "500", note: "emphasis & headlines", noteCls: "text-success" },
-            { label: "Semibold", cls: "font-semibold line-through", val: "600", note: "hardly ever",         noteCls: "text-warning" },
+            { label: "Semibold", cls: "font-semibold line-through", val: "600", note: "hardly ever",         noteCls: "text-warning-ink" },
             { label: "Bold",     cls: "font-bold line-through",     val: "700", note: "never",               noteCls: "text-red-600 dark:text-red-400" },
           ].map(({ label, cls, val, note, noteCls }) => (
             <div key={label} className="flex items-center gap-6 py-3.5">
@@ -1200,6 +1205,19 @@ export function ExploreView({ showHero = true, showQuickNav = true }: { showHero
       </Section>
 
       {/* ══ BADGES ══ */}
+      {/* ══ SPLIT BUTTON ══ */}
+      <Section id="split-button" title="Split Button">
+        <Example
+          title="Primary lg · secondary default · outline sm"
+          doc="split-button"
+          align="center"
+          code={splitButtonBasicExampleSrc}
+          codePath="src/ds-examples/split-button-basic.tsx"
+        >
+          <SplitButtonBasicExample />
+        </Example>
+      </Section>
+
       {/* ══ TOGGLE ══ */}
       <Section id="toggle" title="Toggle">
         <Example
@@ -1678,6 +1696,19 @@ export function ExploreView({ showHero = true, showQuickNav = true }: { showHero
           codePath="src/ds-examples/top-progress-bar-basic.tsx"
         >
           <TopProgressBarBasicExample />
+        </Example>
+      </Section>
+
+      {/* ══ OFFLINE BANNER ══ */}
+      <Section id="offline-banner" title="Offline Banner">
+        <Example
+          title="Forced on — in the app it follows the connection"
+          doc="offline-banner"
+          align="stretch"
+          code={offlineBannerBasicExampleSrc}
+          codePath="src/ds-examples/offline-banner-basic.tsx"
+        >
+          <OfflineBannerBasicExample />
         </Example>
       </Section>
 
@@ -2955,6 +2986,35 @@ export default function Home() {
   const [uploadProgress, setUploadProgress] = useState(0)
   const scrollRef = useRef<HTMLDivElement>(null)
 
+  /* Studio: the top bar gets out of the way. It holds the catalogue search,
+     which is for someone browsing music; in Studio you are working on your
+     own label, and the bar is 54px of chrome above the table you came for.
+     So it leaves on a scroll down and is back the moment the scroll turns
+     up — a few pixels are enough, nobody should have to scroll to the top to
+     find the search. The listening pages keep it fixed: there the search IS
+     the next thing you want.
+
+     `topbarHidden` drives two things: the bar slides up (transform), and
+     `--topbar-shift` goes to -54px on the scroll area, which everything
+     sticky under the bar adds to its `top` (the Shop tab strip, and through
+     it the settings' save bar and section nav) — otherwise they would hang
+     54px down with the page scrolling through the gap. */
+  const inStudio = Object.keys(STUDIO_TABS).includes(activeNav)
+  const [topbarHidden, setTopbarHidden] = useState(false)
+  useEffect(() => { setTopbarHidden(false) }, [activeNav])
+  const onShellScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const top = e.currentTarget.scrollTop
+    const delta = top - lastScrollTop.current
+    lastScrollTop.current = top
+    if (!inStudio || footerNav) return
+    // Near the top it is always there. Down needs a deliberate move (8px in
+    // one event, so a trackpad's settling does not flicker it); up needs
+    // almost none.
+    if (top < 54) setTopbarHidden(false)
+    else if (delta > 8) setTopbarHidden(true)
+    else if (delta < -2) setTopbarHidden(false)
+  }
+
   useEffect(() => {
     // Scroll-to-top on page change, but only when there's no hash — a hash
     // means the user explicitly requested a section anchor, and the browser
@@ -3071,6 +3131,13 @@ export default function Home() {
           (relative, excludes the sidebar) so it stays at the bottom of
           the viewport regardless of how far the list scrolls. */}
       <main id="app-content" className="flex-1 min-w-0 flex flex-col relative">
+        {/* Offline: a strip ABOVE everything else in the column, in flow, so
+            it pushes the top bar and the page down instead of covering
+            them. Renders nothing while online. */}
+        <OfflineBanner />
+        {/* The top bar is absolute over the scroll area; this box is what it
+            is absolute TO, so the banner above can sit outside it. */}
+        <div className="relative flex min-h-0 flex-1 flex-col">
         {/* Back lives in the chrome (top bar), not a page gutter — so it's
             unaffected by the responsive px-page gutter. Shown on the
             media-detail pages, returning to their list. On phones the
@@ -3085,13 +3152,23 @@ export default function Home() {
           <Topbar
             onBack={DETAIL_BACK[activeNav] || params.has("from") ? goBack : undefined}
             actions={<TopbarDefaultActions />}
-            className="absolute inset-x-0 top-0 z-30"
+            className={cn(
+              "absolute inset-x-0 top-0 z-30 transition-transform duration-200 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none",
+              // Keyboard focus inside brings it back: a bar that holds the
+              // focus must not be off screen.
+              topbarHidden && "-translate-y-full focus-within:translate-y-0",
+            )}
           />
         )}
         {/* Bottom gutter on every page so content can always scroll clear of
             the floating player bar (desktop) / footer-nav + mini bar (mobile)
             — nothing ever hides behind them. */}
-        <div ref={scrollRef} onScroll={e => { lastScrollTop.current = e.currentTarget.scrollTop }} className={cn("flex-1 overflow-auto pb-32", !footerNav && "pt-[54px]")}>
+        <div
+          ref={scrollRef}
+          onScroll={onShellScroll}
+          style={{ "--topbar-shift": topbarHidden ? "-54px" : "0px" } as React.CSSProperties}
+          className={cn("flex-1 overflow-auto pb-32", !footerNav && "pt-[54px]")}
+        >
           {/* Phone header — sticky top of the scroll area so the frosted
               glass reads against scrolling content. Sits OUTSIDE the
               keyed fade wrapper so it doesn't re-fade on every nav. */}
@@ -3135,6 +3212,7 @@ export default function Home() {
             {activeNav === "Songs"     && <LibrarySongsView />}
             {activeNav === "Experiments" && <ExperimentsView />}
           </div>
+        </div>
         </div>
 
         {/* Persistent player — one instance, shown only on the music

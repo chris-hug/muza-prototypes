@@ -34,10 +34,11 @@ Seven parts, all thin wrappers over `@base-ui/react/select`:
 | Part | Renders | Own classes |
 |---|---|---|
 | `Select` | `SelectPrimitive.Root`, re-exported as is | — |
-| `SelectTrigger` | the pill; appends the chevron after `children` | the form-control recipe, `w-fit`, `pr-2 pl-4` |
+| `SelectTrigger` | the pill; appends the chevron after `children` | the form-control recipe, `w-fit`, `pl-4 pr-3` at the default size |
 | `SelectValue` | the picked item's text, or `placeholder` | `flex flex-1 text-left` |
 | `SelectContent` | portal → positioner → popup, with the scroll arrows and `List` inside | popup surface, see below |
 | `SelectItem` | a row with the ✓ indicator on the right | `rounded-lg py-1.5 pr-8 pl-3 text-small font-normal` |
+| `SelectItem description` | a second line under the label, saying what the option does — the CheckboxField / RadioCard recipe: label `text-small`, description `text-xsmall` muted, both `leading-snug`. Only the label is the item text, so the trigger shows the label alone. Shop settings › shop status uses it | label + `text-xsmall leading-snug text-muted-foreground` |
 | `SelectGroup` / `SelectLabel` | a titled cluster of items | `scroll-my-1 p-1` / `px-1.5 py-1 text-xsmall text-muted-foreground` |
 | `SelectSeparator` | a hairline | `-mx-1 my-1 h-px bg-border` |
 
@@ -64,7 +65,7 @@ only what is Select's own.
 | Property | Select | Why |
 |---|---|---|
 | Width | `w-fit` | a field sizes to its longest option, not to its column — pass `className="w-full"` to fill a grid cell (`cart-drawer.tsx:294`, `shipping-zone-editor.tsx:167`) |
-| Horizontal padding | `pl-4 pr-2` | text starts on the same 16px line as `Input`'s `px-4`; the chevron is flush at 8px because it is a glyph, not text |
+| Horizontal padding | `pl-3 pr-2.5` · `pl-4 pr-3` · `pl-5 pr-4` (sm · default · lg) | text starts on the same line as `Input`'s; the chevron's inset is tighter because it is a glyph, and grows with the height (10 / 12 / 16, `Combobox`'s ladder). It was `pr-2` at every size, which in the 48px field left the chevron 9px from the edge, inside the pill's curve |
 | Type size | `text-small` (19px) | shared with every form control — see DESIGN_SYSTEM.md › Form controls › One size ladder |
 | Value / icon gap | `gap-1.5` (6px) | — |
 | Placeholder | `data-placeholder:text-muted-foreground` | base-ui exposes a `placeholder` state on the trigger while nothing is picked (`SelectTrigger.js:227`, `placeholder: !hasSelectedValue`), so the placeholder greys out without a class on `SelectValue` |
@@ -76,20 +77,33 @@ the trigger has a `size` prop: `"default" | "sm"`. `sm` is `h-8` (32px) —
 `data-[size=sm]:h-8` — for compact rows, and is what `QtyStepper`'s own `sm`
 is sized against (`qty-stepper.tsx:17`). Nothing in the app passes it today.
 
+### `variant="secondary"` — a Select in a bar, not a form
+
+`variant` is `"outline"` (default) or `"secondary"`. Secondary drops the stroke
+and takes Button's secondary fill — `bg-secondary`, `hover:bg-secondary-hover`
+— for a Select that is a control among buttons and pill tabs rather than a
+field in a form: the Shop switcher beside the pill tabs (`shop-view.tsx`). An
+outlined field there read as a form input that had wandered into the
+navigation. Height, padding and the focus ring are the same as `outline`.
+
 ### The chevron
 
 `SelectTrigger` renders the chevron itself, **after** `children`, through
 `SelectPrimitive.Icon` (`select.tsx:51–55`). A call site never adds one.
 
 ```tsx
-<ChevronDownIcon className="pointer-events-none relative top-[2px] size-4 text-muted-foreground transition-transform duration-200 [[aria-expanded=true]_&]:rotate-180" />
+<ChevronDownIcon className="pointer-events-none relative top-px size-4 text-muted-foreground transition-transform duration-200 [[aria-expanded=true]_&]:rotate-180" />
 ```
 
-Two things are deliberate here. `relative top-[2px]` is the optical nudge: the
-6/10 padding lifts the *text* 2px, so a 16px glyph centred in the same box
-would sit visibly high against it — the chevron is pushed back down the same
-2px (`Combobox` and `DatePicker` do the identical thing with
-`translate-y-[2px]`, `combobox.tsx:48`, `date-picker.tsx:134`). And the nudge
+Two things are deliberate here. `relative top-px` is the optical nudge: the
+asymmetric padding lifts the *text*, so a 16px glyph centred in the same box
+would sit high against it, and the chevron is pushed back down — by **1px**,
+measured against the value's cap height (within 0.01px at 40 and 48px). It
+was 2px for a long time, on the reasoning "the padding lifts the text 2px":
+that put the chevron on the box's geometric centre, but the capitals sit 1px
+above that, so the chevron hung 1px low next to the value (reported on Shop
+settings › Currency). `Combobox`, `DatePicker` and `FilterButton` carry the
+same nudge and moved with it. And the nudge
 is a `top` offset rather than a `translate` so it does not compose with the
 `rotate-180` on open — `filter-button.tsx:25–27` records why the same
 chevron there keeps the two apart: a rotated translate "visually jumps the
@@ -319,6 +333,20 @@ bands); keep an `aria-label` on the trigger then.
   grid. Same chevron, but a `Button` or `filterTriggerCls` trigger with the
   `pb-px` nudge, not the field recipe. [`single-select.md`](single-select.md) draws the line: those
   sit in toolbars, `Select` lives inside forms.
+
+## Where each variant is used
+
+<!-- BEGIN GENERATED: usage -->
+<!-- Generated by scripts/sync-usage.mjs from the code. Do not edit: run `npm run sync-docs`. -->
+
+| Prop | Value | Passed in |
+|---|---|---|
+| `variant` | `outline` | *no call site* |
+| `variant` | `secondary` | `shop-view` |
+
+Counted where the value is written out at a call site; a component left at its default is not listed.
+
+<!-- END GENERATED: usage -->
 
 ## Open questions
 

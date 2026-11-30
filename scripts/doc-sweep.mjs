@@ -26,6 +26,7 @@
 
 import { readFileSync, existsSync, readdirSync } from "node:fs"
 import { join, basename } from "node:path"
+import { cvaVariants, literalProps, destructuredProps, stripComments } from "./lib-api-surface.mjs"
 
 const UI = "src/components/ui"
 const DOCS = "docs/components"
@@ -86,6 +87,46 @@ const BASELINE = new Set([
   "nav-row:state-fade", "table:state-fade", "table:focus-ring",
 ])
 
+/* API gaps that predate the surface check (Nov 2026), same terms as above:
+   a to-do list. `Component.prop` is a prop its page never names;
+   `group=value` a variant value; `prop="value"` a string option. */
+const API_BASELINE = new Set([
+  'dropdown-menu:DropdownMenuLabel.inset',
+  'dropdown-menu:DropdownMenuItem.inset',
+  'dropdown-menu:DropdownMenuSubTrigger.inset',
+  'dropdown-menu:DropdownMenuCheckboxItem.checked',
+  'dropdown-menu:DropdownMenuCheckboxItem.inset',
+  'dropdown-menu:DropdownMenuRadioItem.inset',
+  'media-header:MediaHeader.onDownload',
+  'media-header:MediaHeader.onAddDownload',
+  'media-header:MediaHeader.onBuy',
+  'mobile-header:MobileIconButton.onClick',
+  'mobile-header:MobileSearchBar.placeholder',
+  'mobile-header:MobileSearchBar.autoFocus',
+  'mobile-header:MobileSearchBar.onFocus',
+  'mobile-header:MobileScopeToggle.options',
+  'player-bar-b:Disc.alt',
+  'player-bar-b:Disc.size',
+  'player-bar-b:VolumeControl.onVolumeChange',
+  'player-overlay:QueueRow.onToggle',
+  'player-overlay:QueueRow.dragHandle',
+  'player-overlay:QueueRow.dragging',
+  'radio-card:size="default"',
+  'select:SelectContent.alignOffset',
+  'single-select:align="center"',
+  'single-select:align="end"',
+  'song-list-item:SongMenuItems.onAddToPlaylist',
+  'song-list-item:SongListItem.onAddToPlaylist',
+  'song-list-item:TrackNumberPlayButton.onToggle',
+  'table:dir="asc"',
+  'table:dir="desc"',
+  'table:ResizeHandle.onMouseDown',
+  'table:SortHeader.active',
+  'table:SortHeader.dir',
+  'table:SortHeader.onClick',
+  'tooltip:TooltipContent.alignOffset',
+])
+
 const quiet = process.argv.includes("--quiet")
 const findings = []
 
@@ -108,14 +149,32 @@ for (const file of readdirSync(UI).filter(f => f.endsWith(".tsx"))) {
   const missing = TOKENS.filter(
     t => code.includes(t) && !doc.includes(t) && !BASELINE.has(`${id}:${t}`),
   )
+
+  /* The API surface: every variant value, every string option of a prop,
+     every prop a component takes. Added Nov 2026 — `SelectTrigger` gained a
+     `variant` and nothing required its page to say so, because the sweep
+     above only knows the shared utilities. A variant nobody documented is a
+     variant the next person rebuilds by hand. The name has to appear on the
+     page as a word; what the page says about it is still a reader's job. */
+  const named = w => new RegExp(`(?<![\\w-])${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`).test(doc)
+  const src = stripComments(code)
+  const api = new Set()
+  for (const [group, values] of Object.entries(cvaVariants(src)))
+    for (const v of values) if (!named(v)) api.add(`${group}=${v}`)
+  for (const [prop, values] of Object.entries(literalProps(src)))
+    for (const v of values) if (!named(v)) api.add(`${prop}="${v}"`)
+  for (const [component, props] of Object.entries(destructuredProps(src)))
+    for (const p of props) if (!named(p)) api.add(`${component}.${p}`)
+  for (const gap of api) if (!API_BASELINE.has(`${id}:${gap}`)) missing.push(gap)
+
   if (missing.length) findings.push({ id, missing })
 }
 
 if (!quiet) {
   if (findings.length === 0) {
     console.log(
-      `doc-sweep: clean — every shared utility in use is named in its component's doc.\n` +
-      `           ${BASELINE.size} known gaps still baselined; see BASELINE in this file.`,
+      `doc-sweep: clean — every shared utility, variant and prop in use is named in its component's doc.\n` +
+      `           ${BASELINE.size} + ${API_BASELINE.size} known gaps still baselined; see BASELINE / API_BASELINE in this file.`,
     )
   } else {
     console.log(`doc-sweep: ${findings.length} component${findings.length === 1 ? "" : "s"} with undocumented behaviour\n`)

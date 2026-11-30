@@ -95,6 +95,8 @@ Instead: **inject the capture script + a floating dev-only "📸 Capture to Figm
 
 **Always `oklch`, and never a clipped value.** A colour that falls outside the display gamut is silently clamped, so two tokens that read as different in the file render identically on screen. → [colors.md](docs/components/colors.md)
 
+**A hover never moves a surface back toward the page.** The fills are a ladder — `background` → `muted` → `accent` → `secondary` → `secondary-hover` — and hover, press and selection only ever climb it: darker in light mode, lighter in dark. A hover fill that sits BELOW what is already painted there (`muted` over an `accent` pill) reads as the control switching off under the pointer. → [colors.md](docs/components/colors.md)
+
 <!-- END GENERATED: color-contract -->
 
 ### Semantic tokens (mode-aware, use in all components)
@@ -313,9 +315,9 @@ All map 1:1 to CSS custom properties in `app/app.css`. Light + dark modes are di
 | `success` | `#2E7A4F` (green-600) | `#5BC08A` (green-400) | `--success` |
 | `success-surface` | `#F4FAF6` (green-50) | `#27563F` (green-800) | `--success-surface` |
 | `success-ink` | `#27563F` (green-800) | `#F4FAF6` (green-50) | `--success-ink` |
-| `warning` | `#A35A06` (amber-700) | `#F2B53A` (amber-300) | `--warning` |
-| `warning-surface` | `#FEF8E0` (amber-50) | `#5C4612` (amber-900) | `--warning-surface` |
-| `warning-ink` | `#5C4612` (amber-900) | `#FEF8E0` (amber-50) | `--warning-ink` |
+| `warning` | `#DA7C12` (amber-600) | `#FCB321` (amber-400) | `--warning` |
+| `warning-surface` | `#FFF9E8` (amber-50) | `#6E3916` (amber-900) | `--warning-surface` |
+| `warning-ink` | `#8E4511` (amber-800) | `#FFF9E8` (amber-50) | `--warning-ink` |
 | `foreground` | `#0D0D04` (neutrals-950) | `#F9FAF0` (neutrals-50) | `--foreground` |
 | `foreground` 15% | α | α | (alpha) |
 | `input` | `#ECEEDF` (neutrals-200) | `#DADDCD` (neutrals-300) | `--input` |
@@ -965,9 +967,21 @@ leaves the text visually below centre in a 40px pill. 6/10 raises it by 2px to
 the optical centre. The same nudge appears as `pb-px` on `Button`, `Tabs`,
 `Chip` and `Badge` — and `FilterButton` documents why a chip does *not* take it.
 
-Right padding varies with what sits on the edge: `pr-4` plain · `pr-2` where a
-chevron is flush · `pr-3` with chevron plus count · `pr-10` when `onClear`
-reserves room for the ✕. `startIcon` reserves `pl-10`.
+**A glyph in a lifted control: one inset, one nudge, from `lib/control-size`.**
+A chevron, a search or a calendar icon on a pill's edge takes
+`CONTROL_PAD_GLYPH[size]` — 10 / 12 / 16px, tighter than text and growing
+with the height — and `CONTROL_GLYPH_NUDGE[size]`: `top-px` at 40 and 48px,
+nothing at 32. The nudge puts the glyph on the cap height of the value beside
+it, and it is **measured**, not derived: for months it was 2px in `Select`,
+`Combobox`, `DatePicker` and `FilterButton` ("the padding moves 2px"), each
+with its own copy, and every one of them hung its icon 1px low; `Select`'s
+inset was `pr-2` at every size, which left the chevron 9px from the edge of
+the 48px field. `npm run check:visual` measures both on the rendered page. A
+component never writes these two as its own numbers.
+
+Right padding otherwise varies with what sits on the edge: `pr-4` plain ·
+`pr-3` with chevron plus count · `pr-10` when `onClear` reserves room for
+the ✕. `startIcon` reserves `pl-10`.
 
 **`className` on `Input` lands on the `<input>`, not on the affordance
 wrapper.** Positioning classes therefore have to go on a wrapper you supply —
@@ -1119,7 +1133,7 @@ and `muza-default` is always one click away.
 
 **Never `gray-*`, `slate-*`, `zinc-*` or `stone-*`.** Muza's neutral is warm and olive-tinted; Tailwind's are cool and grey, so one borrowed class reads as a different product on the same screen. Use `neutral-*` or, better, a semantic token. → [colors.md](docs/components/colors.md)
 
-**Status colour only through `destructive`, `warning` or `success`.** Never a raw `green-*`, `amber-*` or `yellow-*`: a borrowed shade is a second, unnamed status colour that skips dark mode's re-pointing. The token for dots, icons and short text; `-surface` + `-ink` for a tinted badge. → [colors.md](docs/components/colors.md)
+**Status colour only through `destructive`, `warning` or `success`.** Never a raw `green-*`, `amber-*` or `yellow-*`: a borrowed shade is a second, unnamed status colour that skips dark mode's re-pointing. The bare token is for dots and icons; `-surface` + `-ink` for a tinted badge. `success` and `destructive` also carry short text; **`warning` does not** — no amber is both vivid and legible, so warning text takes `warning-ink`. → [colors.md](docs/components/colors.md)
 
 **Never a hardcoded hex.** Every colour is a CSS variable, because a literal cannot follow the pointer when dark mode reassigns it — and nothing in the build catches one. → [colors.md](docs/components/colors.md)
 
@@ -1449,6 +1463,172 @@ The rule is not tidiness. Progress wants the centre and actions want the right e
 Carbon, Atlassian and PatternFly all land on this split; PatternFly is the closest reference since it ships an actual wizard component.
 
 ---
+
+## Using the system
+
+> **Contract, sourced here.** Sourced here — a rule about every call site, not about one component.
+
+**Place DS components as they ship; never rebuild or restyle them.** Find the
+component and variant that already does the job (`docs/components/`, the
+design-system page) and drop it in. At the call site a component gets
+**layout only**: where it sits and how wide it is (`w-*`, `min-w-*`,
+`max-w-*`, `flex-1`, `shrink-0`, `self-*`, margins, `hidden` / `sm:block`,
+grid and absolute placement) and state such as a hover-revealed `opacity-0`.
+Its **look** — fill, ink, stroke, corner, height, padding, gap, type size or
+weight, an optical nudge — belongs to the component. Something it cannot do is
+a **variant on the component**, argued and documented on its page, never a
+patch at one call site. Likewise a status box is an `Alert` or a `Badge`,
+never a `div` painted with `bg-*-surface`.
+
+The same goes for a component **drawn again** on a raw element: a pill —
+`rounded-full`, a fill or stroke, its own height or padding — is a `Badge`, a
+`Chip` or a `Button`, never a `span` or `<button>` dressed as one.
+
+Enforced by `conformance` (`ds/no-restyle`, `ds/no-restyle-dialog`,
+`ds/no-lookalike`, `ds/no-hand-surface`, all in `npm run check`), for
+`src/components/app/`. A `Dialog` gets its width from the call site
+(`sm:max-w-*`) and nothing else. Why it exists: in Nov 2026 the
+Shop got an inverse count pill nudged 1px by hand inside a tab, `gap-2` and
+`size-4` laid over `TabsTrigger`, and warning boxes drawn with
+`bg-warning-surface` — each looked wrong, and no check said so, because every
+check looked at tokens and none at whether a component was used as shipped.
+The restyles that predate the rule are listed in the script's `DS_BASELINE`,
+each with what settles it.
+
+## Studio — the top bar steps aside
+
+> **Contract, sourced here.** Sourced here — a rule of the app shell on the Studio pages, owned by no component.
+
+On the Studio pages (My Music, Shop, Pages, Wallet … — `STUDIO_TABS` in
+`home.tsx`) the top bar **leaves on a scroll down and returns the moment the
+scroll turns up**. It holds the catalogue search, which is for someone
+browsing music; in Studio you are working on your own label, and the bar is
+54px of chrome over the table you came for. Down needs a deliberate move (8px
+in one scroll event, so a settling trackpad does not flicker it); up needs
+2px; within the first 54px of the page it is always there. Keyboard focus
+inside it brings it back (`focus-within`). The listening pages keep the bar
+fixed — there the search is the next thing you want — and the phone has its
+own header.
+
+**Anything sticky under the bar adds `--topbar-shift` to its `top`.** The
+shell sets it on the scroll area: `0px`, or `-54px` while the bar is away.
+Without it a sticky strip stays 54px down and the page scrolls through the
+gap above it. It moves on the bar's curve (`transition-[top] duration-200`,
+the house easing). Today: the Shop's tab strip, and through `--shop-tabs-h`
+the settings' save bar and section nav.
+
+## Shop settings — status, save, currency
+
+> **Contract, sourced here.** Sourced here — the Shop settings page has no component page of its own.
+
+**Where it lives.** Shop is one Studio entry (muza is a streaming platform;
+the shop is one area of several). Its head is the same block as Pages and the
+other Studio areas: the title "Shop", and the **shop switcher** at the
+right end of the tab strip (on a phone, a row of its own above it) — an account can be admin of several artists and labels, each with its own
+shop (`&shop=<id>`; the settings provider is keyed by shop, so each keeps its
+own). Under it the tabs **Orders** (the default) · **Products** · **⚙
+Settings**, settings last and with its icon. Settings is a tab because it
+belongs to the shop chosen above, like the other two; as a sub-page behind a
+button it read as app-level. Each tab shows its figures but no title of its
+own. The shop's status (Open / Paused / Closed) lives in Settings. The **tab
+strip is sticky** under the app's top bar, 12px of air above the tabs (the
+title row scrolls away): the other tab is never a scroll back up, and the
+switcher in it always says which shop you are editing. The tabs are the
+**pill** variant and the switcher a **secondary** Select (`variant="secondary"`):
+one family of filled pills in one row; an outlined field beside underlined
+tabs read as a form input in the navigation. Its height is `--shop-tabs-h`, and what
+sticks inside a tab — the save bar, the section nav — offsets by it.
+
+**Settings is a centred form with a section nav.** The form column is capped
+at 720px — it is a form, not a table like Orders, and wider fields are harder
+to scan — and once the view is 768px wide (a container query, since the
+app sidebar eats into the viewport) an "On this page" nav sits sticky beside it
+(Status · Shop profile · Shipping · Communication · Notifications · Legal):
+anchors that scroll there, and a mark on the section being read. Column and
+nav are centred as one block. The active section is the last one whose top
+has passed a reading line, read from rects on scroll like the design-system
+sidebar (Shipping is taller than any band an IntersectionObserver could
+watch); at the very bottom, the last. Narrower than that there is no nav.
+
+**Before going live, the status box is the setup — a task list.** Until the
+required steps are done (profile, a shipping zone, the marketplace terms,
+tax residency), the place where the status will sit holds the page's
+ordinary outlined card: "Get your shop live", the DS `Progress` bar with "N
+of 4 tasks done", and the four tasks on ONE tinted band (`bg-muted`) that
+runs full bleed to the card's sides and bottom — the card's lower half, not
+a box inside it; no border, no dividers, spacing separates the rows. Each task is a mark that gets ticked, what to do, one
+line of why, and an outline `sm` `Button` that names the action ("Add
+details", "Set up shipping", "Review terms", "Choose country") and jumps to
+the field. A done task stays, ticked and struck through, with "Done" in
+place of its button. It is a checklist and not the `Stepper`: the tasks are
+independent and can be done in any order. The section nav marks the same
+sections: the 6px `bg-warning` dot — the system's "needs you" mark, as on
+`LocalBadge` — where a task is open, a green tick where it is done. Earlier
+versions: a separate welcome card; the open steps as link buttons (four
+lines of bold primary blue — a link button is one inline link, not a list);
+`NavRow`s with the section name and a chevron, which read as navigation
+rather than as things to do. The card gives way to the status once the last
+task is done. One of the prototype's three shops (Benny Golson) starts
+un-set-up, so this state can be reached.
+
+**Status is the seller's switch** (`src/lib/shop-status.ts`), not "setup
+complete": **Open** (everything can be bought; needs the required setup),
+**Paused** (Etsy's vacation mode — products stay visible, buying is off, the
+seller's message and an optional "Back on …" date show on the Shop tab and
+in the product dialog; orders already placed carry on) and **Closed** (the
+shop is hidden from buyers: no Shop tab, no products rail). It is a
+`Select` whose items carry a caption each — what the state does to buyers —
+because three captions do not fit a segmented control. A change shows
+live and is part of the page's draft: the save bar appears, Discard takes it
+back. A module store, because the
+buyer side renders outside the Shop hub's provider.
+
+**Save only when changed.** The settings keep a snapshot of their state as
+last saved; with a difference, a bar sticky to the TOP — just under the app's
+top bar, where Shopify puts its save bar — says "Unsaved changes" with Discard
+and Save changes, and without one there is no bar. It is slim on purpose —
+`sm` buttons, about 46px tall: it floats over the form for as long as there
+is a change, and with the `lg` pair it read as a second header. At the bottom it floated
+mid-page: the scroll area keeps 128px free for the player. For it to stick, nothing between it and `<main>` may be an overflow box:
+the Settings tab panel is `overflow-clip`, not `overflow-hidden`, and the view
+has no `overflow-auto` — both were scroll containers that never scrolled and
+caught the sticky bar.
+
+**Removing a zone asks first** (an AlertDialog: what goes, and where its
+countries ship afterwards — "Everywhere else" or nowhere). One tap on the bin
+used to take the zone and its rates, with Discard, which drops every other
+change too, as the only way back.
+
+**Every shop starts with Europe and the United States** as zones, plus
+everywhere else, with rates filled in for Vinyl, CD and Apparel and one set
+for everything else — a new shop is never without
+shipping, and the seller corrects numbers instead of building the table from
+nothing. With every zone removed the catch-all is called "Worldwide", not
+"Everywhere else": there is nothing left to be else to.
+
+**Zones are a list, edited in a dialog.** Each zone is one row — name, then
+its first three countries by name and "+N" for the rest — with Edit and Remove; Edit (and New zone, the last row of the list)
+opens a dialog with the name and the countries as chips. With every chip on
+the page, Europe alone took half a screen and five zones of your own made the
+section endless. An accordion would have put the chips back mid-page.
+
+**Rates are one set, plus exceptions — also a list.** Everything ships at
+the general rates — the LAST row, **"Everything else"**, with an icon: the
+same place and shape as "Everywhere else" in the zones, because it is the
+same idea on the other axis (every product type without rates of its own;
+there, every country without a zone of its own). With no exceptions it is
+"Everything you sell", as the zones' rest is "Worldwide"; a product type that ships differently (a
+CD is lighter than an LP) gets a row of its own, started as a copy of the
+general ones. Each row writes out the first-item price to every zone
+("Germany $5 · Europe $12 · …"), Edit opens the full table (first item ·
+each additional) in a dialog, and removing a type's rates asks first. It was
+five tabs, one per product type, each with its own full table: forty numbers,
+eight on screen, most of them equal — nobody clicks through five tabs to
+check that they agree. Shopify does the same with a general shipping profile
+and custom ones.
+
+**One shop currency** (Shop profile › Currency): every price in the shop is
+set in it, and the shipping rates and their worked example show its symbol.
 
 ## Create playlist / Add music
 

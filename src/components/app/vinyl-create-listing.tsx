@@ -33,7 +33,8 @@ import { Switch } from "@/components/ui/switch"
 import { Chip, ChipDismiss, ChipGroup } from "@/components/ui/chip"
 import { InputSelect } from "@/components/ui/input-select"
 import { RatesTable } from "@/components/app/shipping-zone-editor"
-import type { ZoneRates } from "@/lib/shipping"
+import { ratesFor, type ZoneRates } from "@/lib/shipping"
+import { CURRENCIES as SHOP_CURRENCIES } from "@/lib/cart"
 import { Separator } from "@/components/ui/separator"
 import { DatePicker } from "@/components/ui/date-picker"
 import { cn } from "@/lib/utils"
@@ -1120,9 +1121,9 @@ function ShippingSection() {
   // settings › Shipping (see lib/shipping). One that ships differently, a
   // box set or a 10" with a hard mailer, turns the switch off and gets its
   // own copy of the table, seeded from the Vinyl rates.
-  const { shipping } = useShopSettings()
+  const { shipping, profile } = useShopSettings()
   const [useTypeRates, setUseTypeRates] = useState(true)
-  const [ownRates, setOwnRates] = useState<ZoneRates>(() => shipping.rates["Vinyl"])
+  const [ownRates, setOwnRates] = useState<ZoneRates>(() => ratesFor(shipping, "Vinyl"))
 
   return (
     <FormSection title="Shipping">
@@ -1132,7 +1133,7 @@ function ShippingSection() {
             Use Vinyl shipping rates
           </Label>
           <p className="text-xsmall text-muted-foreground">
-            The rates set for Vinyl in Shop settings, and they follow when you
+            The rates Vinyl ships at in Shop settings, and they follow when you
             change them there. Turn off to set rates for this product only.
           </p>
         </div>
@@ -1140,7 +1141,7 @@ function ShippingSection() {
           id="use-type-rates"
           checked={useTypeRates}
           onCheckedChange={(v) => {
-            if (!v) setOwnRates(shipping.rates["Vinyl"])
+            if (!v) setOwnRates(ratesFor(shipping, "Vinyl"))
             setUseTypeRates(v)
           }}
         />
@@ -1149,7 +1150,8 @@ function ShippingSection() {
       <RatesTable
         zones={shipping.zones}
         shipsEverywhereElse={shipping.shipsEverywhereElse}
-        rates={useTypeRates ? shipping.rates["Vinyl"] : ownRates}
+        rates={useTypeRates ? ratesFor(shipping, "Vinyl") : ownRates}
+        currencySymbol={SHOP_CURRENCIES[profile.currency]?.symbol ?? "$"}
         onChange={setOwnRates}
         readOnly={useTypeRates}
       />

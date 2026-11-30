@@ -28,7 +28,7 @@ recipe shared with the filter menu:
 Inside it: the `label`, then `FilterCount` (`min-w-[16px] h-4 px-1
 rounded-full bg-foreground text-background text-2xsmall font-medium
 tabular-nums`, absent at 0), then `FilterChevron` (`size-4
-text-muted-foreground relative top-[2px]`, rotating 180° on
+text-muted-foreground relative top-px`, rotating 180° on
 `aria-expanded`). `pb-px` rather than `Input`'s `pt-[6px] pb-[10px]` because
 at `text-small font-normal` the 6/10 pair sits the text too high
 (`filter-button.tsx:10–13`); `pr-3` is the "chevron plus count" right padding

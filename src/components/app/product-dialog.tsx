@@ -40,6 +40,9 @@ import { hasAlbumDetail } from "@/lib/album-catalog"
 import { cropStyle, discountPercent, type ProductImage, type ShopProduct } from "@/lib/shop-product"
 import { cn } from "@/lib/utils"
 import { useCoarsePointer } from "@/lib/use-media-query"
+import { useShopStatus, returnLabel } from "@/lib/shop-status"
+import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert"
+import { CirclePause } from "lucide-react"
 
 export function ProductDialog({
   product, onOpenChange,
@@ -84,6 +87,8 @@ function ProductBody({
   onBuyNow: () => void
 }) {
   const cart = useCart()
+  const status = useShopStatus()
+  const open = status.status === "open"
   const { add: toast } = useToast()
   const fixed = product.priceMode === "fixed"
 
@@ -243,6 +248,19 @@ function ProductBody({
           </div>
         </div>
 
+        {/* A paused shop (lib/shop-status): the product stays visible, the
+            buttons do not take orders, and the seller's message says why
+            and until when. */}
+        {status.status !== "open" && (
+          <Alert role="status">
+            <CirclePause aria-hidden="true" />
+            <AlertTitle>
+              This shop is paused{returnLabel(status.returnDate) ? ` · ${returnLabel(status.returnDate)}` : ""}
+            </AlertTitle>
+            {status.pauseMessage && <AlertDescription>{status.pauseMessage}</AlertDescription>}
+          </Alert>
+        )}
+
         <div className="flex flex-col gap-3">
           {/* Buy now leads: it is the shortest way to the thing the page
                is for. Add to cart is the secondary path, for someone still
@@ -250,13 +268,14 @@ function ProductBody({
           {/* The amount on the button is what the buyer pays for these
                items: the chosen price (never under the minimum) times the
                quantity, so it moves as they type or step. */}
-          <Button size="lg" className="w-full tabular-nums" onClick={() => { addLine(); onBuyNow() }}>
+          <Button size="lg" className="w-full tabular-nums" disabled={!open} onClick={() => { addLine(); onBuyNow() }}>
             Buy for {cart.format((fixed ? product.price : chosenPrice) * qty)}
           </Button>
           <Button
             size="lg"
             variant="secondary"
             className="w-full"
+            disabled={!open}
             onClick={() => {
               addLine()
               toast({ title: "Added to cart", description: product.title, type: "success" })

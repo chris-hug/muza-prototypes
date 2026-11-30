@@ -20,6 +20,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
   DialogFooter, DialogClose } from "@/components/ui/dialog"
 import { RadioCard, RadioCardGroup } from "@/components/ui/radio-card"
+import { ProductTypeBadge, TYPE_ICON, TYPE_LABEL } from "@/components/app/product-type-badge"
 import { cn } from "@/lib/utils"
 import { Input } from "@/components/ui/input"
 import { filterTriggerCls, FilterChevron, FilterCount } from "@/components/ui/filter-button"
@@ -106,20 +107,6 @@ export const SHOP_STATS = {
   orders:   PRODUCTS.reduce((sum, p) => sum + p.sold, 0) }
 
 // ─── Config ───────────────────────────────────────────────────────────────────
-
-const TYPE_ICON: Record<ProductType, React.ElementType> = {
-  "Vinyl":        Disc3,
-  "Compact Disc": Disc,
-  "Cassette":     CassetteTape,
-  "Apparel":      Shirt,
-  "Other":        Ghost }
-
-const TYPE_LABEL: Record<ProductType, string> = {
-  "Vinyl":        "Vinyl",
-  "Compact Disc": "CD",
-  "Cassette":     "Cassette",
-  "Apparel":      "Apparel",
-  "Other":        "Other" }
 
 const LOW_STOCK_THRESHOLD = 10
 
@@ -353,7 +340,7 @@ function ProductRow({ product, isSelected, onSelect, status, onStatusChange, onE
 
       {/* Type badge */}
       <td className="px-4 py-0">
-        {(() => { const Icon = TYPE_ICON[product.type]; return <Badge variant="secondary"><Icon />{TYPE_LABEL[product.type]}</Badge> })()}
+        <ProductTypeBadge type={product.type} />
       </td>
 
       {/* Status */}
@@ -371,7 +358,7 @@ function ProductRow({ product, isSelected, onSelect, status, onStatusChange, onE
         {product.stock === null ? (
           <span className="text-xsmall font-normal text-muted-foreground tabular-nums">∞</span>
         ) : isLowStock ? (
-          <span className="text-xsmall font-medium text-warning tabular-nums">{product.stock}</span>
+          <span className="text-xsmall font-medium text-warning-ink tabular-nums">{product.stock}</span>
         ) : (
           <span className="text-xsmall font-normal text-muted-foreground tabular-nums">{product.stock}</span>
         )}
@@ -397,7 +384,7 @@ function ProductRow({ product, isSelected, onSelect, status, onStatusChange, onE
       {/* Actions */}
       <td className="px-2 py-0 text-right">
         <DropdownMenu>
-          <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className={cn("size-8 transition-opacity", hovered ? "opacity-100" : "opacity-0")} />}>
+          <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" className={cn("transition-opacity", hovered ? "opacity-100" : "opacity-0")} />}>
             <MoreHorizontal className="size-4" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
@@ -426,12 +413,14 @@ function AddProductDialog({ open, onOpenChange, onSelect }: {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="md:max-w-[600px] p-8 gap-0 shadow-none">
-        <DialogHeader className="mb-8 gap-0.5">
-          <DialogTitle className="text-large font-semibold leading-none">Create Listing</DialogTitle>
-          <DialogDescription className="text-small text-muted-foreground">
-            Choose what you want to sell.
-          </DialogDescription>
+      {/* The Dialog as it ships: only its width is set here. This used to
+          re-pad the content (`p-8 gap-0 shadow-none`), re-set the title and
+          description type, and pull the footer out with its own negative
+          margins — a second dialog design living in one call site. */}
+      <DialogContent className="sm:max-w-[600px]">
+        <DialogHeader>
+          <DialogTitle>Create listing</DialogTitle>
+          <DialogDescription>Choose what you want to sell.</DialogDescription>
         </DialogHeader>
 
         <RadioCardGroup
@@ -454,11 +443,9 @@ function AddProductDialog({ open, onOpenChange, onSelect }: {
           })}
         </RadioCardGroup>
 
-        {/* Bigger dialog → footer padding scales up to match p-8 content.
-             `mt-8` keeps the last RadioCard off the footer edge. */}
-        <DialogFooter className="p-8 mt-8 -mx-8 -mb-8">
+        <DialogFooter>
           <DialogClose render={<Button variant="outline" size="lg" />}>Cancel</DialogClose>
-          <Button size="lg" onClick={handleConfirm}>Create Listing</Button>
+          <Button size="lg" onClick={handleConfirm}>Create listing</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -576,25 +563,7 @@ export function ShopMyProductsView() {
   return (
     <div className="relative flex flex-col h-full">
 
-      {/* ── Page header ──────────────────────────────────────────────── */}
-      <div className="shrink-0 flex items-center justify-between gap-6 px-page pt-8 pb-6">
-        <div>
-          <h1 className="text-2xlarge font-medium tracking-tight text-balance">Products</h1>
-          <p className="text-small font-normal text-muted-foreground mt-1">
-            {SHOP_STATS.listings} listings · {SHOP_STATS.orders.toLocaleString()} orders
-          </p>
-        </div>
-        {/* Add product — the only primary action on this tab. Shop
-             settings moved to its own tab (Studio → Shop → Settings)
-             once the surface grew past the 2-field drawer it used to
-             be. */}
-        <div className="flex items-center gap-3 shrink-0">
-          <Button size="lg" className="text-base px-8 h-14 gap-2.5" onClick={() => setDialogOpen(true)}>
-            <Plus className="size-5" />
-            Add product
-          </Button>
-        </div>
-      </div>
+      {/* No title of its own: the page is "Shop" and this is one of its tabs. */}
 
       {/* ── Setup-required alert ────────────────────────────────────────
            Sits above the toolbar whenever the shop isn't live yet.
@@ -603,7 +572,7 @@ export function ShopMyProductsView() {
            Alert primitive in its destructive variant so it reads
            consistently with every other "action required" surface. */}
       {!isShopLive && (
-        <div className="shrink-0 px-page pb-4">
+        <div className="shrink-0 px-page pt-6">
           <Alert variant="destructive">
             <AlertCircle className="size-4" />
             <AlertTitle>Shop not live yet</AlertTitle>
@@ -620,8 +589,15 @@ export function ShopMyProductsView() {
       )}
 
       {/* ── Toolbar ──────────────────────────────────────────────────── */}
-      <div className="shrink-0 flex items-start gap-3 px-page pb-8">
-        <div className="flex items-start gap-2 flex-1 flex-wrap">
+      {/* On a phone: filters and search take the full width (the search a
+          line of its own), Add product a full-width line under them —
+          squeezed beside the action, the filters stacked one per line. */}
+      {/* One row, one height. Filters, search and Add product are all the
+          40px step the filter triggers are built on: it was 40 · 48 · 56
+          (Add product a hand-sized h-14), three heights in one line. Add
+          product sits at the row's end, where Orders keeps Set columns. */}
+      <div className="shrink-0 flex flex-wrap items-start gap-3 px-page pt-6 pb-4">
+        <div className="flex w-full min-w-0 flex-wrap items-start gap-2 sm:w-auto sm:flex-1">
 
           {/* Status filter */}
           <StatusFilter value={statusFilter} onChange={setStatusFilter} />
@@ -636,18 +612,37 @@ export function ShopMyProductsView() {
                is genuinely local: the width that grows when the filter is in
                use. Three views carried three copies of the same field, which is
                how one of them ends up a step behind the other two. */}
-          <Input
-            value={searchQuery}
-            onChange={e => setSearchQuery(e.target.value)}
-            onClear={() => setSearchQuery("")}
-            placeholder="Search products"
-            startIcon={<Search />}
-            className={cn(
-              "transition-[width,background-color,border-color]",
-              searchQuery ? "w-56 bg-muted border-foreground/40" : "w-48 focus:w-56",
-            )}
-          />
+          {/* The width lives on this box, not on the Input: with an icon the
+              Input sits in a `w-full` wrapper, so a width on the field never
+              reached the row, and in this wrapping toolbar the wrapper took a
+              line of its own — the search sat under the filters. */}
+          {/* Full width on a phone: a 192px search beside two filters does
+              not fit 375, and a field cut off at the edge cannot be used. */}
+          <div className={cn("w-full shrink-0 transition-[width] sm:w-48", searchQuery ? "sm:w-56" : "sm:focus-within:w-56")}>
+            <Input
+              size="default"
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
+              onClear={() => setSearchQuery("")}
+              placeholder="Search products"
+              startIcon={<Search />}
+              className={cn("transition-[background-color,border-color]", searchQuery && "bg-muted border-foreground/40")}
+            />
+          </div>
         </div>
+        <Button className="w-full shrink-0 sm:w-auto" onClick={() => setDialogOpen(true)}>
+          <Plus />
+          Add product
+        </Button>
+      </div>
+
+      {/* The figures, UNDER the filters: they count what the list below
+          shows, so they sit with the list, and the page opens on the
+          controls. (Above the filters they read as a page subtitle.) */}
+      <div className="shrink-0 px-page pb-4">
+        <p className="text-small font-normal text-muted-foreground">
+          {SHOP_STATS.listings} listings · {SHOP_STATS.orders.toLocaleString()} orders
+        </p>
       </div>
 
       {/* ── Active filter chips ───────────────────────────────────────── */}
