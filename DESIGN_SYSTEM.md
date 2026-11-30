@@ -1539,6 +1539,12 @@ one family of filled pills in one row; an outlined field beside underlined
 tabs read as a form input in the navigation. Its height is `--shop-tabs-h`, and what
 sticks inside a tab — the save bar, the section nav — offsets by it.
 
+**Settings' sections are flat.** A rule, a title, the content — no card
+around each one. They were bordered boxes, and with the zone list and the rates
+list inside them the page was frames in frames. The
+frames left are the ones that hold something: the status / setup card at
+the top, and the lists.
+
 **Settings is a centred form with a section nav.** The form column is capped
 at 720px — it is a form, not a table like Orders, and wider fields are harder
 to scan — and once the view is 768px wide (a container query, since the
@@ -1551,16 +1557,28 @@ sidebar (Shipping is taller than any band an IntersectionObserver could
 watch); at the very bottom, the last. Narrower than that there is no nav.
 
 **Before going live, the status box is the setup — a task list.** Until the
-required steps are done (profile, a shipping zone, the marketplace terms,
-tax residency), the place where the status will sit holds the page's
+required steps are done (profile, a review of the shipping rates, the
+marketplace terms, tax residency), the place where the status will sit holds the page's
 ordinary outlined card: "Get your shop live", the DS `Progress` bar with "N
 of 4 tasks done", and the four tasks on ONE tinted band (`bg-muted`) that
 runs full bleed to the card's sides and bottom — the card's lower half, not
 a box inside it; no border, no dividers, spacing separates the rows. Each task is a mark that gets ticked, what to do, one
 line of why, and an outline `sm` `Button` that names the action ("Add
-details", "Set up shipping", "Review terms", "Choose country") and jumps to
+details", "Review rates", "Review terms", "Choose country") and jumps to
 the field. A done task stays, ticked and struck through, with "Done" in
-place of its button. It is a checklist and not the `Stepper`: the tasks are
+place of its button. **How a task gets ticked.** By the thing itself being true, never by
+visiting it. Profile: a display name and a whole email address (it ticked on
+the first character typed while the test was "not empty"). Terms and tax
+residency: the checkbox and the country. Shipping is a REVIEW, not "create a
+zone" — every shop starts with zones and rates, and those numbers are ours —
+so it is ticked by the seller, in the task's own row: "Review rates" goes
+to the Shipping section, and once it has, the same button reads "Mark as
+done". Going there does not tick it, and neither does changing one number.
+(A confirm button at the foot of the Shipping section was in the way.) Each tick is answered by a toast ("Marketplace
+terms accepted · 3 of 4 tasks done"; the last one: "Your shop is live"),
+because most tasks are finished far down the page with the card out of
+sight. The toast waits 0.8s so it never lands in the middle of typing.
+It is a checklist and not the `Stepper`: the tasks are
 independent and can be done in any order. The section nav marks the same
 sections: the 6px `bg-warning` dot — the system's "needs you" mark, as on
 `LocalBadge` — where a task is open, a green tick where it is done. Earlier
@@ -1631,7 +1649,7 @@ own full table: forty numbers, eight on screen, most of them equal — nobody
 clicks through five tabs to check that they agree.
 
 **One shop currency** (Shop profile › Currency): every price in the shop is
-set in it, and the shipping rates and their worked example show its symbol.
+set in it, and the shipping rates show its symbol.
 
 ## Create playlist / Add music
 

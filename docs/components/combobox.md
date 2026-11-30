@@ -58,6 +58,17 @@ trailing chrome (the upload dialog's avatar rows).
 **Group label** `px-2.5 py-1.5 text-xsmall font-normal text-muted-foreground`;
 **separator** `-mx-1 my-1 h-px bg-border`.
 
+
+### Which side it opens on
+
+`ComboboxContent` takes `side` (`"bottom"` by default). The popup never flips
+— a flip near the viewport edge once ping-ponged top ↔ bottom and froze the
+tab — so it stays on its side and shrinks to the room there. That makes the
+side the caller's decision: a field at the foot of a page (Shop settings ›
+Tax residency, the last field on it) passes `side="top"`, or its list of 250
+countries opens into no room at all. Ignored on a phone, where the list is a
+bottom sheet.
+
 ## Usage
 
 ```tsx

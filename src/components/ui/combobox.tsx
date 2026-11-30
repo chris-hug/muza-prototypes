@@ -87,7 +87,7 @@ function ComboboxTrigger({ id, className, placeholder, showSearchIcon = true, si
 
 type ComboboxContentProps =
   Omit<ComboboxPrimitive.Popup.Props, "children"> &
-  Pick<ComboboxPrimitive.Positioner.Props, "sideOffset"> & {
+  Pick<ComboboxPrimitive.Positioner.Props, "sideOffset" | "side"> & {
     /** Either plain JSX (renders unfiltered — every child shown) or a
      *  function `(item, index) => ReactNode`. The function-child form
      *  is required for live filtering: base-ui only filters when the
@@ -99,6 +99,7 @@ function ComboboxContent({
   className,
   children,
   sideOffset = 4,
+  side = "bottom",
   ...props
 }: ComboboxContentProps) {
   const mobile = useIsMobile()
@@ -116,7 +117,13 @@ function ComboboxContent({
       <ComboboxPrimitive.Positioner
         className={cn("isolate z-50", mobile && sheetPositionerClass)}
         sideOffset={mobile ? 0 : sideOffset}
-        /* Never FLIP sides; stay below and shrink instead (the popup's
+        /* The side is the CALLER's, because the popup never flips (below):
+           a field at the foot of a page — Shop settings › Tax residency, the
+           last thing on it — has no room under it, and a list that only
+           shrinks there is a list of one row. Such a field passes
+           `side="top"`. Default `bottom`. */
+        side={mobile ? undefined : side}
+        /* Never FLIP sides; stay on the side given and shrink instead (the popup's
            max-height reads `--available-height`). With the default flip a
            long list near the viewport edge ping-ponged top ↔ bottom about a
            thousand times a second (measured: data-side writes alternating

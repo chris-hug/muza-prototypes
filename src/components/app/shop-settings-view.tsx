@@ -50,13 +50,21 @@ import {
   type OnboardingChecklist,
 } from "@/lib/shop-settings"
 
+/** What a finished setup task is called in its toast. */
+const TASK_DONE: Record<keyof OnboardingChecklist, string> = {
+  profile:   "Shop details added",
+  shipping:  "Shipping rates confirmed",
+  legalAck:  "Marketplace terms accepted",
+  residency: "Tax residency set",
+}
+
 // ─── Component ───────────────────────────────────────────────────────────────
 
 export function ShopSettingsView() {
   const { add: toast } = useToast()
   const {
     profile,   setProfile,
-    shipping,  setShipping,
+    shipping,  setShipping, markShippingReviewed,
     templates, setTemplates,
     notifs,    setNotifs,
     legal,     setLegal,
@@ -80,6 +88,36 @@ export function ShopSettingsView() {
     () => ({ profile, shipping, templates, notifs, legal, status }),
     [profile, shipping, templates, notifs, legal, status],
   )
+  /* A task that gets done says so. Most are finished far down the page —
+     the terms in Legal, the rates in Shipping — with the task card out of
+     sight, so the tick happened where nobody was looking. A toast names what
+     was done and how far along the shop is; the last one says it is live.
+     Held for 0.8s, because "name and a valid email" becomes true in the
+     middle of typing and a toast should not interrupt a keystroke. */
+  const prevChecklist = useRef(checklist)
+  const doneTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => {
+    const before = prevChecklist.current
+    const done = (Object.keys(checklist) as (keyof OnboardingChecklist)[]).filter(k => checklist[k] && !before[k])
+    prevChecklist.current = checklist
+    if (!done.length) return
+    // Not cleared by the next render: the keystrokes that follow a tick must
+    // not cancel its toast. Only a newer tick replaces it.
+    if (doneTimer.current) clearTimeout(doneTimer.current)
+    const last = done[done.length - 1]
+    doneTimer.current = setTimeout(() => {
+      const now = prevChecklist.current
+      if (!now[last]) return                      // undone again meanwhile
+      const n = Object.values(now).filter(Boolean).length
+      toast({
+        type: "success",
+        title: n === 4 ? "Your shop is live" : TASK_DONE[last],
+        description: n === 4 ? "Buyers can see it and order." : `${n} of 4 tasks done`,
+      } as never)
+    }, 800)
+  }, [checklist, toast])
+  useEffect(() => () => { if (doneTimer.current) clearTimeout(doneTimer.current) }, [])
+
   const [saved, setSaved] = useState(current)
   const dirty = JSON.stringify(current) !== JSON.stringify(saved)
   const discard = () => {
@@ -108,7 +146,7 @@ export function ShopSettingsView() {
           room to spare. Narrower than that the form needs the width, and a
           phone scrolls six sections fast enough without it. */}
       <div className="mx-auto grid max-w-[calc(720px+2.5rem+11rem+2*var(--page-px))] grid-cols-1 gap-10 px-page py-8 @3xl:grid-cols-[minmax(0,720px)_11rem]">
-      <div className="flex min-w-0 flex-col gap-6">
+      <div className="flex min-w-0 flex-col gap-10">
 
         {/* The save bar, at the TOP: 12px under the Shop's sticky tab strip
             (`--shop-tabs-h`, set in shop-view), which itself sticks under the
@@ -141,7 +179,7 @@ export function ShopSettingsView() {
           {allComplete ? (
             <ShopStatusPanel />
           ) : (
-            <SetupPanel checklist={checklist} completedCount={completedCount} />
+            <SetupPanel checklist={checklist} completedCount={completedCount} onShippingDone={markShippingReviewed} />
           )}
         </div>
 
@@ -406,17 +444,29 @@ const SETUP_STEPS: {
   key: keyof OnboardingChecklist; label: string; why: string; action: string; target: string
 }[] = [
   { key: "profile",   label: "Add a display name and contact email", why: "The name buyers see, and where we reach you.",     action: "Add details",    target: "shop-profile" },
-  { key: "shipping",  label: "Create a shipping zone",               why: "Where you ship to, and what it costs.",             action: "Set up shipping", target: "shipping" },
+  // Not "create a zone": every shop starts with Europe, the United States
+  // and rates. What is left for the seller is to check OUR numbers.
+  { key: "shipping",  label: "Review your shipping rates",           why: "Europe and the United States are set up. Check the prices, then mark this done.", action: "Review rates", target: "shipping" },
   { key: "legalAck",  label: "Accept the marketplace terms",         why: "Muza is the merchant of record for your sales.",    action: "Review terms",   target: "legal" },
   { key: "residency", label: "Set your tax residency",               why: "The country you pay income tax in.",                action: "Choose country", target: "legal" },
 ]
 
 function SetupPanel({
-  checklist, completedCount,
+  checklist, completedCount, onShippingDone,
 }: {
   checklist: OnboardingChecklist
   completedCount: number
+  /** The seller says the shipping rates are fine. */
+  onShippingDone: () => void
 }) {
+  /* The review task is the one a fact cannot tick: the rates are there from
+     the start, so only the seller can say they have been looked at. Its
+     button does that in two steps, in this row: "Review rates" goes to the
+     Shipping section; once it has, the same button reads "Mark as done". A
+     confirm button at the foot of the Shipping section was tried and was in
+     the way there ("the button down by the rates is annoying") — the task
+     is ticked where the tasks are. */
+  const [shippingVisited, setShippingVisited] = useState(false)
   const jump = (id: string) =>
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" })
 
@@ -439,9 +489,8 @@ function SetupPanel({
       </p>
       {/* The card is the page's ordinary one — white, outlined, the chrome
           of the status it turns into and of every section below. What sets
-          the tasks apart is ONE tinted band in it (`bg-muted`, the worked
-          example's surface under Shipping): no border of its own, no rules
-          between the rows. Two versions were wrong in opposite
+          the tasks apart is ONE tinted band in it (`bg-muted`): no border of
+          its own, no rules between the rows. Two versions were wrong in opposite
           directions: the whole card tinted, which made it a different kind
           of thing from everything else on the page; and a white bordered
           list with dividers on that tint — card, card in the card, lines in
@@ -468,7 +517,19 @@ function SetupPanel({
                   form's own lg action. */}
               {done
                 ? <span className="shrink-0 text-xsmall text-muted-foreground">Done</span>
-                : <Button variant="outline" size="sm" onClick={() => jump(s.target)}>{s.action}</Button>}
+                : (
+                  s.key === "shipping" && shippingVisited ? (
+                    <Button variant="outline" size="sm" onClick={onShippingDone}>Mark as done</Button>
+                  ) : (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => { jump(s.target); if (s.key === "shipping") setShippingVisited(true) }}
+                    >
+                      {s.action}
+                    </Button>
+                  )
+                )}
             </li>
           )
         })}
@@ -479,9 +540,14 @@ function SetupPanel({
 
 // ─── Section shell ───────────────────────────────────────────────────────────
 //
-// Same box chrome as the create-listing flow so the two seller-facing
-// long-form pages share visual language: boxed section, plain h2 (no
-// leading icon), optional description below.
+// A FLAT section: a rule above, a plain h2, an optional description, the
+// content. No card. Each section used to be a bordered box (the chrome of
+// the create-listing flow), and inside the boxes sat more boxes — the zone
+// list, the rates list — so the page was frames in
+// frames from top to bottom ("too many boxes in the settings area"). The
+// frames that are left hold something: the status / setup card at the top,
+// and the lists. A section is a heading, and a heading needs a line, not a
+// box.
 
 function SectionShell({
   id, title, description, children,
@@ -494,7 +560,9 @@ function SectionShell({
   return (
     <section
       id={id}
-      className="scroll-mt-[calc(var(--shop-tabs-h,0px)+6rem)] bg-background border border-border rounded-xl px-8 py-6 flex flex-col gap-6"
+      // No rule above the FIRST section: it follows the status card, whose
+      // own bottom edge is already a line, and the two read as a double one.
+      className="scroll-mt-[calc(var(--shop-tabs-h,0px)+5rem)] flex flex-col gap-6 border-t border-border pt-8 first-of-type:border-t-0 first-of-type:pt-0"
     >
       <header className="flex flex-col gap-1">
         <h2 className="text-base font-medium text-foreground">{title}</h2>
@@ -741,7 +809,9 @@ function LegalSection({ legal, onChange }: {
           onValueChange={(v) => v && onChange({ ...legal, taxResidency: String(v) })}
         >
           <ComboboxTrigger id="tax-residency" placeholder="Search countries…" />
-          <ComboboxContent className="max-h-[min(var(--available-height),280px)]">
+          {/* Opens UPWARD: this is the last field on the page, and below it
+              there is no room for a list of 250 countries. */}
+          <ComboboxContent side="top" className="max-h-[min(var(--available-height),280px)]">
             {(code: string) => (
               <ComboboxItem key={code} value={code}>{countryName(code)}</ComboboxItem>
             )}

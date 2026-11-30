@@ -13,9 +13,11 @@
  *             the rest ("Everything else", last, like "Everywhere else" in
  *             the zones). Each row writes out the first-item price to every
  *             zone; Edit opens the types (toggle chips) and the zone ×
- *             (first, additional) table in a dialog. Under it, a worked
- *             example in the current numbers, so the two-price rule
- *             explains itself. (It was one tab per category.)
+ *             (first, additional) table in a dialog, which is also where
+ *             the two-price rule is said. (It was one tab per category. A
+ *             worked example in the seller's numbers stood under the list
+ *             for a while — "1 Vinyl + 2 CDs to Europe = $12 + $1 + $1" —
+ *             and made a simple list look like arithmetic homework.)
  *
  *   RatesTable  the zone × (first, additional) table on its own. The
  *     listing form reuses it for a product that ships differently.
@@ -41,7 +43,7 @@ import { Chip, ChipDismiss, ChipGroup } from "@/components/ui/chip"
 import { COUNTRIES, countryName } from "@/lib/countries"
 import { ProductTypeBadge, TYPE_LABEL } from "@/components/app/product-type-badge"
 import {
-  PRODUCT_CATEGORIES, EVERYWHERE_ELSE, shippingForOrder, ratesFor, resolvedRates,
+  PRODUCT_CATEGORIES, EVERYWHERE_ELSE,
   type ProductCategory, type RateGroup, type ShippingSettings, type ShippingZone, type ZoneRates,
 } from "@/lib/shipping"
 
@@ -89,7 +91,6 @@ export function ShippingSettingsEditor({
           note="What shipping costs to each zone. Add rates for a product type that costs more or less to ship; everything else shares one set."
         />
         <RatesList value={value} onChange={onChange} currencySymbol={currencySymbol} />
-        <WorkedExample settings={value} currencySymbol={currencySymbol} />
       </div>
     </div>
   )
@@ -621,32 +622,6 @@ export function RatesTable({
         </div>
       ))}
     </div>
-  )
-}
-
-/* The rule, in the seller's own numbers: 1 LP + 2 CDs to the second zone
-   (or the first, if there is only one). Recomputed as rates change, so the
-   two-price model never needs explaining in prose. */
-function WorkedExample({ settings, currencySymbol }: { settings: ShippingSettings; currencySymbol: string }) {
-  const zone = settings.zones[1] ?? settings.zones[0]
-  if (!zone) return null
-  const v = ratesFor(settings, "Vinyl")[zone.id]
-  const c = ratesFor(settings, "Compact Disc")[zone.id]
-  if (!v || !c) return null
-  const total = shippingForOrder(resolvedRates(settings), zone.id, [
-    { category: "Vinyl", qty: 1 }, { category: "Compact Disc", qty: 2 },
-  ])
-  const n = (s: string) => `${currencySymbol}${Number(s || 0).toFixed(2)}`
-  const vinylFirst = Number(v.first || 0) >= Number(c.first || 0)
-  const parts = vinylFirst
-    ? [n(v.first), `+${n(c.additional)}`, `+${n(c.additional)}`]
-    : [n(c.first), `+${n(v.additional)}`, `+${n(c.additional)}`]
-  return (
-    <p className="rounded-2xl bg-muted px-4 py-3 text-xsmall text-muted-foreground">
-      Example: 1 Vinyl + 2 CDs to {zone.name || "this zone"} ={" "}
-      <span className="tabular-nums text-foreground">{parts.join(" ")} = {currencySymbol}{total.toFixed(2)}</span>.
-      An order pays the highest first-item price once, then the additional price for everything else.
-    </p>
   )
 }
 

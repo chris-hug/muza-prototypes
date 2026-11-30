@@ -494,7 +494,7 @@ export function ShopMyProductsView() {
         !checklist.profile   && "profile",
         !checklist.legalAck  && "legal acknowledgment",
         !checklist.residency && "tax residency",
-        !checklist.shipping  && "shipping zones",
+        !checklist.shipping  && "shipping rates review",
       ].filter(Boolean).join(", ")
       toast({
         type: "warning",

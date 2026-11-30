@@ -148,6 +148,8 @@ interface ShopSettingsValue {
   /** Zones + rates per product category — see lib/shipping. */
   shipping:     ShippingSettings
   setShipping:  React.Dispatch<React.SetStateAction<ShippingSettings>>
+  /** The seller has looked at the shipping the shop started with. */
+  markShippingReviewed: () => void
   templates: CommTemplates
   setTemplates: React.Dispatch<React.SetStateAction<CommTemplates>>
   notifs:    NotificationPrefs
@@ -193,6 +195,14 @@ export function ShopSettingsProvider({ children, shop = MANAGED_SHOPS[0] }: {
   // Shipping is the one thing a fresh shop already has: every shop starts
   // with the default zones and rates (lib/shipping).
   const [shipping,  setShipping]  = React.useState<ShippingSettings>(DEFAULT_SHIPPING)
+  /* A new shop HAS shipping — the default zones and rates — so "there is a
+     zone" cannot be the task: it was ticked before the seller had seen a
+     number, and those numbers are ours, not theirs. The task is to review
+     them, and it is done when the seller SAYS so ("Mark as done", in the
+     task's own row on the setup card) — not by visiting the section, and not
+     by changing one number in it, neither of which is a review. */
+  const [shippingReviewed, setShippingReviewed] = React.useState(!shop.fresh)
+  const markShippingReviewed = React.useCallback(() => setShippingReviewed(true), [])
   const [templates, setTemplates] = React.useState<CommTemplates>(DEFAULT_TEMPLATES)
   const [notifs,    setNotifs]    = React.useState<NotificationPrefs>(DEFAULT_NOTIFS)
   const [legal,     setLegal]     = React.useState<LegalState>(
@@ -211,16 +221,19 @@ export function ShopSettingsProvider({ children, shop = MANAGED_SHOPS[0] }: {
 
   const value = React.useMemo<ShopSettingsValue>(() => {
     const checklist: OnboardingChecklist = {
-      profile:   profile.displayName.trim().length > 0 && profile.contactEmail.trim().length > 0,
+      // A whole address, not "something in the field": with `length > 0`
+      // the task ticked itself on the first character typed.
+      profile:   profile.displayName.trim().length > 0 && /^\S+@\S+\.\S{2,}$/.test(profile.contactEmail.trim()),
       legalAck:  legal.facilitatorAck,
       residency: legal.taxResidency.length > 0,
-      shipping:  shipping.zones.length > 0 || shipping.shipsEverywhereElse,
+      shipping:  (shipping.zones.length > 0 || shipping.shipsEverywhereElse) && shippingReviewed,
     }
     const isShopLive = Object.values(checklist).every(Boolean)
     const actionRequiredCount = Object.values(orderStatuses).filter(s => s === "new").length
     return {
       profile,   setProfile,
       shipping,  setShipping,
+      markShippingReviewed,
       templates, setTemplates,
       notifs,    setNotifs,
       legal,     setLegal,
@@ -233,7 +246,7 @@ export function ShopSettingsProvider({ children, shop = MANAGED_SHOPS[0] }: {
       setOrderStatus,
       actionRequiredCount,
     }
-  }, [profile, shipping, templates, notifs, legal, editing, startEditing, stopEditing, orderStatuses, setOrderStatus])
+  }, [profile, shipping, shippingReviewed, markShippingReviewed, templates, notifs, legal, editing, startEditing, stopEditing, orderStatuses, setOrderStatus])
 
   return (
     <ShopSettingsContext.Provider value={value}>
