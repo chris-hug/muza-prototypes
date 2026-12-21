@@ -15,7 +15,7 @@ contract:
   - "[width] **Three measures, and only three.** *Window* decides the chrome and how a thing is presented; *column* decides how many fit; *box* decides a component's own internal reflow, and only where the same window can hand it two widths. Reading a number from one as if it came from another is the mistake this vocabulary exists to prevent."
   - "[width] **Three window gates, each with a job.** 608 is chrome (tab bar ⇄ rail, mobile header, mini player); 640 is presentation (`useIsMobile()` and Tailwind `sm:` — sheets ⇄ dialogs, dropdowns ⇄ sheets); 768 is the docked editor (`useDockedEditor()`, `md:`). `md:` and `lg:` may otherwise reflow in-page content and nothing else — never a chrome or presentation switch."
   - "[width] **Gate a different RENDER on the window, never on `hover:`.** The headless preview reports `hover: hover` at phone width and hybrid laptops do too, so a hover-gated sheet simply never appears there. `hover:` is for cosmetic show/hide only."
-  - "[width] **Name a box container.** An unnamed `@container` binds to whatever ancestor is nearest, which is how the player overlay ended up measuring a 1400px page wrapper instead of itself."
+  - "[width] **Name a box container.** An unnamed `@container` binds to whatever ancestor is nearest, which is how the player overlay ended up measuring a 1400px (= 1480 − 2 × 40) page wrapper instead of itself."
 ---
 
 Muza measures width in **three ways, and only three**. Every number in the
@@ -123,7 +123,7 @@ has, never what the hardware is called.
 would be tidier — but with the tab bar kept up to 767 the MediaHeader would go
 horizontal (its column reaches 560 at 608 without a sidebar) underneath the
 mobile detail bar, which is built for the centred, stacked cover; and the mini
-player slot would receive the 80px desktop bar from a 664px window, because
+player slot would receive the 80px desktop bar from a 688px (= 640 + 2 × 24) window, because
 the bar's own box passes 640 there. Folding them means touching both; until
 then, 608 is chrome and 640 is presentation, and each is named for it.
 
@@ -131,7 +131,7 @@ then, 608 is chrome and 640 is presentation, and each is named for it.
 looked at. At 744 — an iPad mini held upright, the one common device
 between the two — a full-width sheet stretched "Add to a playlist" into
 744px rows, the name at one edge and its ＋ at the other, and covered 85% of
-the page; the centred 576px dialog read as one list and kept the page in
+the page; the centred 576px (`max-w-xl`) dialog read as one list and kept the page in
 view. The platforms say the same: iPadOS presents a sheet as a centred form
 sheet at that width, and Material 3 caps a bottom sheet at 640dp. A sheet is
 for a phone, and 640 is where a phone ends. The docked editor did not move
@@ -176,9 +176,9 @@ stacked and rails stay in swipe mode until window **660**, where
 
 **Read 1069 with the sidebar's floor in mind.** The derivation uses the
 sidebar's 208px minimum. It can be dragged to 291 (`MAX_W` in `sidebar.tsx`),
-and then the header's full tier needs a 1152px window; between 1069 and 1151 a
+and then the header's full tier needs a 1152px (= 780 + 291 + 80 + 1) window; between 1069 and 1151 a
 widened sidebar leaves the header in its intermediate tier. Accepted: deriving
-from 291 would delay the expanded sidebar by 83px on every laptop.
+from 291 would delay the expanded sidebar by 83px (= 291 − 208) on every laptop.
 
 ## Column: not a function of the window
 
@@ -238,7 +238,7 @@ because the auto-fill base under the ladder already yields two columns at
 `6 × 220 + 5 × 16 = 1400`, the ladder says **1500**, set above the tier-1 cap
 (1480 − 80 = 1400) on purpose so a six-card row never collapses into seven
 smaller ones the moment it reaches full width. Between 1400 and 1500 six
-covers sit at their 220px cap with 100px of slack — that slack is the point.
+covers sit at their 220px cap with 100px (= 1500 − 1400) of slack — that slack is the point.
 Seven columns therefore first appear at a **1920px window** (column 1632);
 below that the cap holds the column at 1400.
 
@@ -257,16 +257,16 @@ component's width. Four components qualify, and each names its container so
 the query can never bind to an ancestor by accident — `PlayerOverlay` once
 carried an unnamed `@min-[380px]` with no container of its own: in the app it
 never matched, on the design-system page it always did (the page wrapper is a
-1400px container), so the phone frames showed a lyric size no phone renders.
+1400px (= 1480 − 2 × 40) container), so the phone frames showed a lyric size no phone renders.
 
 | Component | Box | Steps | Why the window cannot say |
 |---|---|---|---|
-| [`SongListItem`](song-list-item.md) | `@container/row` | 260 · 300 · 380 | at a 1069px window the same row is 765px in a list and 363px in a `SongRail` cell; beside the docked editor the column itself is 294px |
-| `PlayerBar` | its own root | 640 · 688 · 800 | the bar is `main − 2 × gutter`, not the column: 640 is reached at a 740px window with the rail — and with the editor docked at 768 the bar's box is 294px, which is why the compact ⇄ desktop switch must stay a box step and not a window gate |
+| [`SongListItem`](song-list-item.md) | `@container/row` | 260 · 300 · 380 | at a 1069px window the same row is 765px in a list and 363px in a `SongRail` cell; beside the docked editor the column itself is 294px (= 768 − 52 − 374 − 2 × 24) |
+| `PlayerBar` | its own root | 640 · 688 · 800 | the bar is `main − 2 × gutter`, not the column: 640 is reached at a 740px (= 640 + 52 + 2 × 24) window with the rail — and with the editor docked at 768 the bar's box is 294px (= 768 − 52 − 374 − 2 × 24), which is why the compact ⇄ desktop switch must stay a box step and not a window gate |
 | `PlayerOverlay` | `@container/overlay` | 380 | mounted in a sheet and on the design-system page |
 | Paywall content | `@container` inside a `max-w-[980px]` dialog | 760 | the dialog is `80vw`, so 760 is reached at a 950px window |
 
-`MediaHeader`'s meta line is a fifth *technically*: the fixed 268px cover and
+`MediaHeader`'s meta line is a fifth *technically*: the fixed 268px (`media-header.tsx`) cover and
 its gaps make that line `column − 300` in the horizontal tier, and its year
 drops below 320 (`@max-[320px]/meta`).
 
@@ -284,7 +284,7 @@ phone.
 Tailwind v4 compiles `@max-[560px]` to `@container (width < 560px)` and
 `max-sm:` to `@media (width < 40rem)` — **exclusive**. So the pair for a step
 at 560 is `@min-[560px]` / `@max-[560px]`, never `@max-[559px]`: that left
-the 559px column (a 607px window) matching neither side of CardRail. The same
+the 559px (= 607 − 2 × 24) column at a 607px (= 608 − 1) window matching neither side of CardRail. The same
 holds for `max-sm:` against `useIsMobile()` (`max-width: 639px`, inclusive) —
 they agree; `max-[639px]` (`< 639`) would not.
 
@@ -292,7 +292,7 @@ The base declaration under a container-query ladder must be a **real
 layout**, not the ladder's bottom step — it is what renders in engines
 without container queries, and what a 320px phone gets. `.grid-cards` learned
 this the hard way: its base was `repeat(1, minmax(143px, 220px))`, which on a
-296px column produced one stretched column with a field of empty space
+296px (= 320 − 2 × 12) column produced one stretched column with a field of empty space
 beside it.
 
 ## Where a number lives twice
@@ -325,7 +325,7 @@ four things that each carried their own copy of the ladder.
 *real* pixels and contains the real page chrome at its real size, with the
 real `CardRail` and real `AlbumCard`s inside the column. Pick 375 and the rail
 cuts its last card, because it is the rail deciding that — its `@min-[560px]`
-container queries measure the column, and that column really is 351px wide.
+container queries measure the column, and that column really is 351px (= 375 − 2 × 12) wide.
 
 - **The stage scrolls sideways** when the frame is wider than the page. It does
   not scale down: a card drawn at 60% is a card at a size the app never
@@ -401,7 +401,7 @@ Detail Menu (`DetailMenuSurface`) and the Dialog previews do this;
 
 **Chrome is drawn only for a window chip.** A component that is centred or has
 an intrinsic width — a dialog, a card, a badge — gets no ladder at all: a 208px
-sidebar drawn beside a 400px card implies a relation that does not exist.
+sidebar drawn beside a card of a fixed width implies a relation that does not exist.
 
 ### Measuring a container query
 

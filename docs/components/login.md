@@ -62,7 +62,7 @@ reuses the [OTP Input](otp-input.md) once a real auth backend is wired.
 ## Sizing
 
 Reads the **window** at **640** through the base dialog and sets its
-desktop width, `sm:max-w-md` (448px). The bottom sheet below 640 is
+desktop width, 448px (`sm:max-w-md`). The bottom sheet below 640 is
 inherited from `DialogContent` — there is no positioning of its own here,
 which is the rule every dialog follows. No column or box step.
 

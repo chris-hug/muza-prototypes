@@ -41,7 +41,7 @@ The links are anchors: give them a real `href`, or an `onClick` that calls the a
 
 ## Sizing
 
-Fixed, no steps. The `<ul>` is `flex-row` with no wrap, so the row is as wide as its items: Previous and Next at about 105px each, five 40px links, a 36px ellipsis and six 4px gaps come to roughly 470px — wider than a 375 phone's 351px column, and it does not fold. On a narrow column keep the link window to three, or drop the words from Previous / Next.
+Fixed, no steps. The `<ul>` is `flex-row` with no wrap, so the row is as wide as its items: Previous and Next at about 105px each, five 40px links, a 36px ellipsis and six 4px gaps come to roughly 470px — wider than a 375 phone's 351px (= 375 − 2 × 12) column, and it does not fold. On a narrow column keep the link window to three, or drop the words from Previous / Next.
 
 ## Behaviour
 

@@ -108,7 +108,7 @@ these where it does — in this order, so a reader knows where to look:
 Two rules for what goes INTO the frame:
 
 - **Respect the column.** A demo is `w-full` (or narrower) and never sets a
-  fixed width above what the narrowest column offers (296px at a 320px
+  fixed width above what the narrowest column offers (296px (= 320 − 2 × 12) at a 320px
   window). The hatched gutter is the page's padding: nothing crosses it, and
   nothing adds a second padding, border or box of its own beside it. If a
   field gets clipped at the 375 chip, the demo is wrong, not the frame.

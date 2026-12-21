@@ -180,8 +180,8 @@ The app uses **two content-growth tiers** so very wide windows don't leave gapin
 
 | Tier | Trigger | Container `max-w` | Content area (px-10) | Grid cards | Hero `max-h` |
 |---|---|---|---|---|---|
-| 1 (default) | window < 1920px | `1480px` | 1400px | 6 × 220 | 552px (= 1480 × 400/1072) |
-| 2 (wide screen) | window ≥ **1920px** | `1716px` | 1636px | 7 × 220 | 640px (= 1716 × 400/1072) |
+| 1 (default) | window < 1920px | `1480px` | 1400px (= 1480 − 2 × 40) | 6 × 220 | 552px (= 1480 × 400/1072) |
+| 2 (wide screen) | window ≥ **1920px** | `1716px` | 1636px (= 1716 − 2 × 40) | 7 × 220 | 640px (= 1716 × 400/1072) |
 
 **Apply the tier-aware cap on every top-level page wrapper:**
 ```tsx
@@ -192,21 +192,21 @@ The app uses **two content-growth tiers** so very wide windows don't leave gapin
 the sidebar take from it, and code that assumes `window − sidebar − gutter`
 will be wrong:
 
-- the cap above — from a 1688px window up the column stops growing and the
+- the cap above — from a 1688px (= 1480 + 208) window up the column stops growing and the
   extra pixels become margin;
 - the **docked playlist editor**, a flex sibling of `<main>` (`hidden md:flex`,
   `w-[30%] min-w-[374px] max-w-[550px]`, draggable to `min(900, 60vw)`). With
-  it open a 768px window leaves **294px** of column — less than a 320px
-  phone. The expanded sidebar is resizable too (208–291px).
+  it open a 768px window leaves **294px** (= 768 − 52 − 374 − 2 × 24) of column — less than a 320px
+  phone. The expanded sidebar is resizable too, 208 to 291px (`sidebar.tsx`).
 
 Use `containerAt(viewport, { sidebar, drawer })` from `breakpoints.ts` rather
 than re-deriving it; `drawerAt()` and `contentCapAt()` supply the defaults.
 
 **Use the `grid-cards` class** (`app.css`) rather than re-typing the ladder — it is one definition shared by every Library view, the All tab and the DS grids.
 
-**Below the ladder's first step (column < 304px) there is no rule**, so `grid-cards`' base declaration is the entire layout there — and it's also what renders on any engine where `@container` doesn't match. It must therefore be a real layout, not the ladder's bottom step: `repeat(auto-fill, minmax(128px, 1fr))`, which holds **two columns down to a 272px container**. A fixed `repeat(1, …220px)` base shipped one narrow column with an empty band beside it on a 320px phone (iPhone mini in Display Zoom → 296px container).
+**Below the ladder's first step (column < 304px) there is no rule**, so `grid-cards`' base declaration is the entire layout there — and it's also what renders on any engine where `@container` doesn't match. It must therefore be a real layout, not the ladder's bottom step: `repeat(auto-fill, minmax(128px, 1fr))`, which holds **two columns down to a 272px (= 2 × 128 + 16) container**. A fixed `repeat(1, …220px)` base shipped one narrow column with an empty band beside it on a 320px phone (iPhone mini in Display Zoom → 296px (= 320 − 2 × 12) container).
 
-The **column gap is 16px** (row gap 24px). That is *not* the page gutter — `--page-px` is 12px on phones. Two columns at a 296px column (a 320px phone) = (296 − 16) ÷ 2 = 140px per card.
+The **column gap is 16px** (row gap 24px). That is *not* the page gutter — `--page-px` is 12px on phones. Two columns at a 296px (= 320 − 2 × 12) column, a 320px phone, leave 140px (= (296 − 16) / 2) per card.
 
 **Grids step from 6 → 7 cards** at `@container` width ≥ `1500px` (intentionally above tier-1's 1400 cap so the 6-card layout never collapses into 7 smaller cards):
 ```tsx
@@ -228,7 +228,7 @@ The **column gap is 16px** (row gap 24px). That is *not* the page gutter — `--
 
 ### Bottom gutter — player clearance
 
-The persistent player floats over the content (desktop: `AppPlayer` pinned ~`bottom-5`, ~80px tall; mobile: footer-nav + mini bar stacked, ~112px). So **the app shell's single scroll container carries `pb-32` (128px) on every page** — applied once on the scroll `<div>` in the root shell ([`app/routes/home.tsx`](app/routes/home.tsx)), not per page — so the last content can always scroll clear of the bar and nothing hides behind it. Don't rely on per-page bottom padding; add page-specific bottom space *on top of* this gutter only if a layout needs it.
+The persistent player floats over the content (desktop: `AppPlayer` pinned ~`bottom-5`, ~80px tall; mobile: footer-nav + mini bar stacked, 122px (= 66 + 56)). So **the app shell's single scroll container carries `pb-32` (128px) on every page** — applied once on the scroll `<div>` in the root shell ([`app/routes/home.tsx`](app/routes/home.tsx)), not per page — so the last content can always scroll clear of the bar and nothing hides behind it. Don't rely on per-page bottom padding; add page-specific bottom space *on top of* this gutter only if a layout needs it.
 
 **Keep all three caps in sync.** If you change the tier-1 max-w, you must also recompute the tier-1 hero `max-h` (`max-w × 400/1072`) and the tier-2 mirror.
 
@@ -285,7 +285,7 @@ Figma primitives now match Muza CSS 1:1 after Figma was updated to adopt Muza's 
 | `text-8xl` | **160** | 72 → 160 (fluid)  | ✅ added |
 | `text-9xl` | **200** | 84 → 200 (fluid)  | ✅ added |
 
-**Display sizes (`text-2xl`–`text-9xl`) are FLUID** — each is a `clamp(min, vw-interpolation, max)` where `max` is the desktop ceiling (the Figma value) and `min` is a mobile floor, interpolating across a **360px → 1280px** viewport band and pinning at both ends. `text-xl` and below stay **fixed** (body/UI text must not reflow with the viewport). The raw `clamp()` definitions live in [`app/app.css`](app/app.css) — never restate the px in components; use the semantic alias.
+**Display sizes (`text-2xl`–`text-9xl`) are FLUID** — each is a `clamp(min, vw-interpolation, max)` where `max` is the desktop ceiling (the Figma value) and `min` is a mobile floor, interpolating across a **360px (`app.css`) → 1280px** viewport band and pinning at both ends. `text-xl` and below stay **fixed** (body/UI text must not reflow with the viewport). The raw `clamp()` definitions live in [`app/app.css`](app/app.css) — never restate the px in components; use the semantic alias.
 | `text-8xl` | **160** | 160 | ✅ |
 | `text-9xl` | **200** | 200 | ✅ |
 
@@ -623,7 +623,7 @@ default scale (`md 6 · lg 8 · xl 12 · 2xl 16 · 3xl 24`, with Figma calling 2
 produces the two off-scale steps, 10 and 18. If those two ever go, the
 override can go with them and the ladder is Tailwind's again for free.
 
-**A bottom sheet's top corner is 28px**, and it is off the ladder on purpose.
+**A bottom sheet's top corner is 28px** (`sheet.tsx`), and it is off the ladder on purpose.
 The sheet's action bar carries 40px pill buttons (radius 20) inset 8px from
 the corner, and outer radius = inner radius + padding: 28 = 20 + 8. At the old
 18 no inset could nest a 20px curve, and the bar's controls read as fighting
@@ -1037,7 +1037,7 @@ Shared shuffle button used by PlayerBar, PlayerBar-B, and PlayerOverlay. Emphasi
 - Repeat keeps a plain low-key secondary toggle — asymmetry is intentional
 
 ### PlayerBar (`src/components/ui/player-bar-b.tsx`)
-The persistent transport — the 80px glass bar from 640px of its own width, the 56px mini pill below it. See [docs/components/player-bar.md](docs/components/player-bar.md). The one rule: the compact ⇄ desktop switch is a **box** step (`@container` on the bar), never a window gate — the docked editor can leave the bar 294px wide at a 768px window.
+The persistent transport — the 80px glass bar from 640px of its own width, the 56px (`player-bar-b.tsx`) mini pill below it. See [docs/components/player-bar.md](docs/components/player-bar.md). The one rule: the compact ⇄ desktop switch is a **box** step (`@container` on the bar), never a window gate — the docked editor can leave the bar 294px (= 768 − 52 − 374 − 2 × 24) wide at a 768px window.
 
 ### Shared utilities
 - **Transport icons** (`src/components/ui/transport-icons.tsx`): `SkipBackFilled`, `PlayFilledAlt`, `SkipForwardFilled` — Carbon-style filled SVGs, accept `className` + `style`
@@ -1182,7 +1182,7 @@ Tokens are **roles**, not colours. Never mix roles.
 >
 > **One account per fact.** If something here starts explaining *how* rather
 > than *what to obey*, it belongs in one of those pages instead. A DERIVED
-> value (28 = a 20px pill plus an 8px inset; 54 = 8 + 40 + 6) is stated where
+> value (the sheet bar's 54px (= 8 + 40 + 6), a phone's 296px (= 320 − 2 × 12) column) is stated where
 > it is derived and nowhere else — restating it is how the two copies stop
 > agreeing. A value that IS the rule (44px of target, `lg` for a form action)
 > belongs here, and the pages may cite it.
@@ -1276,7 +1276,7 @@ Phones are the default surface for the player, so gesture handling is a first-cl
 
 **Gate a different RENDER on the window, never on `hover:`.** The headless preview reports `hover: hover` at phone width and hybrid laptops do too, so a hover-gated sheet simply never appears there. `hover:` is for cosmetic show/hide only. → [responsive.md](docs/components/responsive.md)
 
-**Name a box container.** An unnamed `@container` binds to whatever ancestor is nearest, which is how the player overlay ended up measuring a 1400px page wrapper instead of itself. → [responsive.md](docs/components/responsive.md)
+**Name a box container.** An unnamed `@container` binds to whatever ancestor is nearest, which is how the player overlay ended up measuring a 1400px (= 1480 − 2 × 40) page wrapper instead of itself. → [responsive.md](docs/components/responsive.md)
 
 <!-- END GENERATED: width-contract -->
 
@@ -1289,14 +1289,14 @@ ladder, the derivations, the duplication map — is in
 - **608 = chrome** (`useFooterNav()`, `FOOTER_NAV_BELOW` = 560 + 2×24): tab bar ⇄ icon rail, `MobileAppHeader` ⇄ `Topbar`, mini player ⇄ desktop bar. Anything lifted over the tab bar (`BulkActionBar`) gates here, never on `md`.
 - **640 = presentation** (`useIsMobile()` and Tailwind `sm:` — the same gate in TS and CSS): dialogs, alert dialogs and toasts leave their sheet / bottom-bar form, dropdowns stop presenting as sheets. It was 768 until an iPad mini upright (744) showed a full-width sheet with 744px rows; iPadOS and Material both stop bottom sheets at about this width.
 - **768 = docked editor** (`useDockedEditor()`, `md:`): the docked playlist editor starts to exist. Otherwise `md:` (768) and `lg:` (1024) may reflow **in-page content** (a form going two-column, a table hiding a column) and nothing else — never a chrome or presentation switch. (Before this rule dialogs recentred at `sm` while the hook still said phone: at 640–767 the create-playlist form rendered its phone branch with every action hidden by `sm:hidden`.)
-- They are **not folded into one** on purpose: with the tab bar up to 767 the MediaHeader would go horizontal under the mobile detail bar (built for the centred cover), and the mini player slot would receive the 80px desktop bar from a 664px window.
+- They are **not folded into one** on purpose: with the tab bar up to 767 the MediaHeader would go horizontal under the mobile detail bar (built for the centred cover), and the mini player slot would receive the 80px desktop bar from a 688px (= 640 + 2 × 24) window.
 - **1069 = sidebar expands** (`SIDEBAR_COLLAPSE_BELOW` = 780 + 208 + 80 + 1); gutter 24 → 40px. **584** is a gutter-only step (12 → 24px), not a mode. `--page-px` tiers: ≥1069 → 40px, 584–1068 → 24px, < 584 → 12px.
 
-**Column — the ladder:** `304→2 · 464→3 · 692→4 · 928→5 · 1164→6 · 1500→7` card columns (`.grid-cards`, Card Rail; Song Rail borrows 692 / 1164 for its own 2 / 3 song columns). Derived from the cover (143–220px, 16px gap): `N×220 + (N−1)×16` for 464 … 1164; 304 and 1500 are declared exceptions (see responsive.md). The mobile ⇄ desktop **behaviour** boundary (rail swipe mode, MediaHeader stacking) is **560px column** — reached at a **660px window**, not 608: the icon rail arrives at 608 and takes the column back to 508. MediaHeader's full action cluster: 780.
+**Column — the ladder:** `304→2 · 464→3 · 692→4 · 928→5 · 1164→6 · 1500→7` card columns (`.grid-cards`, Card Rail; Song Rail borrows 692 / 1164 for its own 2 / 3 song columns). Derived from the cover (143–220px, 16px gap): `N×220 + (N−1)×16` for 464 … 1164; 304 and 1500 are declared exceptions (see responsive.md). The mobile ⇄ desktop **behaviour** boundary (rail swipe mode, MediaHeader stacking) is **560px column** — reached at a **660px** (= 560 + 52 + 2 × 24) window, not 608: the icon rail arrives at 608 and takes the column back to 508. MediaHeader's full action cluster: 780.
 
-**Box — the four that measure themselves:** `SongListItem` (`@container/row`, 260 / 300 / 380), `PlayerBar` (640 / 688 / 800 — the 640 compact ⇄ desktop switch stays a box step because the docked editor can leave the bar 294px at a 768px window), `PlayerOverlay` (`@container/overlay`, 380), the paywall's two-column split (760). Name the container; an unnamed one binds to whatever ancestor is nearest.
+**Box — the four that measure themselves:** `SongListItem` (`@container/row`, 260 / 300 / 380), `PlayerBar` (640 / 688 / 800 — the 640 compact ⇄ desktop switch stays a box step because the docked editor can leave the bar 294px (= 768 − 52 − 374 − 2 × 24) at a 768px window), `PlayerOverlay` (`@container/overlay`, 380), the paywall's two-column split (760). Name the container; an unnamed one binds to whatever ancestor is nearest.
 
-**`@max-[N]` means below N.** Tailwind v4 compiles `@max-[560px]` to `width < 560px` and `max-sm:` to `width < 640px` — exclusive — so a step at 560 is `@min-[560px]` / `@max-[560px]`, never `@max-[559px]` (that left the 559px column, a 607px window, matching neither side).
+**`@max-[N]` means below N.** Tailwind v4 compiles `@max-[560px]` to `width < 560px` and `max-sm:` to `width < 640px` — exclusive — so a step at 560 is `@min-[560px]` / `@max-[560px]`, never `@max-[559px]` — that left the 559px (= 607 − 2 × 24) column at a 607px (= 608 − 1) window matching neither side.
 
 ---
 
@@ -1352,7 +1352,7 @@ The squeeze is bigger than it sounds, and it is the reason the bands give up the
 **2. DropdownMenu auto-sheet.** The app `DropdownMenu` already presents as a bottom sheet below 640 — use it for simple "…" lists. See [docs/components/menu.md](docs/components/menu.md); the one rule: put the trigger on a real `Button` via `render`, and never use `…CheckboxItem` / `…RadioItem` / `…Sub*` in a menu that can render below 768 — they have no sheet counterpart.
 
 **3. Advanced bottom-sheet "…" menu** (`DetailMoreButton`, Album/Playlist/Artist). Rich, store-aware action surface, gated by `useIsMobile()`:
-- **Header** — `MenuCover` (square cover / 2×2 playlist collage / round artist avatar, **72px** ≈ the 3 text lines) + title + `ContentTypeBadge` + meta. No divider; generous `pb-6`.
+- **Header** — `MenuCover` (square cover / 2×2 playlist collage / round artist avatar, **72px** (`detail-more-button.tsx`) ≈ the 3 text lines) + title + `ContentTypeBadge` + meta. No divider; generous `pb-6`.
 - **Quick actions** — a row of icon-over-label pills: `flex-1 rounded-2xl bg-secondary px-2 py-3.5`, icon `size-5` + `text-xsmall`. Per kind: Share · Save · (Edit / Play radio …).
 - **Grouped rows** — `SheetRow`s (44px tap target) separated by `h-px bg-border` dividers: Add to a playlist · Play next · Add to queue · Credits / Go to artist / Go to label · Report / Delete (destructive).
 - The published-header config (`usePublishDetailHeader`) must forward **every** field via live getters — a stale whitelist silently drops `covers`/`meta`/library binding.
@@ -1452,7 +1452,7 @@ A multi-step flow has **four zones, and progress never shares a row with the act
 └──────────────────────────────────────────────┘
 ```
 
-The rule is not tidiness. Progress wants the centre and actions want the right edge, so a shared row makes them fight over the same middle — and the loser is whichever one is positioned absolutely. Upload music centred a 600px stepper across the **whole header** while Cancel / Next sat on it at `ml-auto`, which collided below a 1088px header: a 1296px window with the sidebar, an ordinary laptop. It did not truncate or reflow; the labels went under the buttons and stayed there. The arithmetic is in [`stepper.tsx`](src/components/ui/stepper.tsx) and [the Stepper doc](docs/components/stepper.md).
+The rule is not tidiness. Progress wants the centre and actions want the right edge, so a shared row makes them fight over the same middle — and the loser is whichever one is positioned absolutely. Upload music centred a 600px stepper across the **whole header** while Cancel / Next sat on it at `ml-auto`, which collided below a 1088px header: a 1296px (= 1088 + 208) window with the sidebar, an ordinary laptop. It did not truncate or reflow; the labels went under the buttons and stayed there. The arithmetic is in [`stepper.tsx`](src/components/ui/stepper.tsx) and [the Stepper doc](docs/components/stepper.md).
 
 - **Cancel stays for the whole flow.** It used to be swapped for Back at step 2, so from there the only way out was to minimise.
 - **Back is never restricted**, and visited steps are clickable — `onStepSelect` on `Stepper`. Going back used to cost one Back press per step.
@@ -1548,7 +1548,7 @@ frames left are the ones that hold something: the status / setup card at
 the top, and the lists.
 
 **Settings is a centred form with a section nav.** The form column is capped
-at 720px — it is a form, not a table like Orders, and wider fields are harder
+at 720px (`shop-settings-view.tsx`) — it is a form, not a table like Orders, and wider fields are harder
 to scan — and once the view is 768px wide (a container query, since the
 app sidebar eats into the viewport) an "On this page" nav sits sticky beside it
 (Status · Shop profile · Shipping · Communication · Notifications · Legal):

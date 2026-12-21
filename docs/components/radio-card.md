@@ -49,7 +49,7 @@ children band     28 + content + 28, with 28px between children
 ```
 
 The children band is wider-set (`px-6`) than the header (`px-4`) on purpose:
-its inputs align with the title text, which starts 16 + 16 + 40 + 16 = 88px in
+its inputs align with the title text, which starts 88px (= 16 + 16 + 40 + 16) in
 — close enough to `px-6`'s 24px that the two read as one column on a phone
 without pretending to a grid.
 

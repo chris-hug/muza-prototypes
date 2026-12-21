@@ -133,7 +133,7 @@ which bleed 8px past the gutter, sat 4px from the sheet's edge, and the thumb
 right under the grabber.
 
 Reads the **window** at **640** through the base dialog: a bottom sheet
-below, a centred `sm:max-w-xl` (576px, the purchase and checkout width) modal
+below, a centred 576px (`sm:max-w-xl`) modal — the purchase and checkout width —
 from there. **One height, always: `h-[80svh]`** — phone and desktop, tabs and
 page, album and track by track. A height that followed the content resized
 the sheet when the reading changed, and the base sheet's

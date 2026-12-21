@@ -61,7 +61,7 @@ The second line renders only when there is something to put in it:
 That is what makes the album-detail row a clean single line: every track
 shares the header's artist, album and year, so the host passes only
 `trackNumber` + `title` + `duration` and the title sits vertically centred
-in the 60px row. Pass a meta field in `trackNumber` mode only when a track
+in the row. Pass a meta field in `trackNumber` mode only when a track
 actually differs — a guest artist, say.
 
 Order inside the line is `badge` · `artist` · `album` · `year`. The badge is
@@ -144,7 +144,7 @@ drop inside it.
 **Track-number rows** — window ladder again. This variant passes no `artist` /
 `album` / `year` / `badge`, and every step is gated on those, so it sheds
 nothing at any width. On the row chips it drew four identical pictures and
-capped the row at 395px, while album detail hands it 781px on a 1069 laptop
+capped the row at 395px, while album detail hands it 781px (= 1069 − 208 − 2 × 40) on a 1069 laptop
 and 1632 at 1920. The window ladder makes the real claim legible — step
 across it and the row does not move — at widths the page actually gets.
 
@@ -389,7 +389,7 @@ unrelated drop targets ignore the drag.
 | Part | Value | Why |
 |---|---|---|
 | Row | `flex items-center gap-3 rounded-md pl-2 pr-2 py-1.5 overflow-clip` | 8 / 8 / 6px; `overflow-clip` so the veil and hover panel clip at the 10px corner |
-| Row height | 48px thumb + 2 × 6px = 60px | fixed by the thumb, as in Media List Item |
+| Row height | 60px (= 48 + 2 × 6), the thumb and its padding | fixed by the thumb, as in Media List Item |
 | Thumb | 48px (`size-12`), `rounded-xs` cover / `rounded-md` number tile | cover art keeps its corners |
 | Title | `text-xsmall font-normal leading-5 text-foreground truncate` | 17px, one line |
 | Meta | `text-xsmall font-light tracking-[0.02em] text-muted-foreground leading-5` | same 17px, lighter weight and colour carry the hierarchy |
@@ -398,7 +398,7 @@ unrelated drop targets ignore the drag.
 | Cluster | `gap-0.5 px-2 py-1.5` | 2px between icons |
 
 Both lines are the same 17px `text-xsmall`, as on Media List Item — two sizes
-inside a 60px row read as busy.
+inside one row read as busy.
 
 ## Same anatomy as Media List Item — different job
 

@@ -67,7 +67,7 @@ The **column** decides, through the parent: a `.grid-cards` track
 (`minmax(143px, 220px)`, see [Responsive](responsive.md#the-column-ladder))
 or a [Card Rail](card-rail.md) `<li>`. The card itself is fixed, no steps —
 `w-full min-w-0` and nothing that reads its own width. The circle's inset is a
-percentage, so it scales with the track: 7px a side at the 143px floor, 11px at
+percentage, so it scales with the track: 7px (= 0.05 × 143) a side at the 143px floor, 11px (= 0.05 × 220) at
 the 220px cap.
 
 ## Behaviour
@@ -124,7 +124,7 @@ intentional, never as a broken image.
   cards use `gap-1` (album-card.md "Spacing"; playlist-card.tsx:123). With the
   5% bottom inset the name sits `5% of the track` below its circle (7–11px)
   where a cover's title sits 4px below the cover — close at the 143px floor,
-  7px lower at the 220px cap.
+  7px (= 11 − 4) lower at the 220px cap.
 - artist-card.tsx:20–21 lists "Explore / Artists" and "fans also liked" rails
   as hosts · no such surfaces exist in `src/`; the hosts are the six files
   listed above.

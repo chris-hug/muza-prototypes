@@ -28,7 +28,7 @@ overlap when    w/2 + 300 > w − 244   →   w < 1088
 ```
 
 At a 1088px header the two touch; below it the step labels run under the
-buttons. With the 208px sidebar that is a **1296px window** — an ordinary
+buttons. With the 208px sidebar that is a **1296px** (= 1088 + 208) window — an ordinary
 laptop, not an edge case. Nothing degraded, reflowed or truncated: the labels
 simply went under the buttons and stayed there.
 
@@ -209,7 +209,7 @@ not shrink four labels until they are three letters each.
 
 - Three to seven steps is the range the research converges on; four is
   comfortable. Nothing in the component enforces a ceiling, and at eight the
-  600px cap would give each step 75px — narrower than most labels. Cap it, or
+  600px cap would give each step 75px (= 600 / 8) — narrower than most labels. Cap it, or
   leave it to the call site?
 - `Vinyl → create listing` is described as a two-step flow but draws no
   stepper. Should it adopt this one, or is two steps below the threshold where

@@ -108,7 +108,7 @@ alert. A red button anywhere else spends the signal that makes this one work.
 
 Reads the **window**, one step: **640** (`sm:`), the presentation gate. Below
 it the popup is a full-width bottom sheet (`inset-x-0 bottom-0 max-w-full`,
-top corners only); from 640 it is centred at `max-w-md` (448px). No column or
+top corners only); from 640 it is centred at 448px (`max-w-md`). No column or
 box measurement — the sheet is chrome, not content.
 
 ## Behaviour

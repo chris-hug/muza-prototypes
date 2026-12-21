@@ -37,7 +37,7 @@ Four thin wrappers over `@base-ui/react/toolbar`:
 The track is `bg-background` with a border, not `bg-muted` like a
 `ToggleGroup`: a toolbar's buttons are momentary actions with a `hover:bg-muted`
 fill, and a muted track would swallow that hover. The `p-1` inset plus the
-32px button gives a 42px strip (32 + 2 × 4 + 2 × 1 border).
+32px button gives a 42px (= 32 + 2 × 4 + 2 × 1) strip.
 
 `ToolbarButton` is not a `Button`: it has no variant and no press nudge, and
 its text is `text-small` (19px) where Button `sm` at the same 32px height is

@@ -67,7 +67,7 @@ The column ladder decides *how many*; a second threshold decides *how the row
 behaves*. Below a **560px** container the rail is in **swipe mode**; from 560
 up it is in **grid mode**. 560 is the MediaHeader's stacking step, so a page
 flips to its phone reading in one go rather than component by component. A
-560px column is reached at a **660px window** (660 − 52 rail − 2 × 24 gutter),
+560px column is reached at a **660px** (= 560 + 52 + 2 × 24) window,
 not at the 608 chrome gate: the rail arrives there and takes the column from
 559 back to 508. The step is written `@min-[560px]` / `@max-[560px]` —
 Tailwind's `@max-[N]` is `width < N`, so one number serves both sides.
@@ -86,7 +86,7 @@ Every `<li>` is floored **and** capped at 220px (`min-w-[220px]` +
 one or two big cards with the next one cut off at the right edge — the "this
 scrolls" cue on touch. Because the floor is 220 and the ladder's calc never
 exceeds 203px below 560, the width classes are inert here; what is visible is
-simply how many 236px strides (card + gap) fit:
+simply how many 236px (= 220 + 16) strides (card + gap) fit:
 
 ```text
 container 296 (320px phone, Display Zoom)   1 card + 60px of the next
@@ -223,7 +223,7 @@ Under any container-query ladder the un-prefixed declaration is what renders
 below the first step **and** on every engine without container queries (older
 iOS Safari). It must therefore be a layout in its own right, not the ladder's
 bottom step. `.grid-cards` learned this the hard way: its base was
-`repeat(1, minmax(143px, 220px))`, which on a 296px-wide container (a 320px
+`repeat(1, minmax(143px, 220px))`, which on a 296px (= 320 − 2 × 12) container (a 320px
 phone in Display Zoom) produced one narrow column with an empty band beside it,
 and any wider card overflowed sideways. Its base is now
 `repeat(auto-fill, minmax(128px, 1fr))` — see
@@ -249,8 +249,8 @@ depends on a `@min-[…]` step firing.
 ## Open questions
 
 - **Peek arithmetic below 560 is undecided.** The doc above records the measured behaviour; the comments and the design-system page still describe a different one, and nobody has ruled which is the intent:
-  - `card-rail.tsx:38` claims a "~24px peek" in swipe (row) mode · source floors `<li>` at 220px below 560 (card-rail.tsx:293) and the calc never exceeds 203px there, so the peek is `container − k·236`: 60px at 296, 115px at 351, 8px at 480, 87px at 559. 24px is what the `mobileGrid` formula yields (40 reserve − 16 gap, card-rail.tsx:274), not the row mode.
+  - `card-rail.tsx:38` claims a "~24px peek" in swipe (row) mode · source floors `<li>` at 220px below 560 (card-rail.tsx:293) and the calc never exceeds 203px there, so the peek is `container − k·236`: 60px (= 296 − 236) at 296, 115px (= 351 − 236) at 351, 8px (= 480 − 2 × 236) at 480, 87px (= 559 − 2 × 236) at 559. 24px is what the `mobileGrid` formula yields (40 reserve − 16 gap, card-rail.tsx:274), not the row mode.
   - the rail's width ladder steps `304→2, 464→3` like the grid's · in row mode below 560 the 220 floor overrides those widths (card-rail.tsx:293–296): a 304 container shows 1 card, two full cards appear only from 472. The classes step there; the visible count does not.
   - `card-rail.tsx:56` claims `mobileGrid` shows "~2× the cards per screen" · at a 351 container it is 2 rows × 3 columns = 6 full cards (card-rail.tsx:267, 274) against 1 full card in row mode — closer to 6×.
-  - `mobileGrid` at a 296 container yields 75px columns (`(296 − 72) / 3`, card-rail.tsx:274) with no floor. Is `AlbumCard` meant to render that small?
+  - `mobileGrid` at a 296 container yields 75px (= (296 − 72) / 3) columns (card-rail.tsx:274) with no floor. Is `AlbumCard` meant to render that small?
 - **The 472–496 near-blind band.** In row mode a container of 472–496 shows the third card at 0–24px, so the "peek is the cue" argument has a near-blind band right where the arrows are also hidden (card-rail.tsx:194, 293). Intended?

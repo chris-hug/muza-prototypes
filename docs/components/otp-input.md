@@ -38,7 +38,7 @@ A four-digit PIN is `maxLength={4}` and one group. Slot `index` runs `0 … maxL
 
 ## Sizing
 
-Fixed, no steps: six 40px slots, two 8px gaps and a `·` — about 260px, inside a 320px phone's 296px column.
+Fixed, no steps: six 40px slots, two 8px gaps and a `·` — about 260px, inside a 320px phone's 296px (= 320 − 2 × 12) column.
 
 ## Behaviour
 

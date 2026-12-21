@@ -174,7 +174,7 @@ Counted where the value is written out at a call site; a component left at its d
   height replaced the padding recipe, and the header was not updated.
 - badge.tsx:80–82 says `square` matches `StatusBadge` "exactly" · StatusBadge
   keeps the padding recipe `pt-[4px] pb-[6px]` with `leading-none` 15px
-  text and a 1px border (status-badge.tsx:39–42), which is 27px, one taller
+  text and a 1px border (status-badge.tsx:39–42), which is 27px (= 1 + 4 + 15 + 6 + 1), one taller
   than the 26px badge beside it in the Studio row.
 - badge.tsx:128 says `ContentTypeBadge` is "always bg-accent" · the class is
   `bg-muted` (badge.tsx:155).

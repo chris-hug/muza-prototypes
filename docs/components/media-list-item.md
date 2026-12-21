@@ -178,7 +178,7 @@ somewhere" and "selects" are told apart at a glance without a badge.
 |---|---|---|
 | Row padding | `pl-2 pr-1.5 py-1.5` — 8 / 6 / 6px | left inset lines the thumb up with the sheet gutter (see below); right is deliberately tighter |
 | Gap thumb → text → control | `gap-3` (12px) | same rhythm as Song List Item |
-| Row height | 48px thumb + 2 × 6px = 60px | fixed by the thumb, not the text |
+| Row height | 60px (= 48 + 2 × 6), the thumb and its padding | fixed by the thumb, not the text |
 | Row radius | `rounded-md` (10px) | the hover surface, not the thumb |
 | Square thumb radius | `rounded-xs` (2px) | cover art keeps its corners |
 | Title | `text-xsmall font-normal leading-5 text-foreground truncate` | 17px, one line |
@@ -187,7 +187,7 @@ somewhere" and "selects" are told apart at a glance without a badge.
 
 Both lines are the **same** 17px `text-xsmall` — the meta line is
 distinguished by weight (`font-light`), colour and a hair of tracking, not by
-size. Two sizes inside a 60px row read as busy. The title / meta column is
+size. Two sizes inside one row read as busy. The title / meta column is
 `flex-1 min-w-0 gap-0.5` so it takes whatever the thumb and control leave and
 is allowed to shrink to zero.
 

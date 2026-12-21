@@ -592,7 +592,7 @@ Reads the **window**, one step: **640** — `sm:` in the class strings and
 `useIsMobile()` in `DialogPreview`, the same gate. Below it every dialog is a
 bottom sheet (`inset-x-0 bottom-[var(--kb,0px)] max-w-full`, capped at
 `100svh − --kb − 8px`, scrolling internally); from 640 it is a centred modal
-at `sm:max-w-sm` (384px) unless the dialog sets its own `sm:max-w-*`, and
+at 384px (`sm:max-w-sm`) unless the dialog sets its own `sm:max-w-*`, and
 `sm:max-h-none` unless it caps itself. The width is never the column's: a
 sheet spans the window and a modal floats over it.
 

@@ -106,7 +106,7 @@ Column-filling: the card is as wide as its parent. **Fixed, no steps** — and
 the row does not reflow. Its widths are absolute: a 220px shop column, 20px
 gaps, three 56px thumbs with 6px between (180px), a 12px gap, the titles, and
 the state column. That is **≈ 450px before a single title character**, so on
-a 320px phone (296px column) or a 375 (351) the row cannot fit and the
+a 320px phone (296px (= 320 − 2 × 12) column) or a 375 (351) the row cannot fit and the
 `flex-1` titles column collapses toward zero. See the open questions.
 
 ## Behaviour

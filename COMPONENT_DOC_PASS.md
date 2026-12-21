@@ -268,7 +268,7 @@ load, never from a hand-typed constant.
 - `doc` — the section id; this is what lights up ⓘ and pulls lead + body from the Markdown.
 - `code` — the `?raw` import of the call site. Never a snippet typed beside the demo.
 - `codePath` — repo-relative path; the GitHub blob link is built from it, so a wrong path publishes a dead link.
-- `widths` + `widthLabel` — **only** when a window does not DETERMINE the component's width. `SongListItem` qualifies: at a 1069 window it is 765px in a list and 363px in a rail cell. One placement is not a reason. Otherwise the default window ladder.
+- `widths` + `widthLabel` — **only** when a window does not DETERMINE the component's width. `SongListItem` qualifies: at a 1069 window it is twice as wide in a list as in a rail cell. One placement is not a reason. Otherwise the default window ladder.
 - `responsive={false}` — for a component that does not answer to width at all (Button, Badge, Spinner, Avatar). Chips there advertise behaviour it does not have.
 - `defaultWidth` — the opening chip, when one particular width is the point.
 - `bleed={w => …}` — chrome-level demos (a bottom sheet, a toast bar) span the window edge to edge, so the frame drops its gutters, tab bar and stage padding at those widths.

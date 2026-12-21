@@ -148,7 +148,7 @@ bottom, swipe **down** to dismiss (`swipeDirection="down"` set on the root, as
 </SheetContent>
 ```
 
-- **No ✕.** The handle (4 × 36px, `bg-border`) says "drag me"; a row tap
+- **No ✕.** The handle — 4 × 36px (`sheet.tsx`), `bg-border` — says "drag me"; a row tap
   closes the sheet anyway. It is `SheetGrabber` now rather than the same six
   classes written out here and in `detail-more-button.tsx` — see
   [Drawer](drawer.md).

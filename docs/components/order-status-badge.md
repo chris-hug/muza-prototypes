@@ -51,7 +51,7 @@ questions.
 <OrderStatusBadge status={order.status} onStatusChange={next => setStatus(next)} />
 ```
 
-**Read-only** renders a plain `Badge` (`square` shape, 26px) with the
+**Read-only** renders a plain `Badge` in its `square` shape, 26px (`badge.tsx`), with the
 status's classes.
 
 **Interactive** renders a `DropdownMenuTrigger` that mirrors the badge box —
@@ -108,7 +108,7 @@ Fixed, no steps. `w-fit shrink-0 whitespace-nowrap`; the menu is the app
   which is backward. The home.tsx section prose said "allowed forward
   transitions" too. The table is taken as the rule; the word is wrong.
 - order-status-badge.tsx:80–81 the interactive trigger is padding-derived
-  (`pt-[4px] pb-[6px]` → 27px) while the read-only `Badge` is `h-[26px]` ·
+  (`pt-[4px] pb-[6px]` → 27px (= 1 + 4 + 15 + 6 + 1)) while the read-only `Badge` is `h-[26px]` ·
   the two forms differ by 1px in the same table column.
 - The interactive trigger is a raw `DropdownMenuTrigger` with badge classes,
   not `buttonVariants` or `Badge` — a third copy of the badge box after

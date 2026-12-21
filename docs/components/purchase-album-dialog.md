@@ -75,7 +75,7 @@ not previewed; open the live dialog for them.
 ## Sizing
 
 Reads the **window** at **640** through the base dialog: a bottom sheet
-below, a centred `sm:max-w-xl` (576px) modal from there, capped at
+below, a centred 576px (`sm:max-w-xl`) modal from there, capped at
 `max-h-[90vh]`. No column or box step of its own; the body scrolls when the
 height runs out. The preview follows the window chip through `DialogPreview`.
 

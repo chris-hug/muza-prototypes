@@ -109,12 +109,12 @@ watch the CTA label change.
 
 Two measures. The **window** at **640**, through the base dialog: a bottom
 sheet below, and from 640 the prompt is `80vw` capped at **980px** while the
-checkout is `sm:max-w-xl` (576px). And the prompt's **own box**: its body is
+checkout is 576px (`sm:max-w-xl`). And the prompt's **own box**: its body is
 a `@container` and goes two-column at **760px of dialog width** — reached at
 a **950px window** (`760 / 0.8`). It is the one dialog that measures itself,
 listed with the box components in [responsive.md](responsive.md). In the
 design-system frame the preview is `!w-full !max-w-[980px]`, so the 1069 chip
-(781px column) shows the split and the 768 chip (668px) shows the stack.
+(781px (= 1069 − 208 − 2 × 40) column) shows the split and the 768 chip (668px (= 768 − 52 − 2 × 24)) shows the stack.
 
 ## Behaviour
 

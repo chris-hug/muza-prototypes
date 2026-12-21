@@ -28,7 +28,7 @@ as `data-size` so the thumb can read it through `group/switch`.
 | track | 32 × 18px | 24 × 14px |
 | thumb | 16px (`size-4`) | 12px (`size-3`) |
 | thumb travel | `translate-x-[1px]` off → `translate-x-[14px]` on | 1px → 10px |
-| hit area | 56 × 34px | 48 × 30px |
+| hit area | 56 × 34px (= 18 + 2 × 8) | 48 × 30px (= 14 + 2 × 8) |
 
 The track is `rounded-full border border-transparent` — the border is there
 so the focus ring has an edge to colour (`focus-visible:border-ring` under

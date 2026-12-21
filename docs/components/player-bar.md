@@ -87,9 +87,9 @@ steps:
 ```
 
 Why a box and not the window: the bar's width is `main − 2 × gutter`, which
-is **not** the column — 640 is reached at a 740px window with the icon
+is **not** the column — 640 is reached at a 740px (= 640 + 52 + 2 × 24) window with the icon
 rail (`740 − 52 − 48`) — and with the playlist editor docked at a 768px
-window the bar has **294px** and must be the mini pill inside desktop
+window the bar has **294px** (= 768 − 52 − 374 − 2 × 24) and must be the mini pill inside desktop
 chrome. One window, two widths, so only the bar's own box can say which
 (see [Responsive](responsive.md) › Box).
 
@@ -160,8 +160,6 @@ image and the tap expands the bar.
 - DESIGN_SYSTEM.md › "Player components" cites
   `src/components/ui/shuffle-toggle.tsx` for `ShuffleToggle` · it lives in
   `transport-toggles.tsx` (player-bar-b.tsx:12)
-- DESIGN_SYSTEM.md › "Bottom gutter — player clearance" says the mobile
-  stack is "~112px" · footer nav 66 + pill 56 = 122, before the safe area
 - responsive.md:266 says each box component **names** its container ·
   the bar's root is a bare `@container` (player-bar-b.tsx:339). It is safe
   — the queries are on its own descendants, so the nearest container is

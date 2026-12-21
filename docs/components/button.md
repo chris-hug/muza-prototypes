@@ -106,7 +106,7 @@ Every Button carries a 1px `border` (transparent on the filled variants), and
 `bg-clip-padding` stops the background at the padding box — so on every
 variant but `ghost` the fill ends 1px inside the button's box. Ghost paints
 under the border "so fill reaches the outer edge": its hover highlight is the
-whole 32px or 40px box, not a 30px or 38px one. `AlbumCard`'s cover buttons
+whole 32px or 40px box, not a slightly smaller one. `AlbumCard`'s cover buttons
 opt out the other way, with `border-0`, and call the 1px artefact a "ghost
 edge". Why the base keeps `bg-clip-padding` at all is not recorded — see the
 open questions.
@@ -120,7 +120,7 @@ Figma node 37:931 is the reference frame. The heights are exact:
 | `sm` | `h-8` 32px | `px-3` 12px | `text-2xsmall` 15px | `font-normal` |
 | `default` | `h-10` 40px | `px-[18px]` | `text-small` 19px | `font-medium` |
 | `lg` | `h-12` 48px | `px-10` 40px | `text-small` 19px | `font-medium` |
-| `icon-sm` | `size-8` 32px (38px hit area with a mouse) | — | — | — |
+| `icon-sm` | `size-8` 32px (38px (= 32 + 2 × 3) hit area with a mouse) | — | — | — |
 | `icon` | `size-10` 40px | — | — | — |
 | `icon-lg` | `size-12` 48px | — | — | — |
 

@@ -53,7 +53,7 @@ In selector terms: the wash is visible when *playing or hover*, Play when
 | `row` | the enclosing `group/row` | [Media List Item](media-list-item.md) |
 
 Binding to the row means the Play affordance appears as soon as the pointer is
-anywhere on the 60px row, not only over the 48px thumb — the thumb is the
+anywhere on the 60px (= 48 + 2 × 6) row, not only over the 48px thumb — the thumb is the
 smallest target on the row, and the row is the thing being hovered.
 
 | Prop | What it does |
@@ -106,7 +106,7 @@ now-playing mark is wanted outside a cover: the player bar, a sidebar row.
 ```
 
 - **Canonical size 28px**, the list-item leading slot. At 28 the ratios are
-  exact: perspective 25px (25/28 of the box), orbit radius 8px (8/28), dot
+  exact: perspective 25px (`playing-wave.tsx`), 25/28 of the box; orbit radius 8px, 8/28; dot
   diameter 42% of the wrapper. Other sizes scale these proportionally, each
   rounded to an **integer** pixel — em-based values once produced
   `0.89em × 28 = 24.92px`, which the browser anti-aliased differently every

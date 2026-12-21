@@ -25,7 +25,7 @@ Four base-ui parts, each with a `data-slot`:
 | `slider-control` | `relative flex w-full touch-none items-center select-none`, vertical: `flex-col h-full min-h-40 w-auto`, `data-disabled:opacity-50` | `touch-none` so a drag never becomes a scroll |
 | `slider-track` | `relative grow overflow-hidden rounded-full bg-input`, `h-1.5` horizontal / `w-1.5` vertical | 6px |
 | `slider-range` (Indicator) | `bg-primary`, `h-full` / `w-full` | the filled part |
-| `slider-thumb` | `size-3 rounded-full bg-primary ring-primary/30`, `hover:ring-3 focus-visible:ring-3 active:ring-3`, `after:absolute after:-inset-2` | 12px, a 28px hit area, a 3px `primary/30` halo while touched |
+| `slider-thumb` | `size-3 rounded-full bg-primary ring-primary/30`, `hover:ring-3 focus-visible:ring-3 active:ring-3`, `after:absolute after:-inset-2` | 12px, a 28px (= 12 + 2 × 8) hit area, a 3px `primary/30` halo while touched |
 
 ```text
 thumb            12px
@@ -59,7 +59,7 @@ slider with no visible label needs `aria-label`; the player bar passes one.
 
 Horizontal: fills its box (`w-full`), 12px tall at the thumb, 6px at the
 track — no steps. Vertical: `h-full` with a 160px floor that the player bar
-overrides down to 75px with `!` utilities, because the pill it lives in is
+overrides down to 75px (`slider-basic.tsx`) with `!` utilities, because the pill it lives in is
 fixed-height. Nothing here reads the window.
 
 ## Behaviour

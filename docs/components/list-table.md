@@ -51,7 +51,7 @@ The whole recipe, sort state included, is the call site (`src/ds-examples/list-t
 
 ## Sizing
 
-Column-filling; no steps. `table-fixed` gives the fixed columns their 64 / 112 / 80 / 128 / 56 and splits the rest between title and band, which truncate. The fixed columns alone are 440px, wider than a 375 phone's 351px column — the row does not fold, it overflows. That is why the Library pages render `AlbumMobileList` / `PlaylistMobileList` (`MediaListItem` rows, `media-list-table.tsx:561, 820`) on phones instead of the table.
+Column-filling; no steps. `table-fixed` gives the fixed columns their 64 / 112 / 80 / 128 / 56 and splits the rest between title and band, which truncate. The fixed columns alone are 440px, wider than a 375 phone's 351px (= 375 − 2 × 12) column — the row does not fold, it overflows. That is why the Library pages render `AlbumMobileList` / `PlaylistMobileList` (`MediaListItem` rows, `media-list-table.tsx:561, 820`) on phones instead of the table.
 
 ## Behaviour
 

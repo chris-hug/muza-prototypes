@@ -116,7 +116,7 @@ the window, so the 375 chip opens the sheet.
   `role="menuitemcheckbox"` + `aria-checked`; today a screen reader hears a
   plain item and a checkbox it cannot reach.
 - In sheet mode the row applies `[&_svg]:size-5` (`dropdown-menu.tsx:181`),
-  which would size the `Checkbox`'s ✓ glyph to 20px inside its `size-4` box.
+  which would size the `Checkbox`'s ✓ glyph to 20px (`size-5`) inside its `size-4` box.
   Unverified on device; the desktop popup has no such rule.
 - The search matches `typeof o.label === "string" ? o.label : o.value`
   (`multi-select.tsx:79`). The Discography passes ReactNode labels, so a search
