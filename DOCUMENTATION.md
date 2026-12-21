@@ -19,7 +19,7 @@ first written; the heading stayed and the list grew — 6 and 7 are Nov 2026.)
 | # | Failure | What it looks like | Why it survives an ordinary review |
 |---|---|---|---|
 | 1 | **Undocumented behaviour** | Cards gained a long press; the docs went on describing the version before it | Nothing in the doc is *wrong*. A reader cannot notice an absence |
-| 2 | **A duplicated fact drifts** | `--kb`'s derivation written in two files; one goes two revisions stale | Both copies pass every grep, and both read as authoritative |
+| 2 | **A duplicated fact drifts** | `--kb`'s derivation written in two files; one goes two revisions stale. The mobile player stack's height estimated on one page and summed on another, ten pixels apart | Both copies pass every grep, and both read as authoritative |
 | 3 | **A rule is never promoted** | A "must" written into a page and never added to the system file | The generator only knows about rules that already carry a contract line |
 | 4 | **A doc is confidently wrong** | "the bar is 44px" after it became 54 | Well-formed prose about a real thing. Only a reader who knows can tell |
 | 5 | **The code ignores the rule** | The contract says "never a hardcoded hex" and three files have twenty | Every document is correct and agrees with every other. Nothing was looking at the app |
@@ -98,7 +98,7 @@ Seven blocks today — `color`, `token`, `type`, `width`, `touch`, `menu`,
 
 ### Which side does a number live on?
 
-> A **derived** value (28 = a 20px pill plus an 8px inset; 54 = 8 + 40 + 6) is
+> A **derived** value (the sheet bar's 54px (= 8 + 40 + 6), a phone's 296px (= 320 − 2 × 12) column) is
 > stated where it is derived, and nowhere else.
 >
 > A value that **is** the rule (44px of target; `lg` for a form action)
@@ -106,6 +106,37 @@ Seven blocks today — `color`, `token`, `type`, `width`, `touch`, `menu`,
 
 "One account per fact" was the earlier version of this and was too vague to
 follow — including by the person who wrote it, an hour later.
+
+### Numbers are checked against their sources
+
+`npm run doc-numbers` reads the sources — the gates in `use-media-query.ts`,
+the ladders in `breakpoints.ts`, the size ladder in `control-size.ts`, the
+tokens, motions and touch target in `app.css`, every component's own
+`@min-[…]` steps — and holds each number with a unit in prose to them. Nothing
+is restated in the script: `--registry` prints what it read. A number passes
+when it is one of four things:
+
+- **the current value of a source** — `640`, `48px`, `440ms`. Right today,
+  and the day the source moves every uncited copy stops matching and lights
+  up at once, which is the drift, caught on the commit that caused it;
+- **written in the page's own `source:` file** — a component's own numbers
+  belong on its page;
+- **cited**: the number, then a backticked identifier in parentheses —
+  44px (`touch-target`), 640 (`PRESENTATION_FROM`), 28px (`sheet.tsx`),
+  448px (`max-w-md`). A registry name is held to its value (a mismatch is
+  reported as DRIFT), a file to carrying the literal, a Tailwind class to what
+  it means. Cite where two sources share a value, and cite a bare gate where it
+  matters — a bare number is only checked when it is a width the registry
+  knows or when it is cited;
+- **derived in place**: 294px (= 768 − 52 − 374 − 2 × 24). The arithmetic is
+  evaluated against the number, and the operands are numbers in prose like
+  any other.
+
+A measurement, a tried value, a device's size — a number that derives from
+nothing in this code — is listed in `scripts/doc-numbers-baseline.json`,
+exactly (file, number, count), so it reads as history and the list can be
+seen not to grow. A number that can be derived does not go there; it is
+derived where it stands. `--prune-baseline` drops entries whose number is gone.
 
 ### What is deliberately NOT generated
 
@@ -139,6 +170,7 @@ still installing.
 |---|---|---|---|
 | `npm run doc-sweep` | (1) is every behaviour named — every shared utility, **every variant value and every prop**? | **CI, ~8s** | `--sheet-drag-progress` in the code and in no doc; `rounded-t-[28px]` at five call sites, which moved into the component instead |
 | `npm run sync-docs -- --check` | (2) has a duplicated fact drifted — a contract line, **or a claim about where a variant is used**? | **CI** | Its own creation: `--kb` written twice, two revisions apart |
+| `npm run doc-numbers` | (2) and (4) for **numbers**: is every value with a unit in prose still what its source says, or does it say where it lives? | **CI** | Its first run: the window at which the mini player slot would take the desktop bar, derived with the wrong gutter on two pages; the mobile player stack summed to one number on one page and estimated ten pixels lower on another; 119 values each written on more than one page |
 | `npm run doc-rules` | (3) did a rule get promoted? | **No — advisory** | 7 candidates, 3 real (footer margins, `swipeDirection` on the root, `user-scalable=no`) |
 | `npm run conformance` | **(5) does the CODE obey the contract?** | **CI** | The header Search button with `outline-none` and no ring; 4 violations on its first run: a sheet corner written at a call site, `h-dvh` on the side drawers, and two files with hardcoded card colours |
 | `npm run conformance` — `ds/*` | **(6) is a DS component rebuilt or restyled?** | **CI** | Its own cause: a Badge nudged by hand in a tab, `gap-2` on `TabsTrigger`, two hand-painted warning boxes. 14 files of older restyles and 7 hand-drawn pills on its first run, all baselined with what settles each |
@@ -227,8 +259,9 @@ on the way past.** Its exit code is always 0, and its judgements live in a
   page; never classes at the call site (`conformance` will say so).
 - **A rule** → edit the `contract:` line in the owning page, then
   `npm run sync-docs`. CI fails if you forget the second half.
-- **A number** → change it where it is derived. If you find yourself editing
-  the same number in two files, one of them is wrong to have it.
+- **A number** → change it where it is derived. `doc-numbers` then names every
+  page that still states the old value. If you find yourself editing the same
+  number in two files, one of them is wrong to have it — or should cite it.
 - **Adding a rule to a page** → run `npm run doc-rules` and see whether it
   should be promoted to the contract.
 - **A new subject** → a page, an entry in `BLOCKS` if it owns part of the

@@ -1,0 +1,130 @@
+{
+  "DESIGN_SYSTEM.md": {
+    "398px": 2,
+    "0.36px": 1,
+    "5.97px": 1,
+    "2.01px": 1,
+    "0.30px": 1,
+    "0.96px": 1,
+    "250ms": 1,
+    "20px": 1,
+    "17.5px": 1,
+    "10.5px": 1,
+    "46.5px": 1,
+    "9px": 1,
+    "744px": 1,
+    "495px": 1,
+    "169px": 2,
+    "600px": 1,
+    "1088px": 1,
+    "46px": 1
+  },
+  "DOCUMENTATION.md": {
+    "9px": 1,
+    "0.97px": 1
+  },
+  "docs/components/badge.md": {
+    "0.15px": 1
+  },
+  "docs/components/button.md": {
+    "17.5px": 1
+  },
+  "docs/components/card-rail.md": {
+    "203px": 2
+  },
+  "docs/components/checkbox.md": {
+    "33ms": 1
+  },
+  "docs/components/checkout-card.md": {
+    "450px": 1
+  },
+  "docs/components/chips.md": {
+    "20px": 1
+  },
+  "docs/components/combobox.md": {
+    "0.99px": 1,
+    "170px": 1
+  },
+  "docs/components/command.md": {
+    "55px": 1
+  },
+  "docs/components/detail-more-button.md": {
+    "55px": 1
+  },
+  "docs/components/dialog.md": {
+    "180px": 1,
+    "60px": 3,
+    "495px": 1,
+    "169px": 2,
+    "49px": 1,
+    "121px": 1,
+    "61px": 1
+  },
+  "docs/components/keyboard.md": {
+    "326px": 1,
+    "318px": 1,
+    "170px": 1
+  },
+  "docs/components/list-table.md": {
+    "440px": 1
+  },
+  "docs/components/login.md": {
+    "169px": 1
+  },
+  "docs/components/media-header.md": {
+    "343px": 1
+  },
+  "docs/components/mobile-header.md": {
+    "377px": 1
+  },
+  "docs/components/multi-select.md": {
+    "336px": 1
+  },
+  "docs/components/nav-row.md": {
+    "44.5px": 1
+  },
+  "docs/components/numberfield.md": {
+    "170px": 1,
+    "266px": 1
+  },
+  "docs/components/pagination.md": {
+    "105px": 1,
+    "470px": 1
+  },
+  "docs/components/player-overlay.md": {
+    "140px": 1
+  },
+  "docs/components/responsive.md": {
+    "765px": 1,
+    "363px": 1,
+    "781px": 2
+  },
+  "docs/components/search.md": {
+    "480px": 1
+  },
+  "docs/components/select.md": {
+    "9px": 1,
+    "0.01px": 1
+  },
+  "docs/components/song-list-item.md": {
+    "395px": 1
+  },
+  "docs/components/song-rail.md": {
+    "5.3px": 1
+  },
+  "docs/components/spinner.md": {
+    "300ms": 3
+  },
+  "docs/components/status-badge.md": {
+    "22px": 1
+  },
+  "docs/components/stepper.md": {
+    "1088px": 2,
+    "150px": 1,
+    "94px": 1,
+    "26px": 1
+  },
+  "docs/components/tooltip.md": {
+    "600ms": 1
+  }
+}
