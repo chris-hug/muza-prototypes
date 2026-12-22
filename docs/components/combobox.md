@@ -4,7 +4,7 @@ source: src/components/ui/combobox.tsx
 related: [select, input, multi-select, chips]
 usage:
   - Upload music → Upload as | /?page=Music
-  - Create listing → Use a release from Muza | /?page=Shop&shop-tab=products
+  - Create listing → Already on Muza? Link the release | /?page=Shop&shop-tab=products
 ---
 
 `Combobox` is the form field for a long list — a country, an artist or label

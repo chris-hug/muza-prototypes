@@ -612,7 +612,7 @@ export function EditReleaseDialog({
                release, so the picker says where one is linked already, and
                picking it moves it. */}
           <TabsContent value="products">
-            {/* The other half of "Use a release from Muza" on a listing: same
+            {/* The other half of "Already on Muza? Link the release" on a listing: same
                 link, made from the release's side. */}
             <div className="flex flex-col gap-4">
               <p className="text-xsmall font-normal text-muted-foreground">

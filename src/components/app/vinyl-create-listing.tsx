@@ -300,14 +300,14 @@ function LinkReleaseOption({ seller, title, onLink }: {
   )
   if (!picking) return (
     <Button variant="ghost" size="sm" className="self-start -ml-3" onClick={() => setPicking(true)}>
-      <Link2 />Use a release from Muza
+      <Link2 />Already on Muza? Link the release
     </Button>
   )
   return (
     <div ref={fieldRef}>
       <Field
-        label="Release on Muza (optional)"
-        hint="Fills in the details and lets buyers listen first. Only public releases can be linked."
+        label="Link a release on Muza (optional)"
+        hint="Fills in title, artist, musicians and tracklist, and buyers can listen first. Only your public releases are listed."
       >
         <Combobox
           items={releases.map(r => r.value)}
