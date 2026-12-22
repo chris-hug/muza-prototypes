@@ -5,6 +5,7 @@ related: [artist-header, detail-more-button, card-rail, status-badge, purchased-
 usage:
   - Album detail | /?page=Album
   - Playlist detail | /?page=Playlist
+  - Upload music, step 4 Preview | /?page=Music
 ---
 
 The header of an album or playlist page — cover, title, the owner · type ·
@@ -18,6 +19,7 @@ playlist variants render a 2×2 composite cover with no format.
 | Part | What it is | Tokens |
 |---|---|---|
 | Cover | a `268px` square from 560 up (`rounded-xs shadow-sm`); below 560 it is centred and inset — `calc(100% − 72px)`, capped at 320 — so the floating detail bar's back chevron and "…" sit in the gutters *beside* its top rather than on it | — |
+| No cover | an empty `cover` draws a `bg-secondary` tile with a `Music2` glyph: a release being uploaded may have no artwork yet | — |
 | Composite cover | when `covers` has **four** entries (playlists), a `grid-cols-2 grid-rows-2` of them; with fewer it falls back to the single `cover`, which is why playlists must always pass `cover` too | — |
 | Title | `MarqueeText` as the page `h1` — one line, never wraps; when it does not fit it scrolls back and forth so the whole name is readable | `text-large` stacked, `text-2xlarge` from 560; `font-semibold leading-[1.2] text-foreground` |
 | Meta line | owner (avatar `size-6 min-w-6 rounded-full` + name), the type (`Disc3` + format, or `ListMusic` + "Playlist"), the year — or the playlist's "42 tracks · 3h 12m" passed in `year` — then the visibility `StatusBadge` on owned variants and the `PurchasedBadge` when `purchased` | `text-small font-normal leading-none text-muted-foreground`; the name `font-medium truncate`; owner `hover:text-foreground` |
@@ -58,6 +60,8 @@ only a rail under the tracklist, below the fold on any long album. A format
 with one pressing opens its product; with several the button scrolls to the
 rail. These are not a second headline buy button: that stays the digital
 **Buy**, and each format only opens its product. No linked product, no row.
+Both the album page and the preview in Upload music build the buttons with
+`releaseFormats` (`src/components/app/release-formats.tsx`).
 
 ## One buy button
 

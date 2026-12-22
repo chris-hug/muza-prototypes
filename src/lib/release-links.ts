@@ -1,8 +1,8 @@
 /*
  * release-links — which shop product belongs to which release, as changed in
- * the Studio. The release editor's Products tab writes it; the "Muza link"
- * column in Shop › My products and the album page read it, so one link shows
- * in all three.
+ * the Studio. Upload music (on Publish) and the release editor's Products tab
+ * write it; the "Muza link" column in Shop › My products and the album page
+ * read it, so one link shows everywhere.
  *
  * It holds only what was CHANGED. A product that is not in here still has the
  * link its record came with (`muzaLink`), and `null` means that link was

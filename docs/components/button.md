@@ -321,18 +321,18 @@ and the doc, not about the frame.
 | Prop | Value | Passed in |
 |---|---|---|
 | `variant` | `default` | `search-results-view` · `settings-view` · `media-header` |
-| `variant` | `secondary` | `upload-music-dialog` ×6 · `product-dialog` ×3 · `order-detail-view` ×2 · `toast` ×2 · `home` · `musicians-field` · +10 more |
-| `variant` | `outline` | `settings-view` ×10 · `media-header` ×8 · `playlist-edit-drawer` ×4 · `purchases-view` ×4 · `vinyl-create-listing` ×4 · `cart-drawer` ×3 · +29 more |
+| `variant` | `secondary` | `upload-music-dialog` ×5 · `product-dialog` ×3 · `order-detail-view` ×2 · `toast` ×2 · `home` · `musicians-field` · +10 more |
+| `variant` | `outline` | `settings-view` ×10 · `media-header` ×8 · `playlist-edit-drawer` ×4 · `purchases-view` ×4 · `vinyl-create-listing` ×4 · `cart-drawer` ×3 · +28 more |
 | `variant` | `outline-primary` | `media-header` ×2 |
-| `variant` | `ghost` | `vinyl-create-listing` ×10 · `upload-music-dialog` ×8 · `player-overlay` ×7 · `song-list-item` ×6 · `media-list-table` ×5 · `shipping-zone-editor` ×5 · +37 more |
+| `variant` | `ghost` | `vinyl-create-listing` ×10 · `player-overlay` ×7 · `song-list-item` ×6 · `media-list-table` ×5 · `shipping-zone-editor` ×5 · `upload-music-dialog` ×5 · +37 more |
 | `variant` | `link` | `manage-v2` ×2 · `manage-view` ×2 |
 | `variant` | `destructive` | `manage-v2` · `refund-flow` · `alert-dialog` |
 | `size` | `default` | *no call site* |
 | `size` | `sm` | `settings-view` ×12 · `vinyl-create-listing` ×10 · `shop-settings-view` ×6 · `token-editor` ×6 · `upload-music-dialog` ×4 · `design-system` ×3 · +29 more |
-| `size` | `lg` | `upload-music-dialog` ×10 · `subscription-dialogs` ×7 · `purchase-album-dialog` ×5 · `media-header` ×5 · `cart-drawer` ×4 · `manage-v2` ×4 · +24 more |
-| `size` | `icon` | `upload-music-dialog` ×6 · `playlist-edit-drawer` ×3 · `design-system` ×2 · `add-music-dialog` · `add-to-playlist-dialog` · `create-playlist-dialog` · +6 more |
+| `size` | `lg` | `upload-music-dialog` ×8 · `subscription-dialogs` ×7 · `purchase-album-dialog` ×5 · `media-header` ×5 · `cart-drawer` ×4 · `manage-v2` ×4 · +24 more |
+| `size` | `icon` | `playlist-edit-drawer` ×3 · `upload-music-dialog` ×3 · `design-system` ×2 · `add-music-dialog` · `add-to-playlist-dialog` · `create-playlist-dialog` · +6 more |
 | `size` | `icon-sm` | `song-list-item` ×6 · `player-overlay` ×5 · `media-list-table` ×4 · `order-detail-view` ×3 · `card-rail` ×2 · `product-dialog` ×2 · +26 more |
-| `size` | `icon-lg` | `media-header` ×6 · `search-results-view` · `settings-view` · `upload-music-dialog` · `vinyl-create-listing` · `player-overlay` |
+| `size` | `icon-lg` | `media-header` ×6 · `search-results-view` · `settings-view` · `vinyl-create-listing` · `player-overlay` |
 
 Counted where the value is written out at a call site; a component left at its default is not listed.
 

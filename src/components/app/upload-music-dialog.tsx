@@ -20,14 +20,21 @@ import { InputSelect } from "@/components/ui/input-select"
 import { ChipDismiss, ChipGroup } from "@/components/ui/chip"
 import { ChipInput } from "@/components/ui/chip-input"
 import { SellerShare } from "@/components/app/seller-share"
+import { CardRail } from "@/components/app/card-rail"
+import { formatList, releaseFormats } from "@/components/app/release-formats"
+import { MUSIC_PRODUCTS } from "@/components/app/shop-my-products"
+import { MediaHeader } from "@/components/ui/media-header"
+import { ProductCard } from "@/components/ui/product-card"
+import { SongListItem } from "@/components/ui/song-list-item"
+import { useCart } from "@/lib/cart"
+import { ProductPicker } from "@/components/app/product-picker"
+import { saveReleaseLinks } from "@/lib/release-links"
 import { Stepper } from "@/components/ui/stepper"
 import { cn } from "@/lib/utils"
 import {
-  Search, X, Check, CloudUpload, ImagePlus, Music2, Disc3,
-  Plus, GripVertical, FileAudio, Loader2, ChevronRight,
-  AlertTriangle, Trash2, Minimize2, Play, Shuffle,
-  Share, Info, MoreHorizontal, CheckCircle2,
-  Radio as RadioIcon, ShoppingBag,
+  Search, X, Check, CloudUpload, ImagePlus, Music2, Plus,
+  FileAudio, Loader2, AlertTriangle, Trash2, Minimize2, Play, Info,
+  CheckCircle2, Radio as RadioIcon, ShoppingBag,
 } from "lucide-react"
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -117,15 +124,6 @@ const MOCK_TRACKS: TrackRow[] = [
   { id: "t3", fileName: "SunRa_Atlantis_Side1_Master.wav",  trackName: "Atlantis",            composer: "Sun Ra", lyricist: "",       duration: "8:37",  matchScore: 20, assignedFile: "f3" },
 ]
 
-/* The preview header's secondary actions. A list of bare icons had no names
-   at all — every one of them announced as "button". */
-const PREVIEW_ACTIONS = [
-  { Icon: Plus,           label: "Add to library" },
-  { Icon: Share,          label: "Share" },
-  { Icon: Info,           label: "Show credits" },
-  { Icon: MoreHorizontal, label: "More options" },
-] as const
-
 const TYPE_LABELS: Record<ContentType, string> = { album: "Album", single: "Single", ep: "EP" }
 const STEP_LABELS = ["Release Info", "Monetisation", "Track matching", "Preview"]
 
@@ -163,8 +161,8 @@ function MatchBadge({ score }: { score: number }) {
   )
 }
 
-function CoverPlaceholder({ size = "sm", src }: { size?: "xs" | "sm" | "lg"; src?: string }) {
-  const sizeClass = size === "lg" ? "size-56" : size === "xs" ? "size-8" : "size-12"
+function CoverPlaceholder({ size = "sm", src }: { size?: "xs" | "sm"; src?: string }) {
+  const sizeClass = size === "xs" ? "size-8" : "size-12"
   if (src) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
@@ -182,7 +180,7 @@ function CoverPlaceholder({ size = "sm", src }: { size?: "xs" | "sm" | "lg"; src
     )}>
       <Music2 className={cn(
         "text-muted-foreground",
-        size === "lg" ? "size-10" : size === "xs" ? "size-3" : "size-4"
+        size === "xs" ? "size-3" : "size-4"
       )} />
     </div>
   )
@@ -1182,12 +1180,14 @@ function StepMonetisation({
   downloadPrice, onDownloadPriceChange,
   nameYourPrice, onNameYourPriceChange,
   nameYourPriceDownload, onNameYourPriceDownloadChange,
+  releaseTitle, productIds, onProductIdsChange,
 }: {
   monetization: MonetizationType; onMonetizationChange: (t: MonetizationType) => void
   listenPrice: string; onListenPriceChange: (v: string) => void
   downloadPrice: string; onDownloadPriceChange: (v: string) => void
   nameYourPrice: boolean; onNameYourPriceChange: (v: boolean) => void
   nameYourPriceDownload: boolean; onNameYourPriceDownloadChange: (v: boolean) => void
+  releaseTitle: string; productIds: string[]; onProductIdsChange: (ids: string[]) => void
 }) {
   const [currency, setCurrency] = useState("USD")
   return (
@@ -1281,6 +1281,20 @@ function StepMonetisation({
           </FormItem>
         </RadioCard>
       </RadioCardGroup>
+
+      {/* Here and not in a step of its own: it is the other way this release
+          earns money, and most releases have no pressing to link. Skipping
+          it costs nothing; the release editor's Products tab does the same
+          later. */}
+      <section aria-labelledby="upload-products" className="flex flex-col gap-4 pt-4">
+        <div>
+          <h2 id="upload-products" className="text-large font-medium">Link products (optional)</h2>
+          <p className="text-small text-muted-foreground font-normal mt-1">
+            Already selling this release on vinyl, CD or cassette? Link it, and listeners can buy it on the release page. You can also do this later.
+          </p>
+        </div>
+        <ProductPicker releaseTitle={releaseTitle} selected={productIds} onChange={onProductIdsChange} />
+      </section>
 
     </div>
     </div>
@@ -1494,119 +1508,101 @@ function StepTrackMatching({
 
 // ─── StepConfirmation ─────────────────────────────────────────────────────────
 
+/*
+ * The release page as listeners will get it: the album page's own MediaHeader
+ * and song rows, with the price and the products chosen in step 2. It used to
+ * be a hand-drawn copy, and had drifted: a smaller cover, two-line rows, no
+ * Buy button and no linked products.
+ *
+ * `inert`, because nothing here exists yet: saving, sharing or buying a
+ * release that is not published has nothing to act on. A screen reader gets
+ * the same facts from the label.
+ */
 function StepConfirmation({
-  release, isNew, newForm, tracks,
+  release, isNew, newForm, tracks, price, productIds,
 }: {
   release: Release | null; isNew: boolean; newForm: ReleaseForm; tracks: TrackRow[]
+  /** The listening price; undefined when the release streams for free. */
+  price?: string
+  productIds: string[]
 }) {
-  const [hoveredTrack, setHoveredTrack] = useState<string | null>(null)
-  const title   = isNew ? (newForm.title || "Untitled") : (release?.title ?? "")
+  const buyer   = useCart()
+  const title   = isNew ? (newForm.title || "Untitled") : (release?.title ?? "Untitled")
   const artists = isNew ? newForm.mainArtists.filter(Boolean).join(", ") : (release?.mainArtists.join(", ") ?? "")
   const type    = isNew ? newForm.type : (release?.type ?? "album")
-  const year    = isNew ? (newForm.recordingDate || "—") : String(release?.year ?? "")
+  const year    = isNew ? newForm.recordingDate : release?.year
+  const linked   = MUSIC_PRODUCTS.filter(p => productIds.includes(p.id)).map(p => ({ ...p, kind: p.type }))
+  const products = linked.filter(p => p.status === "public")
+  // Listeners never see a private product. Said out loud, or a product just
+  // linked would be missing here without a reason.
+  const hidden   = linked.filter(p => p.status !== "public")
+  const formats  = releaseFormats(products, buyer, () => {})
+  const buyingPrice = price ? buyer.priceText(price) : undefined
 
   return (
     <div className="flex flex-col gap-8 w-full">
+      <div className="flex flex-col gap-1">
+        <h1 className="text-xlarge font-medium">Preview</h1>
+        <p className="text-small text-muted-foreground">This is how listeners will see your release.</p>
+        {hidden.length > 0 && (
+          <p className="text-small text-muted-foreground">
+            {hidden.length === 1
+              ? `“${hidden[0].title}” is private, so it isn't shown.`
+              : `${hidden.length} linked products are private, so they aren't shown.`}
+          </p>
+        )}
+      </div>
 
-      <h1 className="text-xlarge font-medium">Preview</h1>
-
-      {/* Media header */}
-      <div className="flex gap-6 items-start">
-        <CoverPlaceholder size="lg" src={release?.coverUrl} />
-
-        <div className="flex flex-col justify-between h-56 flex-1 min-w-0">
-          <div className="flex flex-col gap-3">
-            <h1 className="text-2xlarge font-medium truncate">{title}</h1>
-            <div className="flex items-center gap-4 flex-wrap">
-              <div className="flex items-center gap-1.5">
-                <div className="size-6 rounded-full bg-secondary shrink-0" />
-                <span className="text-small text-muted-foreground font-medium">{artists}</span>
-              </div>
-              <div className="flex items-center gap-1">
-                <Disc3 className="size-3.5 text-muted-foreground" />
-                <span className="text-small text-muted-foreground font-normal">{TYPE_LABELS[type]}</span>
-              </div>
-              <span className="text-small text-muted-foreground font-normal">{year}</span>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between">
-            {/* `Button`, not three pills drawn from memory. They had
-                 `hover:bg-primary/85` where the variant uses `--primary-hover`
-                 and `hover:bg-secondary/80` where it uses `--secondary-hover`,
-                 and no press, no focus ring, no ripple. This block is a
-                 PREVIEW of the release page — drawn with anything but the real
-                 components it previews something the app does not build. */}
-            <div className="flex items-center gap-3">
-              <Button size="lg" className="px-8" aria-label="Play">
-                <Play className="ml-0.5" />
-              </Button>
-              <Button size="lg" variant="secondary" className="px-4" aria-label="Shuffle">
-                <Shuffle />
-              </Button>
-            </div>
-            <div className="flex items-center gap-2">
-              {PREVIEW_ACTIONS.map(({ Icon, label }) => (
-                <Button key={label} variant="outline" size="icon-lg" aria-label={label}>
-                  <Icon className="size-[18px]" />
-                </Button>
-              ))}
-            </div>
-          </div>
+      <div
+        role="img"
+        aria-label={[
+          title, artists, TYPE_LABELS[type], year, `${tracks.length} tracks`,
+          buyingPrice && `Buy ${buyingPrice}`,
+          ...formats.map(f => `${f.label} ${f.price}`),
+        ].filter(Boolean).join(", ")}
+      >
+        <div inert className="flex flex-col gap-10">
+          <MediaHeader
+            variant="album"
+            // The mock's covers are 48px thumbnails; this one is drawn at 268.
+            cover={release?.coverUrl?.replace("/48/48", "/600/600") ?? ""}
+            title={title}
+            owner={artists}
+            format={TYPE_LABELS[type]}
+            year={year}
+            hasBuyingOption={!!buyingPrice}
+            buyingPrice={buyingPrice}
+            formats={formats}
+          />
+          <ul className="flex flex-col gap-2">
+            {tracks.map((t, i) => (
+              <li key={t.id}>
+                <SongListItem trackNumber={i + 1} title={t.trackName} duration={t.duration} hideGoToAlbum />
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
 
-      {/* Track list */}
-      <div className="flex flex-col px-2">
-        {tracks.map((track, i) => (
-          <div
-            key={track.id}
-            className={cn(
-              "flex items-center gap-2 px-2 py-0.5 rounded-md transition-colors cursor-pointer",
-              hoveredTrack === track.id ? "bg-muted" : ""
-            )}
-            onMouseEnter={() => setHoveredTrack(track.id)}
-            onMouseLeave={() => setHoveredTrack(null)}
-          >
-            <div className="size-11 flex items-center justify-center shrink-0">
-              {hoveredTrack === track.id
-                ? <Play className="size-4 ml-0.5 text-foreground" />
-                : <span className="text-large text-muted-foreground font-normal">{i + 1}</span>
-              }
-            </div>
-
-            <div className="flex flex-col gap-1 flex-1 min-w-0 justify-center">
-              <p className="text-small font-normal text-foreground truncate">{track.trackName}</p>
-              <p className="text-xsmall text-muted-foreground font-normal truncate">
-                {artists} · {title} · {year}
-              </p>
-            </div>
-
-            <div className="flex items-center gap-1 pl-4">
-              {hoveredTrack === track.id && (
-                <>
-                  {/* `Button variant="ghost" size="icon"`, which is what these
-                       three were drawing by hand at 36px — one step off the
-                       ladder, with no press, no focus ring and no name to
-                       announce. The row's own hover reveals them, so they keep
-                       the muted ink until you point at one. */}
-                  <Button variant="ghost" size="icon" aria-label="More options" className="text-muted-foreground hover:text-foreground">
-                    <MoreHorizontal />
-                  </Button>
-                  <Button variant="ghost" size="icon" aria-label="Show credits" className="text-muted-foreground hover:text-foreground">
-                    <Info />
-                  </Button>
-                  <Button variant="ghost" size="icon" aria-label="Add to library" className="text-muted-foreground hover:text-foreground">
-                    <Plus />
-                  </Button>
-                </>
-              )}
-              <span className="text-xsmall text-muted-foreground font-normal w-9 text-right">{track.duration}</span>
-            </div>
-          </div>
-        ))}
-      </div>
-
+      {/* The album page's product rail. The cards are inert, the rail is not:
+          with many products it still has to scroll. */}
+      {products.length > 0 && (
+        <div className="@container">
+          <CardRail title={`Buy on ${formatList(products)}`} showAllLabel={null}>
+            {products.map(p => (
+              <li key={p.id} inert className="self-stretch">
+                <ProductCard
+                  cover={p.image.replace("/80/80", "/600/600")}
+                  title={p.title}
+                  price={buyer.format(buyer.price(p.price))}
+                  priceLabel={p.priceMode === "min" ? "or more" : ""}
+                  badge={p.kind}
+                />
+              </li>
+            ))}
+          </CardRail>
+        </div>
+      )}
     </div>
   )
 }
@@ -1759,6 +1755,9 @@ export function UploadMusicDialog({
   const [nameYourPrice,         setNameYourPrice]         = useState(false)
   const [nameYourPriceDownload, setNameYourPriceDownload] = useState(false)
 
+  // Shop products to link; saved on Publish, so a cancelled upload links nothing.
+  const [productIds, setProductIds] = useState<string[]>([])
+
   // File panel
   const [files,      setFiles]      = useState<UploadFile[]>([])
   const [isDragging, setIsDragging] = useState(false)
@@ -1810,7 +1809,11 @@ export function UploadMusicDialog({
   function handleNext() {
     if (step === 1 && files.length === 0) setFiles(MOCK_FILES)
     if (step < 4) setStep(s => (s + 1) as Step)
-    else setPublished(true)
+    else {
+      const link = { id: `upload-${Date.now()}`, title: publishedTitle }
+      saveReleaseLinks(Object.fromEntries(productIds.map(id => [id, link])))
+      setPublished(true)
+    }
   }
 
   function handleBack() {
@@ -1873,7 +1876,8 @@ export function UploadMusicDialog({
               {step === 4 && (
                 <StepConfirmation
                   release={selectedRelease} isNew={isCreatingNew} newForm={newForm}
-                  tracks={tracks}
+                  tracks={tracks} productIds={productIds}
+                  price={monetization === "purchase" ? listenPrice : undefined}
                 />
               )}
           </div>
@@ -1900,6 +1904,7 @@ export function UploadMusicDialog({
                   downloadPrice={downloadPrice} onDownloadPriceChange={setDownloadPrice}
                   nameYourPrice={nameYourPrice} onNameYourPriceChange={setNameYourPrice}
                   nameYourPriceDownload={nameYourPriceDownload} onNameYourPriceDownloadChange={setNameYourPriceDownload}
+                  releaseTitle={publishedTitle} productIds={productIds} onProductIdsChange={setProductIds}
                 />
               )}
             </div>
@@ -1935,6 +1940,7 @@ export function UploadMusicDialog({
               <h2 className="text-xlarge font-semibold">Your release is live.</h2>
               <p className="text-small text-muted-foreground font-normal">
                 {publishedTitle}{publishedArtist ? ` by ${publishedArtist}` : ""} is now public on muza.
+                {productIds.length > 0 && ` ${productIds.length} ${productIds.length === 1 ? "product is" : "products are"} linked to it.`}
               </p>
             </div>
             <Button size="lg" className="w-full" onClick={onClose}>

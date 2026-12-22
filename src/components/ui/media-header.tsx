@@ -30,7 +30,7 @@
  * container constrains width — header just stretches to fill.
  */
 
-import { Heart, Info, MoreHorizontal, Disc3, ListMusic, Pencil, Download } from "lucide-react"
+import { Heart, Info, MoreHorizontal, Disc3, ListMusic, Music2, Pencil, Download } from "lucide-react"
 import { PurchasedBadge } from "@/components/ui/purchased-badge"
 import { LocalBadge } from "@/components/ui/local-badge"
 import type { DetailMoreButtonProps } from "@/components/ui/detail-more-button"
@@ -59,7 +59,8 @@ export interface MediaHeaderProps {
    *  for the playlist variants this is the FALLBACK only — playlists
    *  always render the 2×2 composite from `covers`. Pass it even on
    *  playlists so hosts that don't have 4 cover URLs handy can still
-   *  render something. */
+   *  render something. An empty string draws a placeholder tile: a release
+   *  being uploaded may have no artwork yet. */
   cover: string
   /** 4-image array for the 2×2 composite cover. **Always provide
    *  this for playlist / my-playlist variants** — playlists never
@@ -208,8 +209,12 @@ export function MediaHeader({
         <img key={i} src={src} alt="" draggable={false} className="size-full object-cover" />
       ))}
     </div>
-  ) : (
+  ) : cover ? (
     <img src={cover} alt="" draggable={false} className="size-full object-cover rounded-xs shadow-sm art-edge" />
+  ) : (
+    <div className="size-full rounded-xs bg-secondary shadow-sm flex items-center justify-center">
+      <Music2 className="size-10 text-muted-foreground" />
+    </div>
   )
 
   const metaLine = (

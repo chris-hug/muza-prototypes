@@ -24,7 +24,7 @@
  */
 
 import { useEffect, useRef, useState } from "react"
-import { Eye, Pencil, Radio as RadioIcon, ShoppingBag, Globe, Lock, GripVertical, Search } from "lucide-react"
+import { Eye, Pencil, Radio as RadioIcon, ShoppingBag, Globe, Lock, GripVertical } from "lucide-react"
 import {
   Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
   DialogDescription, DialogClose, DialogActionBar,
@@ -41,12 +41,7 @@ import { ContentTypeBadge } from "@/components/ui/badge"
 import { RadioCard, RadioCardGroup } from "@/components/ui/radio-card"
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 import { MusiciansField, type ReleaseMusician } from "@/components/app/musicians-field"
-import { ProductTypeBadge, TYPE_LABEL } from "@/components/app/product-type-badge"
-import { MUSIC_PRODUCTS, linkedReleaseTitle } from "@/components/app/shop-my-products"
-import type { ProductCategory } from "@/lib/shipping"
-import { Chip, ChipGroup } from "@/components/ui/chip"
-import { SelectTrackButton } from "@/components/ui/select-track-button"
-import { useReleaseLinks } from "@/lib/release-links"
+import { ProductPicker } from "@/components/app/product-picker"
 import { cn } from "@/lib/utils"
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -156,9 +151,6 @@ export function EditReleaseDialog({
   const [trackList, setTrackList] = useState<ReleaseTrack[]>([])
   const [musicians, setMusicians] = useState<ReleaseMusician[]>([])
   const [productIds, setProductIds] = useState<string[]>([])
-  const [productQuery, setProductQuery] = useState("")
-  const [productType, setProductType] = useState<"All" | ProductCategory>("All")
-  const releaseLinks = useReleaseLinks()
   const [cover,   setCover]   = useState("")
   const [title,   setTitle]   = useState("")
   const [artist,  setArtist]  = useState("")
@@ -195,8 +187,6 @@ export function EditReleaseDialog({
     setTrackList(release.trackList ?? [])
     setMusicians(release.musicians ?? [])
     setProductIds(release.productIds ?? [])
-    setProductQuery("")
-    setProductType("All")
     setCover(release.cover)
     setTitle(release.title)
     setArtist(release.artist)
@@ -263,12 +253,6 @@ export function EditReleaseDialog({
     onSave(patch)
     onOpenChange(false)
   }
-
-  const startedLinked = release.productIds ?? []
-  const shownProducts = MUSIC_PRODUCTS
-    .filter(p => productType === "All" || p.type === productType)
-    .filter(p => p.title.toLowerCase().includes(productQuery.trim().toLowerCase()))
-    .sort((a, b) => Number(startedLinked.includes(b.id)) - Number(startedLinked.includes(a.id)))
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -628,70 +612,21 @@ export function EditReleaseDialog({
                release, so the picker says where one is linked already, and
                picking it moves it. */}
           <TabsContent value="products">
-            {/* The whole list, not a field that opens one: the tab has the
-                room, and what is linked reads at a glance. A row picks like
-                the tracks in Add music, plus to check. Linked products start
-                on top and stay put while picking, so no row moves away from
-                under the finger. The other half of "Use a release from Muza"
-                on a listing: same link, made from the release's side. */}
+            {/* The other half of "Use a release from Muza" on a listing: same
+                link, made from the release's side. */}
             <div className="flex flex-col gap-4">
               <p className="text-xsmall font-normal text-muted-foreground">
                 {status === "public"
                   ? "Link your products to this release. They appear on its page, where listeners can buy them."
                   : "This release is private. Make it public to link products to it."}
               </p>
-              <Input
-                startIcon={<Search />}
-                value={productQuery}
-                onChange={e => setProductQuery(e.target.value)}
-                onClear={() => setProductQuery("")}
-                placeholder="Search your products"
-                aria-label="Search your products"
+              <ProductPicker
+                releaseTitle={release.title}
+                selected={productIds}
+                onChange={setProductIds}
+                pinned={release.productIds}
+                disabled={status !== "public"}
               />
-              <ChipGroup>
-                {(["All", "Vinyl", "Compact Disc", "Cassette"] as const).map(t => (
-                  <Chip key={t} selected={productType === t} activeStyle="outline" onClick={() => setProductType(t)}>
-                    {t === "All" ? "All" : TYPE_LABEL[t]}
-                  </Chip>
-                ))}
-              </ChipGroup>
-              {shownProducts.length === 0 ? (
-                <p className="text-xsmall font-normal text-muted-foreground">No products match.</p>
-              ) : (
-                <ul className="-mx-2 flex flex-col gap-1">
-                  {shownProducts.map(p => {
-                    const on = productIds.includes(p.id)
-                    const other = linkedReleaseTitle(p, releaseLinks)
-                    return (
-                      <li key={p.id}>
-                        <button
-                          type="button"
-                          aria-pressed={on}
-                          disabled={status !== "public"}
-                          onClick={() => setProductIds(l => on ? l.filter(id => id !== p.id) : [...l, p.id])}
-                          className={cn(
-                            "flex w-full items-center gap-3 rounded-lg p-2 text-left text-small outline-none transition-colors focus-ring hover:bg-muted disabled:pointer-events-none disabled:opacity-50",
-                            on && "bg-muted",
-                          )}
-                        >
-                          <img src={p.image} alt="" className="size-11 shrink-0 rounded-xs object-cover art-edge" />
-                          <span className="flex min-w-0 flex-1 flex-col">
-                            <span className="truncate text-foreground">{p.title}</span>
-                            {/* A product belongs to one release: picking it here moves it. */}
-                            {other && other !== release.title && (
-                              <span className="truncate text-2xsmall text-muted-foreground">
-                                {on ? `Moves here from ${other}` : `Linked to ${other}`}
-                              </span>
-                            )}
-                          </span>
-                          <ProductTypeBadge type={p.type} />
-                          <SelectTrackButton selected={on} />
-                        </button>
-                      </li>
-                    )
-                  })}
-                </ul>
-              )}
             </div>
           </TabsContent>
 

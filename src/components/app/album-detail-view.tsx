@@ -35,10 +35,10 @@ import { productsForRelease } from "@/lib/artist-catalog"
 import { MUSIC_PRODUCTS, linkedReleaseTitle } from "@/components/app/shop-my-products"
 import { useIsPrivateRelease, usePreview } from "@/lib/release-visibility"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { TYPE_ICON, TYPE_LABEL } from "@/components/app/product-type-badge"
+import { formatList, releaseFormats } from "@/components/app/release-formats"
 import { useReleaseLinks } from "@/lib/release-links"
 import { usePublishedListings } from "@/lib/shop-listings"
-import { PRODUCT_KINDS, discountPercent, type ShopProduct } from "@/lib/shop-product"
+import { discountPercent, type ShopProduct } from "@/lib/shop-product"
 import { useShopStatus } from "@/lib/shop-status"
 import { LocalAlbumView } from "@/components/app/local-album-view"
 import { getLocalAlbum } from "@/lib/local-library"
@@ -99,14 +99,6 @@ const PLAYLISTS_WITH_ARTIST = [
   { id: "p8", title: "Free Jazz Frontiers",         songCount: 22, owner: "Noa",            covers: pickCovers(2) },
   { id: "p9", title: "Post-Bop Heroes",             songCount: 38, owner: "Muza Editorial", covers: pickCovers(4) },
 ] as const
-
-/** "vinyl", "vinyl and CD", "vinyl, CD and cassette": the kinds on offer,
- *  each once, in the order the shop lists them. */
-function formatList(products: ShopProduct[]): string {
-  const names: Partial<Record<ShopProduct["kind"], string>> = { "Vinyl": "vinyl", "Compact Disc": "CD", "Cassette": "cassette" }
-  const kinds = [...new Set(products.map(p => names[p.kind] ?? p.kind.toLowerCase()))]
-  return kinds.length < 2 ? kinds.join("") : `${kinds.slice(0, -1).join(", ")} and ${kinds[kinds.length - 1]}`
-}
 
 /** `?album=local-…` is one of the listener's own albums, which has its own
  *  page; any other key is a catalog release. Split here, at the top, so
@@ -199,19 +191,9 @@ function CatalogAlbumDetailView({ isPrivate }: { isPrivate: boolean }) {
   // One header button per format. A format with a single pressing opens it;
   // with several the button leads to the rail, where they can be told apart.
   const railRef = useRef<HTMLDivElement>(null)
-  const headerFormats = PRODUCT_KINDS.filter(k => formats.some(p => p.kind === k)).map(kind => {
-    const pressings = formats.filter(p => p.kind === kind)
-    const Icon = TYPE_ICON[kind]
-    const from = pressings.length > 1 || pressings[0].priceMode === "min"
-    return {
-      label: TYPE_LABEL[kind],
-      price: `${from ? "from " : ""}${cart.format(cart.price(Math.min(...pressings.map(p => p.price))))}`,
-      icon:  <Icon />,
-      onClick: () => pressings.length === 1
-        ? setOpenProduct(pressings[0])
-        : railRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }),
-    }
-  })
+  const headerFormats = releaseFormats(formats, cart, pressings => pressings.length === 1
+    ? setOpenProduct(pressings[0])
+    : railRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }))
   const [openProduct, setOpenProduct] = useState<ShopProduct | null>(null)
   const { add: toast } = useToast()
   const [cartOpen, setCartOpen] = useState(false)

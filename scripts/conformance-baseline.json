@@ -158,10 +158,7 @@
   },
   "src/components/app/upload-music-dialog.tsx": {
     "ds/no-restyle": {
-      "<Badge \"bg-red-50 border-transparent\">": 1,
-      "<Button px-8>": 1,
-      "<Button px-4>": 1,
-      "<Button text-muted-foreground hover:text-foreground>": 3
+      "<Badge \"bg-red-50 border-transparent\">": 1
     },
     "ds/no-lookalike": {
       "<div rounded-full bg-secondary size-7 size-14>": 1,
