@@ -8,7 +8,7 @@
  *
  * It's composed from small primitives so each context (Home / Library /
  * Explore + their search states) is just a different arrangement:
- *   · MobileTitleRow   — big title + trailing (avatar or icon pills)
+ *   · MobileTitleRow   — big title (or the logo) + trailing (avatar or icon pills)
  *   · MobileSearchBar  — pill search input (+ optional Cancel / clear)
  *   · MobilePillTabs   — horizontal-scroll filter pills
  *   · MobileScopeToggle— 2-segment scope switch (Catalog / Library)
@@ -39,10 +39,20 @@ export function MobileHeader({ children, className }: { children: React.ReactNod
 }
 
 // ── Title row ────────────────────────────────────────────────────────
-export function MobileTitleRow({ title, trailing }: { title: string; trailing?: React.ReactNode }) {
+// `logo` stands in for the title's text (Home shows the brand, not its own
+// name). `title` stays required and remains the heading for a screen reader.
+// The logo sits outside the h1 because the h1 truncates, and that clips: the
+// mark swings past its own box while it spins.
+export function MobileTitleRow({ title, logo, trailing }: { title: string; logo?: React.ReactNode; trailing?: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-3 min-h-9">
-      <h1 className="text-2xlarge font-medium tracking-tight text-foreground truncate">{title}</h1>
+    // Fixed, not `min-h`: the title's line box (48px) is taller than anything
+    // beside it, so with a minimum the text set the height, and this row was
+    // 48 where Library's own (title ⇄ search field) is 40. The title and the
+    // avatar hopped on every change of tab. 40 is the search field's height.
+    <div className="flex items-center justify-between gap-3 h-10">
+      {logo
+        ? <><h1 className="sr-only">{title}</h1>{logo}</>
+        : <h1 className="text-2xlarge font-medium tracking-tight text-foreground truncate">{title}</h1>}
       {trailing && <div className="flex items-center gap-2 shrink-0">{trailing}</div>}
     </div>
   )
@@ -87,7 +97,13 @@ export function MobileSearchBar({
 }) {
   return (
     <div className="flex items-center gap-1">
-      <div className="flex flex-1 min-w-0 items-center gap-2 h-10 pointer-coarse:h-11 rounded-full bg-secondary pl-4 pr-3">
+      {/* 40 of paint (the ladder's `default`), 44 of target. An input cannot
+          carry a pseudo-element, so the pill is a `label` and carries it: a
+          tap just outside the paint still focuses the field. It used to grow
+          to 44 on a coarse pointer instead, a height on no ladder. The target
+          sits BEHIND the content (`isolate` + `-z-10`): on top, it would take
+          every tap meant for the text caret and the clear button. */}
+      <label className="relative isolate touch-target after:-z-10 flex flex-1 min-w-0 items-center gap-2 h-10 rounded-full bg-secondary pl-4 pr-3">
         <Search className="size-4 shrink-0 text-muted-foreground" />
         <input
           value={value}
@@ -95,13 +111,16 @@ export function MobileSearchBar({
           onFocus={onFocus}
           onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); onSubmit?.() } }}
           placeholder={placeholder}
+          // Explicit, or the wrapping label names the field "Clear" after
+          // the button inside it.
+          aria-label={placeholder}
           autoFocus={autoFocus}
           className="flex-1 min-w-0 self-stretch bg-transparent outline-none text-base font-normal text-foreground placeholder:text-muted-foreground"
         />
         {onClear && value
           ? <button type="button" onClick={onClear} aria-label="Clear" className="relative touch-target state-fade shrink-0 text-muted-foreground hover:text-foreground"><X className="size-4" /></button>
           : null}
-      </div>
+      </label>
       {onCancel && (
         <button type="button" onClick={onCancel} className="relative touch-target shrink-0 px-2 text-base font-normal text-primary-text">
           Cancel
@@ -141,22 +160,23 @@ export function MobilePillTabs({ tabs, value, onChange, className }: {
       "-mx-3 px-3 flex gap-2 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden",
       // Room for the pills' 44px hit areas INSIDE the scroll box, taken back
       // with a negative margin so the strip occupies the same space as
-      // before. Without it the 6px each target hangs past its 32px pill
+      // before. Without it the 2px each target hangs past its 40px pill
       // overflows the box on the cross axis — and a scroller that overflows
       // on one axis scrolls on both, which is what made the strip drift up
       // and down under a finger.
-      "py-1.5 -my-1.5 overflow-y-hidden",
+      "py-0.5 -my-0.5 overflow-y-hidden",
       className,
     )}>
       {tabs.map(t => (
         <Chip
           key={t.value}
-          /* `sm` (32px, 15px text), not the toolbar's `md` (40px, 19px): on a
-             phone three of these at `md` measure 458px against a 375px screen,
-             so the third tab is off-screen at rest and the strip reads as a
-             row of buttons rather than as a filter. `touch-target` keeps the
-             finger area at 44 while the paint comes down. */
-          size="sm"
+          /* `md`, the height of `MobileSearchBar` and of the desktop's
+             `ChipChoice`: the filter row and the search field are the same
+             row on neighbouring tabs, and a control at 32 beside one at 40
+             read as two systems. It was `sm` for a while so that three tabs
+             fit a 375px screen; fewer fit now, and the pill cut off at the
+             edge is what says the strip scrolls. */
+          size="md"
           selected={Array.isArray(value) ? value.includes(t.value) : t.value === value}
           count={t.count}
           aria-label={t.ariaLabel}

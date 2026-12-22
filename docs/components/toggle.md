@@ -86,10 +86,9 @@ its label plus padding, or `flex-1` of its group.
 
 ## Open questions
 
-- toggle.tsx:10 says standalone metrics "match Button sm" · Button's base
-  carries `pb-px` (the optical nudge) and `gap-2`; Toggle has no `pb-px` and
-  `gap-1.5` (toggle.tsx:36), so a Toggle beside a Button `sm` sits its label
-  1px lower and packs its glyph 2px tighter.
+- toggle.tsx says standalone metrics "match Button sm" · Button's base carries
+  `gap-2`, Toggle `gap-1.5`, so a Toggle beside a Button `sm` packs its glyph
+  2px tighter.
 - toggle.tsx:26 standalone `default` is `px-[18px] font-medium` (Button's),
   while the grouped `default` is `px-6 font-normal` (TabsList's,
   toggle.tsx:51) — the same `size="default"` word means two paddings and two

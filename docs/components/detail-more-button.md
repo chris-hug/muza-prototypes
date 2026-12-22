@@ -110,9 +110,8 @@ The cross-cutting phone-sheet rules — 12px gutter, `svh` not `dvh`,
 and are not repeated here. Note that this surface is a *menu*: it holds no
 field, so the keyboard never opens over it and the `--kb` budget never
 applies. What does carry over is the reason for a 12px-class gutter — a sheet
-spans the whole screen — which is why the action bands sit at `px-1` inside a
-popup with no padding of its own (a row's own `px-3` brings the glyph to 16px
-from the edge).
+spans the whole screen — which is why the pills sit at `px-3` and the rows
+at `px-1` plus their own `px-2`: cover, pills and row glyphs share one edge.
 
 ### Header — the entity, then breathing room
 
@@ -152,7 +151,7 @@ from the edge).
 ### Quick actions — three pills
 
 ```tsx
-<div className="flex items-stretch gap-2 px-1 pb-2">
+<div className="flex items-stretch gap-2 px-3 pb-2">
   {quick.map(a => <QuickAction {...a} />)}
 </div>
 ```
@@ -193,7 +192,7 @@ own glyph: one action, one mark.
 </div>
 ```
 
-A `SheetRow` is `flex w-full items-center gap-3 rounded-lg px-3 py-3
+A `SheetRow` is `flex w-full items-center gap-3 rounded-lg px-2 py-3
 text-base`, a `size-5` glyph in `text-muted-foreground` and the label in
 `text-foreground`; `hover:` and `focus-visible:` fill with `bg-muted`. There
 is no `active:` fill — the press is the app's ripple (see below). The source promises a **44px+ tap target**, and the arithmetic
@@ -455,9 +454,6 @@ muza", "Show in Finder" ("Show in Explorer" on Windows, "Show in folder" elsewhe
 - home.tsx:3114 · the preview renders Report in `text-destructive` · source
   marks only "Delete playlist" destructive; Report is a plain row
   (detail-more-button.tsx:276–277)
-- home.tsx:3082 / 3098 / 3106 · the preview uses `px-5` / `px-4` gutters ·
-  source: the header inherits `SheetHeader`'s `px-6` (sheet.tsx:134) while the
-  quick actions and rows sit at `px-1` (detail-more-button.tsx:365, 370)
 - DESIGN_SYSTEM.md:657 and home.tsx:3060 list the pills as "Share · Save ·
   (Edit / Play radio …)" · source's third pill on a non-owned album is Credits,
   and an owned playlist has Share · Add music · Edit info with no Save

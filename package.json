@@ -18,7 +18,7 @@
     "check:docs": "node scripts/check-docs.mjs",
     "check:visual": "node scripts/check-visual.mjs",
     "check:types": "react-router typegen && tsc --noEmit",
-    "check": "npm run check:docs && npm run check:types && npm run build",
+    "check": "node scripts/check-docs.mjs --all",
     "dev:lan": "react-router dev --host"
   },
   "dependencies": {

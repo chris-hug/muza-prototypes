@@ -173,7 +173,7 @@ function DatePicker({
               "duration-150 outline-none",
               // The sheet is full width, so the calendar grid inside gets the
               // room instead of staying pinned to a 288px card.
-              mobile && cn(sheetPopupClass, "p-4 data-open:zoom-in-100 data-open:slide-in-from-bottom-4"),
+              mobile && cn(sheetPopupClass, "px-3 py-4 data-open:zoom-in-100 data-open:slide-in-from-bottom-4"),
             )}
           >
             {/* Month navigation */}
@@ -181,7 +181,7 @@ function DatePicker({
               <button
                 type="button"
                 onClick={prevMonth}
-                className="p-1 rounded-lg hover:bg-accent text-foreground transition-colors"
+                className="-ml-1 p-1 rounded-lg hover:bg-accent text-foreground transition-colors"
                 aria-label="Previous month"
               >
                 <ChevronLeftIcon className="size-4" />
@@ -192,7 +192,7 @@ function DatePicker({
               <button
                 type="button"
                 onClick={nextMonth}
-                className="p-1 rounded-lg hover:bg-accent text-foreground transition-colors"
+                className="-mr-1 p-1 rounded-lg hover:bg-accent text-foreground transition-colors"
                 aria-label="Next month"
               >
                 <ChevronRightIcon className="size-4" />
@@ -241,7 +241,7 @@ function DatePicker({
               <Button
                 variant="ghost"
                 size="sm"
-                className="text-xsmall"
+                className="-ml-3 text-xsmall"
                 onClick={() => {
                   const t = new Date()
                   setViewYear(t.getFullYear())
@@ -255,7 +255,7 @@ function DatePicker({
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="text-xsmall text-muted-foreground"
+                  className="-mr-3 text-xsmall text-muted-foreground"
                   onClick={clearDate}
                 >
                   Clear

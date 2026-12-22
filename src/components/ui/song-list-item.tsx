@@ -589,7 +589,9 @@ export function SongListItem({
                     )}
                   </div>
                 </SheetHeader>
-                <div className="flex flex-col px-2 pb-4">
+                {/* 4 + the row's own 8 = the 12px gutter, so the icons stand
+                    under the cover in the header. */}
+                <div className="flex flex-col px-1 pb-4">
                   <SheetAction icon={<MenuHeart filled={inLibrary} />} label={libraryLabel} onClick={handleSongLibrary} />
                   {!hideAddToPlaylist && <SheetAction icon={<AddMusicIcon />} label="Add to playlist" onClick={handleAddToPlaylist} />}
                   {onArtistClick && !hideGoToArtist && <SheetAction icon={<Mic />}   label="Go to artist" onClick={onArtistClick} />}
@@ -739,7 +741,7 @@ function SheetAction({
           type="button"
           onClick={onClick}
           className={cn(
-            "flex w-full items-center gap-3 rounded-lg px-3 py-3 text-base text-left transition-colors hover:bg-muted active:bg-muted [&_svg]:size-5 [&_svg]:shrink-0 outline-none focus-visible:bg-muted",
+            "flex w-full items-center gap-3 rounded-lg px-2 py-3 text-base text-left transition-colors hover:bg-muted active:bg-muted [&_svg]:size-5 [&_svg]:shrink-0 outline-none focus-visible:bg-muted",
             destructive
               ? "text-destructive [&_svg]:text-destructive"
               : "text-foreground [&_svg]:text-muted-foreground",
@@ -825,10 +827,11 @@ export function TrackNumberPlayButton({
           h.play, "group-data-[playing]/tnpb:opacity-0",
         )}
       />
-      {/* Playing + rest → 3D wave. Original pattern: opacity
-           transition lives directly on `PlayingWave`'s root. */}
+      {/* Playing + rest → the turning logo. Always mounted for the
+           crossfade, so `active` keeps it still in every other row. */}
       <PlayingWave
         size={28}
+        active={playing}
         className={cn(
           "absolute text-foreground opacity-0 transition-opacity duration-150",
           "group-data-[playing]/tnpb:opacity-100", h.wave,

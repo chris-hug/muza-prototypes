@@ -23,7 +23,7 @@ Open [http://localhost:3001](http://localhost:3001).
   documenting a component.
 
 ```bash
-npm run check        # everything CI runs — docs, types, build
+npm run check        # everything CI runs — docs, types, build, rendered pages
 npm run check:docs   # just the doc gates (no install needed); what is open lands in CHECK_TODO.md
 npm run doc-rules    # advisory: rules that never got a contract line
 ```

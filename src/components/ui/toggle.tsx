@@ -4,6 +4,7 @@ import * as React from "react"
 import { Toggle as TogglePrimitive } from "@base-ui/react/toggle"
 
 import { cn } from "@/lib/utils"
+import { CONTROL_LABEL_LIFT } from "@/lib/control-size"
 
 // ─── Toggle ───────────────────────────────────────────────────────────────────
 //
@@ -22,9 +23,9 @@ interface ToggleProps extends TogglePrimitive.Props {
 }
 
 const STANDALONE_SIZE = {
-  sm:      "h-8 px-3 text-2xsmall font-normal",
-  default: "h-10 px-[18px] text-small font-medium",
-  lg:      "h-12 px-10 text-small font-medium",
+  sm:      `h-8 px-3 text-2xsmall font-normal ${CONTROL_LABEL_LIFT.sm}`,
+  default: `h-10 px-[18px] text-small font-medium ${CONTROL_LABEL_LIFT.default}`,
+  lg:      `h-12 px-10 text-small font-medium ${CONTROL_LABEL_LIFT.lg}`,
 } as const
 
 function Toggle({ className, size = "sm", ...props }: ToggleProps) {
@@ -53,6 +54,9 @@ function Toggle({ className, size = "sm", ...props }: ToggleProps) {
         // group's data-size. Mirrors how TabsTrigger reads from TabsList.
         "group-data-[size]/toggle-group:h-full group-data-[size]/toggle-group:flex-1",
         "group-data-[size=sm]/toggle-group:px-3 group-data-[size=sm]/toggle-group:text-2xsmall group-data-[size=sm]/toggle-group:font-normal",
+        // `pb-[3px]` is CONTROL_LABEL_LIFT.default, spelled out because
+        // Tailwind needs the whole class: the item is 40px in a 48px group.
+        "group-data-[size=default]/toggle-group:pb-[3px]",
         "group-data-[size=default]/toggle-group:px-6 group-data-[size=default]/toggle-group:text-small group-data-[size=default]/toggle-group:font-normal",
         "group-data-[size=lg]/toggle-group:px-8 group-data-[size=lg]/toggle-group:text-small group-data-[size=lg]/toggle-group:font-medium",
 

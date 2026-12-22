@@ -14,7 +14,8 @@ export const AddMusicIcon = ({ className, style }: IconProps) => (
     viewBox="0 0 16 16"
     fill="none"
     stroke="currentColor"
-    strokeWidth={1.33}
+    /* The app's 1.5 on Lucide's 24px grid, on this 16px one. */
+    strokeWidth={1}
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"

@@ -845,7 +845,7 @@ function VerificationStepper({ current }: { current: VerificationStep }) {
                 )}
               >
                 {isDone
-                  ? <Check className="size-4" strokeWidth={2.5} />
+                  ? <Check className="size-4" />
                   : isActive && s.id === "review"
                   ? <Loader2 className="size-4 animate-spin" />
                   : <span className="text-xsmall font-medium tabular-nums">{i + 1}</span>}

@@ -184,6 +184,21 @@ const RULES = [
     },
     skip: p => !p.startsWith("src/components/app/"),
   },
+  /* Everywhere, components included: the weight is the app's, not theirs. */
+  {
+    id: "ds/icon-stroke",
+    contract: "One stroke weight for every icon, set once in app/root.tsx — DESIGN_SYSTEM.md § Icons",
+    why: "Set per icon, whichever one is forgotten falls back to Lucide's 2 and reads bolder than its neighbours.",
+    scan(code) {
+      const names = [...code.matchAll(/import\s*\{([^}]*)\}\s*from\s*"lucide-react"/g)]
+        .flatMap(m => m[1].split(",").map(n => n.trim().split(" as ").at(-1).trim())).filter(Boolean)
+      // `Icon` is what a component from a list is called (`const Icon = tab.icon`).
+      const hits = [...code.matchAll(new RegExp(`<(${[...names, "Icon"].join("|")})\\b[^>]*?\\bstrokeWidth=\\{[^}]*\\}`, "gs"))]
+        .map(m => `<${m[1]} ${m[0].match(/strokeWidth=\{[^}]*\}/)[0]}>`)
+      return [...hits, ...(code.match(/\bstroke-(?:\[[\d.]|\d)[\w.\]]*/g) ?? [])]
+    },
+    skip: p => p === "app/root.tsx",
+  },
   {
     id: "ds/no-hand-surface",
     contract: "A status surface is an Alert or a Badge, never a box painted with the surface token — alert.md",
@@ -242,7 +257,7 @@ const DS_BASELINE = {
   "src/components/app/purchases-view.tsx": [{ rule: "ds/no-restyle", note: "Predates the rule. font-normal on a Button: labels are medium; drop it." }],
   "src/components/app/report-view.tsx": [{ rule: "ds/no-restyle", note: "Predates the rule. Segment TabsList with its own gap and a border: use `default` as it ships, or add the bordered segment as a variant." }],
   "src/components/app/settings-view.tsx": [{ rule: "ds/no-restyle", note: "Predates the rule. Line tabs with hand padding (px-4 pb-3 text-small): the strip as Shop used it before it moved to pills; use `line` as it ships." }],
-  "src/components/app/studio-music.tsx": [{ rule: "ds/no-restyle", note: "Predates the rule. Three Buttons re-sized or re-inked by hand (h-7, muted ghost, font-normal): map each to a size step or a variant. (The 56px Upload button went when it became a SplitButton.)" }],
+  "src/components/app/studio-music.tsx": [{ rule: "ds/no-restyle", note: "Predates the rule. Three Buttons re-sized or re-inked by hand (h-7, muted ghost, font-normal): map each to a size step or a variant. (The 56px Upload button went when it became a SplitButton.) The search Input fills in while a query is active: Orders and Shop do the same behind an arrow handler the scan stops at, so settle all three as one state on Input." }],
   "src/components/app/subscription-dialogs.tsx": [{ rule: "ds/no-restyle", note: "Predates the rule. font-normal on a Button: drop it." }],
   "src/components/app/transfer-view.tsx": [{ rule: "ds/no-restyle", note: "Predates the rule. pl-8 on Input for a currency prefix: Input needs a leading-adornment slot like the icon one." }],
   "src/components/app/upload-music-dialog.tsx": [{ rule: "ds/no-restyle", note: "Predates the rule. A Badge painted bg-red-50, Buttons with hand padding, a muted ghost: four separate fixes." }, { rule: "ds/no-hand-surface", note: "Match-result pill painted with bg-warning-surface: a Badge variant, not a box." }],

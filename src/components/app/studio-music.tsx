@@ -24,6 +24,7 @@ import {
   Settings2, ChevronDown,
   Download, Eye, Library, Pencil, Play, Search, Upload, X, Laptop, ChevronLeft } from "lucide-react"
 import { UploadMusicDialog } from "@/components/app/upload-music-dialog"
+import { FilterSheet, type FilterSection } from "@/components/app/filter-sheet"
 import { EditReleaseDialog } from "@/components/app/edit-release-dialog"
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip"
 import { getAlbumDetail, hasAlbumDetail, registerAlbums } from "@/lib/album-catalog"
@@ -763,7 +764,7 @@ function UploadOnDesktop({ onBack }: { onBack: () => void }) {
   return (
     <div className="flex flex-col h-full px-page">
       <div className="shrink-0 pt-4 pb-2">
-        <Button variant="ghost" size="sm" onClick={onBack} className="-ml-2 gap-1.5 text-muted-foreground">
+        <Button variant="ghost" size="sm" onClick={onBack} className="-ml-3 gap-1.5 text-muted-foreground">
           <ChevronLeft className="size-4" />
           My Music
         </Button>
@@ -771,7 +772,7 @@ function UploadOnDesktop({ onBack }: { onBack: () => void }) {
 
       <div className="flex-1 flex flex-col items-center justify-center text-center gap-6 pb-24 max-w-sm mx-auto">
         <div className="flex items-center justify-center size-16 rounded-2xl bg-muted">
-          <Laptop className="size-7 text-foreground" strokeWidth={1.5} />
+          <Laptop className="size-7 text-foreground" />
         </div>
         <div className="flex flex-col gap-2">
           <h2 className="text-large font-medium text-foreground">Let’s do this on desktop</h2>
@@ -930,6 +931,11 @@ export function StudioMusicView({ onOpenUpload }: { onOpenUpload?: () => void })
     sortDir,
   )
 
+  function clearFilters() {
+    setTypeFilters(new Set()); setStatusFilter("all"); setArtistFilters(new Set())
+    setLabelFilters(new Set()); setMonetisationFilters(new Set()); setIssueFilters(new Set())
+  }
+
   const anyFilter =
     typeFilters.size > 0 || statusFilter !== "all" || artistFilters.size > 0 ||
     labelFilters.size > 0 || monetisationFilters.size > 0 || issueFilters.size > 0 || q.length > 0
@@ -970,6 +976,62 @@ export function StudioMusicView({ onOpenUpload }: { onOpenUpload?: () => void })
     </>
   )
 
+  // The same six filters as the desktop row, as sections of the phone's
+  // filter sheet: short lists first, the artists (the longest) last.
+  const toggled = <T extends string>(set: Set<T>, v: string) => {
+    const next = new Set(set)
+    if (!next.delete(v as T)) next.add(v as T)
+    return next
+  }
+  const filterSections: FilterSection[] = [
+    {
+      label: "Needs attention",
+      options: (Object.keys(ISSUE_LABELS) as ReleaseIssue[]).map(i => ({ value: i, label: ISSUE_LABELS[i] })),
+      selected: issueFilters,
+      onToggle: v => setIssueFilters(prev => toggled(prev, v)),
+    },
+    {
+      label: "Type",
+      options: (["album", "single", "ep"] as ContentType[]).map(t => ({ value: t, label: CONTENT_TYPE_LABELS[t] })),
+      selected: typeFilters,
+      onToggle: v => setTypeFilters(prev => toggled(prev, v)),
+    },
+    {
+      // Single-select, as on desktop: a release is public or private.
+      label: "Status",
+      options: (["public", "private"] as ReleaseStatus[]).map(v => ({ value: v, label: STATUS_LABELS[v] })),
+      selected: new Set(statusFilter === "all" ? [] : [statusFilter]),
+      onToggle: v => setStatusFilter(prev => prev === v ? "all" : v as ReleaseStatus),
+    },
+    {
+      label: "Monetisation",
+      options: MONETISATION_KINDS.map(k => ({ value: k, label: MONETISATION_KIND_LABELS[k] })),
+      selected: monetisationFilters,
+      onToggle: v => setMonetisationFilters(prev => toggled(prev, v)),
+    },
+    {
+      label: "Label",
+      options: labels.map(l => ({ value: l, label: l })),
+      selected: labelFilters,
+      onToggle: v => setLabelFilters(prev => toggled(prev, v)),
+    },
+    {
+      label: "Artist",
+      options: artists.map(a => ({ value: a, label: a })),
+      selected: artistFilters,
+      onToggle: v => setArtistFilters(prev => toggled(prev, v)),
+    },
+  ]
+
+  const searchProps = {
+    value: searchQuery,
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value),
+    onClear: () => setSearchQuery(""),
+    placeholder: "Search your music",
+    "aria-label": "Search your music",
+    startIcon: <Search />,
+  }
+
   if (desktopOnly) return <UploadOnDesktop onBack={() => setDesktopOnly(false)} />
 
   return (
@@ -996,13 +1058,15 @@ export function StudioMusicView({ onOpenUpload }: { onOpenUpload?: () => void })
               prototype yet, so it says so instead of opening something empty.
 
               On a phone there is NO menu: uploading is not possible there at
-              all, so the one icon button goes straight to the "open this on
-              a computer" notice (`requestUpload`). A sheet offering two ways
-              to do something neither of which works would be a longer road
-              to the same notice. */}
+              all, so the one button says so and goes to the "open this on a
+              computer" notice (`requestUpload`). It was a bare upload icon,
+              which promised an upload and only explained after the tap. A
+              sheet offering two ways to do something neither of which works
+              would be a longer road to the same notice. */}
           {isMobile ? (
-            <Button size="icon-lg" aria-label="Upload music" onClick={requestUpload}>
+            <Button onClick={requestUpload}>
               <Upload />
+              Upload on desktop
             </Button>
           ) : (
             <SplitButton onClick={requestUpload} menu={uploadMenu} menuLabel="More upload options">
@@ -1032,68 +1096,77 @@ export function StudioMusicView({ onOpenUpload }: { onOpenUpload?: () => void })
            ("Search your musi"). Widened in place it stopped where the filter
            group stops, short of "Set columns" and of the table's right edge;
            out here it lines up with both edges of the table. */}
-      <Input
-        size="default"
-        value={searchQuery}
-        onChange={e => setSearchQuery(e.target.value)}
-        onClear={() => setSearchQuery("")}
-        placeholder="Search your music"
-        startIcon={<Search />}
-        className={cn("w-full", searchQuery && "bg-muted border-foreground/40")}
-      />
-      <div className="flex items-start gap-3">
+      {/* On a phone the filters are one button at the end of this row, both
+          40 tall (see `FilterSheet`), and the filter row below is gone. What
+          is picked stays readable in the chips. */}
+      <div className="flex items-center gap-2">
+        <Input {...searchProps} size="default" />
+        {isMobile && (
+          <FilterSheet
+            sections={filterSections}
+            onClear={clearFilters}
+            resultLabel={`Show ${filtered.length} ${filtered.length === 1 ? "release" : "releases"}`}
+          />
+        )}
+      </div>
+      <div className="hidden items-start gap-3 sm:flex">
 
         {/* LEFT — filters */}
         <div className="flex items-start gap-2 flex-1 flex-wrap">
 
-          {/* Status — single-select, radio visual */}
-          <FilterButton label="Status" active={statusFilter !== "all"}>
-            <DropdownMenuContent align="start">
-              {(["public", "private"] as ReleaseStatus[]).map(s => (
-                <div
-                  key={s}
-                  role="option"
-                  aria-selected={statusFilter === s}
-                  tabIndex={0}
-                  onClick={() => setStatusFilter(prev => prev === s ? "all" : s)}
-                  onKeyDown={e => { if (e.key === "Enter" || e.key === " ") setStatusFilter(prev => prev === s ? "all" : s) }}
-                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xsmall text-foreground hover:bg-accent hover:text-accent-foreground transition-colors cursor-default select-none"
-                >
-                  <RadioIndicator checked={statusFilter === s} />
-                  {STATUS_LABELS[s]}
-                </div>
-              ))}
-            </DropdownMenuContent>
-          </FilterButton>
+          {!isMobile && (
+            <>
+              {/* Status — single-select, radio visual */}
+              <FilterButton label="Status" active={statusFilter !== "all"}>
+                <DropdownMenuContent align="start">
+                  {(["public", "private"] as ReleaseStatus[]).map(s => (
+                    <div
+                      key={s}
+                      role="option"
+                      aria-selected={statusFilter === s}
+                      tabIndex={0}
+                      onClick={() => setStatusFilter(prev => prev === s ? "all" : s)}
+                      onKeyDown={e => { if (e.key === "Enter" || e.key === " ") setStatusFilter(prev => prev === s ? "all" : s) }}
+                      className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-xsmall text-foreground hover:bg-accent hover:text-accent-foreground transition-colors cursor-default select-none"
+                    >
+                      <RadioIndicator checked={statusFilter === s} />
+                      {STATUS_LABELS[s]}
+                    </div>
+                  ))}
+                </DropdownMenuContent>
+              </FilterButton>
 
-          {/* Monetisation — multi-select */}
-          <MonetisationMultiSelect
-            selected={monetisationFilters}
-            onChange={setMonetisationFilters}
-          />
+              {/* Monetisation — multi-select */}
+              <MonetisationMultiSelect
+                selected={monetisationFilters}
+                onChange={setMonetisationFilters}
+              />
 
-          {/* Artist — multi-select combobox */}
-          <ArtistMultiSelect
-            options={artists}
-            selected={artistFilters}
-            onChange={setArtistFilters}
-          />
+              {/* Artist — multi-select combobox */}
+              <ArtistMultiSelect
+                options={artists}
+                selected={artistFilters}
+                onChange={setArtistFilters}
+              />
 
-          {/* Label — multi-select */}
-          <LabelMultiSelect
-            options={labels}
-            selected={labelFilters}
-            onChange={setLabelFilters}
-          />
+              {/* Label — multi-select */}
+              <LabelMultiSelect
+                options={labels}
+                selected={labelFilters}
+                onChange={setLabelFilters}
+              />
 
-          {/* Content Type — multi-select */}
-          <ContentTypeMultiSelect
-            selected={typeFilters}
-            onChange={setTypeFilters}
-          />
+              {/* Content Type — multi-select */}
+              <ContentTypeMultiSelect
+                selected={typeFilters}
+                onChange={setTypeFilters}
+              />
 
-          {/* What still needs the uploader — see `ReleaseIssue` */}
-          <IssueMultiSelect selected={issueFilters} onChange={setIssueFilters} />
+              {/* What still needs the uploader — see `ReleaseIssue` */}
+              <IssueMultiSelect selected={issueFilters} onChange={setIssueFilters} />
+            </>
+          )}
+
         </div>
 
 
@@ -1156,7 +1229,7 @@ export function StudioMusicView({ onOpenUpload }: { onOpenUpload?: () => void })
       {anyFilter && (
         <div className="shrink-0 flex items-center gap-1.5 px-page pb-3 flex-wrap">
           <button
-            onClick={() => { setTypeFilters(new Set()); setStatusFilter("all"); setArtistFilters(new Set()); setLabelFilters(new Set()); setMonetisationFilters(new Set()); setIssueFilters(new Set()); setSearchQuery("") }}
+            onClick={() => { clearFilters(); setSearchQuery("") }}
             className="text-xsmall font-normal text-muted-foreground hover:text-foreground transition-colors mr-1 shrink-0"
           >
             Clear all
@@ -1236,13 +1309,13 @@ export function StudioMusicView({ onOpenUpload }: { onOpenUpload?: () => void })
 
       {/* ── Body — table on desktop, card list on mobile ─────────────── */}
       {isMobile ? (
-        <div className="flex-1 overflow-auto px-4 pb-10">
+        <div className="flex-1 overflow-auto px-page pb-10">
           {filtered.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-20 gap-2">
               <p className="text-small font-normal text-muted-foreground">No releases match the current filters.</p>
               {anyFilter && (
                 <button
-                  onClick={() => { setTypeFilters(new Set()); setStatusFilter("all"); setArtistFilters(new Set()); setLabelFilters(new Set()); setMonetisationFilters(new Set()); setIssueFilters(new Set()); setSearchQuery("") }}
+                  onClick={() => { clearFilters(); setSearchQuery("") }}
                   className="text-xsmall font-normal text-muted-foreground hover:text-foreground underline underline-offset-2 transition-colors"
                 >
                   Clear filters
@@ -1327,7 +1400,7 @@ export function StudioMusicView({ onOpenUpload }: { onOpenUpload?: () => void })
                     <p className="text-small font-normal text-muted-foreground">No releases match the current filters.</p>
                     {anyFilter && (
                       <button
-                        onClick={() => { setTypeFilters(new Set()); setStatusFilter("all"); setArtistFilters(new Set()); setLabelFilters(new Set()); setMonetisationFilters(new Set()); setIssueFilters(new Set()); setSearchQuery("") }}
+                        onClick={() => { clearFilters(); setSearchQuery("") }}
                         className="text-xsmall font-normal text-muted-foreground hover:text-foreground underline underline-offset-2 transition-colors"
                       >
                         Clear filters

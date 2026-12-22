@@ -223,8 +223,8 @@ export function SearchResultsView({ query }: { query: string }) {
 
       {/* Category filter — pills at every width, because a category narrows
           these results rather than opening another page. Both are the same
-          Chip: `ChipChoice` at 40px on desktop, `MobilePillTabs` at 32px in
-          the footer-nav layout. One gate, so exactly one exists at any width. */}
+          Chip at 40px: `ChipChoice` on desktop, `MobilePillTabs` in the
+          footer-nav layout. One gate, so exactly one exists at any width. */}
       {!footerNav ? (
         <ChipChoice
           aria-label="Filter results"

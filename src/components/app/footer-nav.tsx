@@ -120,7 +120,7 @@ export function FooterNav({ activeNav, onNavChange, className }: FooterNavProps)
               aria-current={isActive ? "page" : undefined}
               className={tabButtonClass(isActive)}
             >
-              <Icon className="size-6" strokeWidth={isActive ? 2.25 : 2} />
+              <Icon className="size-6" />
             </button>
           )
         })}
@@ -138,13 +138,14 @@ export function FooterNav({ activeNav, onNavChange, className }: FooterNavProps)
               />
             }
           >
-            <Sliders className="size-6" strokeWidth={studioActive ? 2.25 : 2} />
+            <Sliders className="size-6" />
           </SheetTrigger>
           <SheetContent side="bottom">
             <SheetHeader>
               <SheetTitle>Studio</SheetTitle>
             </SheetHeader>
-            <div className="flex flex-col px-2 pb-4">
+            {/* 4 + the row's own 8 = the 12px gutter, in line with the title. */}
+            <div className="flex flex-col px-1 pb-4">
               {STUDIO_ITEMS.map(item => {
                 const Icon = item.icon
                 const active = activeNav === item.target
@@ -156,7 +157,7 @@ export function FooterNav({ activeNav, onNavChange, className }: FooterNavProps)
                         type="button"
                         onClick={() => onNavChange(item.target)}
                         className={cn(
-                          "flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left outline-none transition-colors",
+                          "flex w-full items-center gap-3 rounded-lg px-2 py-3 text-left outline-none transition-colors",
                           "hover:bg-muted active:bg-muted focus-visible:bg-muted",
                           "[&_svg]:size-5 [&_svg]:shrink-0",
                           active ? "[&_svg]:text-foreground" : "[&_svg]:text-muted-foreground",

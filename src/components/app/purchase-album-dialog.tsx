@@ -384,7 +384,7 @@ export function PurchaseAlbumDialog({
                  though it's in a dialog. Centered icon + bold "You
                  own X" + soft confirmation line below. */}
             <div className="flex flex-col items-center gap-3 text-center">
-              <CircleCheck className="size-10 text-primary-text" strokeWidth={1.5} />
+              <CircleCheck className="size-10 text-primary-text" />
               <p className="text-xlarge font-medium text-foreground">
                 {upgradeMode
                   ? `Your files for ${album.title} are ready`

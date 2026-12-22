@@ -88,7 +88,7 @@ function DropdownMenuContent({
         side="bottom"
         showCloseButton={false}
         className={cn(
-          "rounded-t-[28px] px-2 pb-[max(12px,env(safe-area-inset-bottom))] max-h-[80vh]",
+          "rounded-t-[28px] px-1 pb-[max(12px,env(safe-area-inset-bottom))] max-h-[80svh]",
           className,
         )}
       >
@@ -143,7 +143,7 @@ function DropdownMenuLabel({
       data-inset={inset}
       className={cn(
         mode === "sheet"
-          ? "px-3 pt-2 pb-1 text-xsmall font-normal text-muted-foreground"
+          ? "px-2 pt-2 pb-1 text-xsmall font-normal text-muted-foreground"
           : "px-2.5 py-1.5 text-xsmall font-normal text-muted-foreground data-inset:pl-8",
         className
       )}
@@ -207,16 +207,17 @@ function DropdownMenuItem({
             type="button"
             onClick={onClick as React.MouseEventHandler<HTMLButtonElement> | undefined}
             className={cn(
-              // 18 (the sheet) − 8 (its side padding) = 10. It used to be
-              // `rounded-xl` (16), all but the sheet's own corner, so a
-              // pressed row looked like it was fighting its container.
+              // `rounded-md`, well under the sheet's own corner: at
+              // `rounded-xl` a pressed row looked like it was fighting its
+              // container. `px-2` plus the sheet's `px-1` puts the glyph on
+              // the 12px gutter every phone sheet shares.
               // The icon rules reach DIRECT children only. `[&_svg]` reached
               // every glyph in the row, including one inside a control the row
               // happens to contain — which is how a checked `Checkbox` in a
               // multi-select ended up with a muted-foreground tick on its
               // primary fill: dark on blue, unreadable, and nothing to do with
               // this row's own leading icon.
-              "flex w-full items-center gap-3 rounded-md px-3 py-3 text-base font-normal text-foreground text-left transition-colors active:bg-muted [@media(hover:hover)]:hover:bg-muted outline-none focus-visible:bg-muted disabled:opacity-50 disabled:pointer-events-none [&>svg]:size-5 [&>svg]:shrink-0 [&>svg:not([data-saved])]:text-muted-foreground",
+              "flex w-full items-center gap-3 rounded-md px-2 py-3 text-base font-normal text-foreground text-left transition-colors active:bg-muted [@media(hover:hover)]:hover:bg-muted outline-none focus-visible:bg-muted disabled:opacity-50 disabled:pointer-events-none [&>svg]:size-5 [&>svg]:shrink-0 [&>svg:not([data-saved])]:text-muted-foreground",
               variant === "destructive" && "text-destructive [&>svg]:text-destructive",
               description != null && describedSheetClass,
               className,

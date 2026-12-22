@@ -101,9 +101,11 @@ export function CartDrawer({
        which serves the bottom sheets). */
     <Sheet open={open} onOpenChange={onOpenChange} swipeDirection="right">
       <SheetContent side="right" className="w-full max-w-[640px] p-0 gap-0">
-        {/* Explicit `pl-* pr-14` (not `px-*`) so tailwind-merge fully replaces
-             the default `px-6` and the close button keeps its room. */}
-        <SheetHeader className="pl-4 pr-14 sm:pl-8">
+        {/* The sheet's 12px gutter on a phone, 32 from 640, where the drawer
+             has room. `pr-14` clears the absolutely positioned ✕, and is
+             repeated at `sm:` because the header's own `sm:px-6` would
+             otherwise win there. */}
+        <SheetHeader className="pl-3 pr-14 sm:pl-8 sm:pr-14">
           <SheetTitle>Your cart</SheetTitle>
           {!empty && (
             <p className="text-small text-muted-foreground">
@@ -112,7 +114,7 @@ export function CartDrawer({
           )}
         </SheetHeader>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-8">
+        <div className="min-h-0 flex-1 overflow-y-auto px-3 py-6 sm:px-8">
           {empty ? (
             <EmptyState onClose={() => onOpenChange(false)} />
           ) : (
@@ -144,7 +146,7 @@ export function CartDrawer({
         </div>
 
         {!empty && (
-          <SheetFooter className="gap-4 px-4 py-5 sm:px-8">
+          <SheetFooter className="gap-4 px-3 py-5 sm:px-8">
             {cart.payableLines.length > 0 ? (
               <CheckoutTotal />
             ) : (

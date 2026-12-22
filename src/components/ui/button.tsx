@@ -4,6 +4,7 @@ import { Button as ButtonPrimitive } from "@base-ui/react/button"
 import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
+import { CONTROL_LABEL_LIFT } from "@/lib/control-size"
 
 const buttonVariants = cva(
   // Base — pill shape, Founders Grotesk, smooth transitions
@@ -98,7 +99,7 @@ const buttonVariants = cva(
         // ends up fighting itself. 1px is the whole correction. Only this
         // size: `sm`/`lg` are a different metric, and the icon sizes have no
         // baseline to answer to.
-        default:    "h-10 px-[18px] text-small font-medium pb-[3px]",
+        default:    `h-10 px-[18px] text-small font-medium ${CONTROL_LABEL_LIFT.default}`,
         sm:         "h-8 px-3 text-2xsmall font-normal",
         lg:         "h-12 px-10 text-small font-medium",
         icon:       "size-10",

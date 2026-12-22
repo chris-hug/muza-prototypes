@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils"
    press pointed at the sidebar's own accent. */
 import { useCreatePlaylist } from "@/lib/create-playlist-context"
 import { Button } from "@/components/ui/button"
-import { LogoHorizontal, LogoMark } from "@/components/ui/logo"
+import { LogoHorizontalAnimated, LogoMarkAnimated } from "@/components/app/logo-animated"
 import { FeedbackDialog } from "@/components/app/feedback-dialog"
 import {
   Home, Compass, ListMusic, Disc3, Mic, Music2,
@@ -327,8 +327,8 @@ export function Sidebar({
              shrunk to ~98% (h-7 → h-[27px]). */}
         <div className={cn("mb-6 flex items-center", collapsed ? "justify-center -mt-1.5" : "px-1")}>
           {collapsed
-            ? <LogoMark className="h-[27px] w-auto" />
-            : <LogoHorizontal className="h-[22px] w-auto" />
+            ? <LogoMarkAnimated height={27} spinKey={currentActive} className="text-foreground" />
+            : <LogoHorizontalAnimated height={22} spinKey={currentActive} />
           }
         </div>
 

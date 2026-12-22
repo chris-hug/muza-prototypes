@@ -140,7 +140,7 @@ interface Action {
 function SheetRow({ icon, label, destructive, onClick, keepOpen, dismiss = true }: Action & { dismiss?: boolean }) {
   const cls = cn(
     "press-ripple relative [--press-fill:var(--press-on-muted)]",
-    "flex w-full items-center gap-3 rounded-lg px-3 py-3 text-base text-left transition-colors",
+    "flex w-full items-center gap-3 rounded-lg px-2 py-3 text-base text-left transition-colors",
     "hover:bg-muted outline-none focus-visible:bg-muted",
     "[&_svg]:size-5 [&_svg]:shrink-0",
     destructive
@@ -396,7 +396,7 @@ export function DetailMenuSheetBody({ standalone = false, ...props }: DetailMore
       </div>
 
       {/* Quick actions. */}
-      <div className="flex items-stretch gap-2 px-1 pb-2">
+      <div className="flex items-stretch gap-2 px-3 pb-2">
         {quick.map((a, i) => <QuickAction key={`${a.label}-${i}`} {...a} dismiss={!standalone} />)}
       </div>
 
@@ -447,7 +447,7 @@ export function DetailMenuSurface(props: DetailMoreButtonProps & { className?: s
     // Same edges as the live sheet (`side="bottom"`: `border-t`, top corners
     // rounded, no side borders — it spans the window). Width comes from the
     // container: the frame's window at a phone chip, or whatever box it sits in.
-    <div className={cn("w-full rounded-t-[28px] border-t border-border bg-popover shadow-xl overflow-hidden px-2 pt-3 pb-[max(12px,env(safe-area-inset-bottom))]", props.className)}>
+    <div className={cn("w-full rounded-t-[28px] border-t border-border bg-popover shadow-xl overflow-hidden pt-3 pb-[max(12px,env(safe-area-inset-bottom))]", props.className)}>
       {/* The sheet's drag handle, for the eye — there is nothing to drag. */}
             <DetailMenuSheetBody {...props} standalone />
     </div>

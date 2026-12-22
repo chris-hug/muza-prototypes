@@ -2,7 +2,7 @@
 
 /*
  * AnimatedMark — a sharp, faux-3D rotating mark (test alternative to the
- * blurry AnimatedLogo). Imitates the Muza logo's sense of PERSPECTIVE without
+ * blurry AnimatedLogo, the CSS-3D hero logo LogoCarousel has since replaced). Imitates the Muza logo's sense of PERSPECTIVE without
  * any real 3D or blur:
  *
  *   · N vertical bars orbit a shared vertical axis (a carousel). Each bar's

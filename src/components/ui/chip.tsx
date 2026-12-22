@@ -5,6 +5,7 @@ import { XIcon } from "lucide-react"
 import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
+import { CONTROL_LABEL_LIFT } from "@/lib/control-size"
 import { Badge } from "@/components/ui/badge"
 
 // ─── Chip ─────────────────────────────────────────────────────────────────────
@@ -67,7 +68,7 @@ const chipVariants = cva(
         //      Library filter bars). h-10 matches Button `default`
         //      so it can sit in a toolbar next to a sort button +
         //      view toggle and read as one row.
-        md: "h-10 px-4 text-small",
+        md: `h-10 px-4 text-small ${CONTROL_LABEL_LIFT.default}`,
       },
     },
     defaultVariants: {

@@ -301,6 +301,9 @@ function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
         "group-data-[variant=default]/tabs-list:border group-data-[variant=default]/tabs-list:border-transparent",
         // Size-specific padding & typography (only applied when variant=default since data-size is only set then)
         "group-data-[size=sm]/tabs-list:px-3 group-data-[size=sm]/tabs-list:text-2xsmall group-data-[size=sm]/tabs-list:font-normal",
+        // `pb-[3px]` is CONTROL_LABEL_LIFT.default, spelled out because
+        // Tailwind needs the whole class: the tab is 40px in a 48px track.
+        "group-data-[size=default]/tabs-list:pb-[3px]",
         "group-data-[size=default]/tabs-list:px-6 group-data-[size=default]/tabs-list:text-small group-data-[size=default]/tabs-list:font-normal",
         "group-data-[size=lg]/tabs-list:px-8 group-data-[size=lg]/tabs-list:text-small group-data-[size=lg]/tabs-list:font-medium",
         "group-data-[variant=default]/tabs-list:text-muted-foreground",
@@ -336,6 +339,7 @@ function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
         // ── Pill variant ────────────────────────────────────────────────
         "group-data-[variant=pill]/tabs-list:rounded-full",
         "group-data-[variant=pill]/tabs-list:h-[38px] group-data-[variant=pill]/tabs-list:px-[18px]",
+        "group-data-[variant=pill]/tabs-list:pb-[3px]",
         "group-data-[variant=pill]/tabs-list:text-small group-data-[variant=pill]/tabs-list:font-medium",
         "group-data-[variant=pill]/tabs-list:text-muted-foreground",
         /* Hover fills an INACTIVE pill only. The active fill is the

@@ -456,7 +456,7 @@ export function ReportView({ embedded = false }: { embedded?: boolean }) {
         {/* KPI strip — open, no card. Leads on mobile (order-1), 2-up grid;
              4-up and tucked under the chart on desktop. */}
         <div className="flex flex-col gap-1 order-1 lg:order-2 lg:-mt-3">
-          <span className="text-xsmall text-muted-foreground px-1">{PERIOD_LABEL[period]}</span>
+          <span className="text-xsmall text-muted-foreground">{PERIOD_LABEL[period]}</span>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             <KpiCard label="Listeners"         value={kpi.listeners} delta={kpi.listenersDelta} icon={<Users      className="size-4" />} />
             <KpiCard label="Streams"           value={kpi.streams}   delta={kpi.streamsDelta}   icon={<Activity   className="size-4" />} />
@@ -472,7 +472,7 @@ export function ReportView({ embedded = false }: { embedded?: boolean }) {
 
         {/* Track Ranking */}
         <div className="flex flex-col gap-2">
-          <div className="flex items-center gap-2 px-1">
+          <div className="flex items-center gap-2">
             <h2 className="text-xlarge font-medium text-foreground text-balance">Track Ranking</h2>
             <RangeDropdown value={trackRange} onChange={setTrackRange} />
           </div>
@@ -516,7 +516,7 @@ export function ReportView({ embedded = false }: { embedded?: boolean }) {
 
         {/* Album Ranking */}
         <div className="flex flex-col gap-2">
-          <div className="flex items-center gap-2 px-1">
+          <div className="flex items-center gap-2">
             <h2 className="text-xlarge font-medium text-foreground text-balance">Album Ranking</h2>
             <RangeDropdown value={albumRange} onChange={setAlbumRange} />
           </div>
@@ -557,7 +557,7 @@ export function ReportView({ embedded = false }: { embedded?: boolean }) {
 
         {/* Playlist Reach — always total, not period-filtered */}
         <div className="flex flex-col gap-2">
-          <div className="flex items-center gap-2 px-1">
+          <div className="flex items-center gap-2">
             <h2 className="text-xlarge font-medium text-foreground text-balance">Playlist Reach</h2>
           </div>
           <div className="hidden sm:block bg-background border border-border rounded-xl overflow-hidden">

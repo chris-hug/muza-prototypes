@@ -153,10 +153,10 @@ the script.
 ## Running them
 
 ```bash
-npm run check        # everything CI runs — docs, types, build
+npm run check        # everything CI runs — docs, types, build, rendered pages
 npm run check:docs   # just the doc gates (~1s, no dependencies needed)
 npm run doc-rules    # advisory, not in `check` — run it during a doc pass
-npm run check:visual -- "/?page=…"   # the browser checks, on the pages you name — needs `npm run dev` and Chrome; not in CI
+npm run check:visual -- "/?page=…"   # only the rendered page, only these pages, on the dev server; without a page, all of them
 ```
 
 CI calls the same scripts rather than repeating their contents, so "what the
@@ -190,7 +190,7 @@ in `scripts/lib-check.mjs`; run on its own it prints its report as before.
 | `npm run doc-rules` | (3) did a rule get promoted? | **No — advisory** | 7 candidates, 3 real (footer margins, `swipeDirection` on the root, `user-scalable=no`) |
 | `npm run conformance` | **(5) does the CODE obey the contract?** | **CI** | The header Search button with `outline-none` and no ring; 4 violations on its first run: a sheet corner written at a call site, `h-dvh` on the side drawers, and two files with hardcoded card colours |
 | `npm run conformance` — `ds/*` | **(6) is a DS component rebuilt or restyled?** | **CI** | Its own cause: a Badge nudged by hand in a tab, `gap-2` on `TabsTrigger`, two hand-painted warning boxes. 14 files of older restyles and 7 hand-drawn pills on its first run, all baselined with what settles each |
-| `npm run check:visual` | **(7) is it right once rendered?** | **No — needs a browser** | Reintroduced on purpose, it found all four of the day's bugs; on its first real run, the `sm` Select and DatePicker 0.97px low — a size nobody had looked at |
+| `npm run check:visual` | **(7) is it right once rendered?** | **CI, ~1 min** | Reintroduced on purpose, it found all four of the day's bugs; on its first real run, the `sm` Select and DatePicker 0.97px low — a size nobody had looked at |
 
 Failure (5) was the last to get a check, and the most embarrassing to have
 missed: the first three all compare documents with documents. `conformance`
@@ -216,19 +216,26 @@ same for a Dialog's parts: width is the call site's, padding, type and footer
 are not), `ds/no-lookalike` (a pill drawn
 on a raw `span` / `div` / `button`) and `ds/no-hand-surface` (a status box
 painted with `bg-*-surface`). The rule they enforce is
-`DESIGN_SYSTEM.md` § Using the system.
+`DESIGN_SYSTEM.md` § Using the system. A fifth, `ds/icon-stroke`, reads every
+file: an icon's weight is set once in `app/root.tsx` and nowhere else.
 
 **(7)** is `npm run check:visual`. It opens the app in Chrome and measures
-five invariants, each one a bug that shipped: an icon sits on the cap height
+seven invariants, each one a bug that shipped: an icon sits on the cap height
 of the text beside it; the last glyph in a pill keeps a quarter of its height
 from the edge; a control on the size ladder is that tall; a count differs from
-what is behind it; hover never lightens. It reads pixels for the last two,
-because layering is invisible to computed styles. It is **not in `check`** —
-CI has no dev server and no Chrome — so it is run by whoever touched a
-component, a size, or where a component sits. It has **no default
-pages**: the caller names the pages being worked on, and it adds the
-design-system page (every component at every size). A fixed list would go on
-measuring last week's screen and reporting it clean.
+what is behind it; hover never lightens; buttons of one height set their labels
+at one height; and at 375px whatever fills the window starts its content on the
+page gutter. The last two name no component: a rule per component is how the
+Sheet stayed wrong while the Dialog's doc was right. It reads pixels for the
+count and the hover, because layering is invisible to computed styles. It measures **every
+page**, read out of the router, and everything those pages open from a button
+with `aria-haspopup`; a surface only reachable through several presses is listed
+in the script (`"/?page=Album::Buy::Add to cart"`).
+
+It is part of `check` and of CI, on the build that was just made. Until Dec 2026
+it was neither: it had to be started by hand, with pages named by hand. Every
+Sheet then stood 24px in against a rule of 12 while all the gates were green,
+because nobody had started it.
 
 The lesson inside (7): the chevron's 2px was *reasoned* ("the padding moves
 the text 2px") and written into four components and their docs. Reasoned and
@@ -270,7 +277,7 @@ on the way past.** Its exit code is always 0, and its judgements live in a
   you missed a shared utility, a variant or a prop; it will not tell you if
   you missed a paragraph.
 - **How a component looks, its sizes, or where it is placed** → `npm run
-  check:visual` with the dev server up.
+  check:visual -- "/?page=…"` while you work; `npm run check` does all pages.
 - **Something a component cannot do** → a variant on the component, on its
   page; never classes at the call site (`conformance` will say so).
 - **A rule** → edit the `contract:` line in the owning page, then

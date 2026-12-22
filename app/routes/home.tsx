@@ -19,7 +19,7 @@ import { MenuOptionsView } from "@/components/app/menu-options-view"
 import { OfflineModelView } from "@/components/app/offline-model-view"
 import { PlaylistEditDrawer, PlaylistEditorProvider } from "@/components/app/playlist-edit-drawer"
 import { registerPlaylists } from "@/lib/playlist-catalog"
-import { AnimatedLogo } from "@/components/app/animated-logo"
+import { LogoCarousel } from "@/components/app/logo-carousel"
 import { Sidebar } from "@/components/app/sidebar"
 import { StudioMusicView } from "@/components/app/studio-music"
 import { WalletView } from "@/components/app/wallet-view"
@@ -756,7 +756,7 @@ function HomeView({ onNavigate }: { onNavigate: (view: string) => void }) {
           <Wordmark className="h-4 w-auto" />
           <h1 className="text-[clamp(3.6rem,_5.4vw,_7.2rem)] leading-[1] font-medium text-foreground text-center">The Platform for<br />Independent Music.</h1>
         </div>
-        <AnimatedLogo size={LOGO_SIZE} />
+        <LogoCarousel size={LOGO_SIZE} />
       </div>
       <p className="text-[clamp(2rem,_3vw,_4rem)] leading-[1.1] font-normal text-foreground mt-16">Built as a non-profit, muza exists to fix streaming's broken economics. Instead of paying artists per click, muza rewards attention — distributing revenue based on actual listening time and direct listener support. Your subscription goes only to the artists you play.</p>
       <p className="text-[clamp(2rem,_3vw,_4rem)] leading-[1.1] font-normal text-foreground mt-10">We combine subscription streaming with direct artist uploads, giving musicians full control over how their music is shared and monetised. Artists retain ownership, receive up to 90–95% of revenue, and are paid directly — no hidden intermediaries.</p>
@@ -913,7 +913,7 @@ function StudioView({ page, onOpenUpload }: { page: string; onOpenUpload?: () =>
             {page === "Wallet" && tab === "Dashboard" ? <WalletView />   :
              page === "Wallet" && tab === "Transfer"  ? <TransferView /> :
              page === "Wallet" && tab === "Manage"    ? <ManageV2 />     :
-             <div className="p-10"><p className="text-small text-muted-foreground">{tab}</p></div>
+             <div className="px-page py-10"><p className="text-small text-muted-foreground">{tab}</p></div>
             }
           </TabsContent>
         ))}

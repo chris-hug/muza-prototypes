@@ -16,6 +16,7 @@ contract:
   - "[width] **Three window gates, each with a job.** 608 is chrome (tab bar ⇄ rail, mobile header, mini player); 640 is presentation (`useIsMobile()` and Tailwind `sm:` — sheets ⇄ dialogs, dropdowns ⇄ sheets); 768 is the docked editor (`useDockedEditor()`, `md:`). `md:` and `lg:` may otherwise reflow in-page content and nothing else — never a chrome or presentation switch."
   - "[width] **Gate a different RENDER on the window, never on `hover:`.** The headless preview reports `hover: hover` at phone width and hybrid laptops do too, so a hover-gated sheet simply never appears there. `hover:` is for cosmetic show/hide only."
   - "[width] **Name a box container.** An unnamed `@container` binds to whatever ancestor is nearest, which is how the player overlay ended up measuring a 1400px (= 1480 − 2 × 40) page wrapper instead of itself."
+  - "[width] **One line for every surface.** On a phone whatever fills the window's width — page, sheet, dialog, menu, and anything added later — starts its content on `--page-px`. No component has a gutter of its own to document; `npm run check:visual` measures the line on whatever is on screen."
 ---
 
 Muza measures width in **three ways, and only three**. Every number in the
@@ -264,7 +265,7 @@ never matched, on the design-system page it always did (the page wrapper is a
 | [`SongListItem`](song-list-item.md) | `@container/row` | 260 · 300 · 380 | at a 1069px window the same row is 765px in a list and 363px in a `SongRail` cell; beside the docked editor the column itself is 294px (= 768 − 52 − 374 − 2 × 24) |
 | `PlayerBar` | its own root | 640 · 688 · 800 | the bar is `main − 2 × gutter`, not the column: 640 is reached at a 740px (= 640 + 52 + 2 × 24) window with the rail — and with the editor docked at 768 the bar's box is 294px (= 768 − 52 − 374 − 2 × 24), which is why the compact ⇄ desktop switch must stay a box step and not a window gate |
 | `PlayerOverlay` | `@container/overlay` | 380 | mounted in a sheet and on the design-system page |
-| Paywall content | `@container` inside a `max-w-[980px]` dialog | 760 | the dialog is `80vw`, so 760 is reached at a 950px window |
+| Paywall content | `@container` inside a `max-w-[980px]` dialog | 760 | the dialog is `80vw`, so 760 is reached at a 950px (= 760 / 0.8) window |
 
 `MediaHeader`'s meta line is a fifth *technically*: the fixed 268px (`media-header.tsx`) cover and
 its gaps make that line `column − 300` in the horizontal tier, and its year

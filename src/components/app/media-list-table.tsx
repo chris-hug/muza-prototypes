@@ -785,7 +785,7 @@ export function LibrarySortMenu() {
   const current = LIBRARY_SORTS.find(s => s.value === sort)
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" size="sm" className="gap-1.5 -ml-2 text-muted-foreground" />}>
+      <DropdownMenuTrigger render={<Button variant="ghost" size="sm" className="gap-1.5 -ml-3 text-muted-foreground" />}>
         <ArrowUpDown />
         <span className="text-foreground">{current?.label}</span>
       </DropdownMenuTrigger>

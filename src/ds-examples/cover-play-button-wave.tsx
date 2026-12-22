@@ -6,10 +6,8 @@
  * "now playing" mark outside a cover: a player bar, a sidebar row.
  *
  * A call site, not a copy: the real `PlayingWave`, in `text-foreground` so
- * the dots take the page's ink. Every internal length scales off `size`
- * and is rounded to an integer pixel, so the depth and parallax stay the
- * same at 40 and 56 as at 28. Only mount it inside a host that does not
- * animate its own opacity or transform — see the doc.
+ * the discs take the page's ink. It scales with `size`, and all three turn
+ * in step because every mark on the page shares one clock.
  */
 
 import { PlayingWave } from "@/components/ui/playing-wave"

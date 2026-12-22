@@ -218,7 +218,7 @@ function StatusFilter({ value, onChange }: {
             tabIndex={0}
             onClick={() => onChange(value === s ? "all" : s)}
             onKeyDown={e => { if (e.key === "Enter" || e.key === " ") onChange(value === s ? "all" : s) }}
-            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xsmall text-foreground hover:bg-accent hover:text-accent-foreground transition-colors cursor-default select-none"
+            className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-xsmall text-foreground hover:bg-accent hover:text-accent-foreground transition-colors cursor-default select-none"
           >
             <RadioIndicator checked={value === s} />
             {s === "public" ? "Public" : "Private"}

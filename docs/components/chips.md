@@ -29,7 +29,8 @@ Base classes: `group/chip inline-flex items-center gap-2 rounded-full border
 pb-px font-normal whitespace-nowrap transition-[colors,box-shadow]
 cursor-pointer select-none`, a 2px focus ring (`ring-2 ring-ring/50`),
 `disabled:opacity-50`. `pb-px` is the optical nudge Button, Tabs and Badge
-carry; `group/chip` is what lets the count badge style itself against the
+carry, and `md` takes the 40px step of `CONTROL_LABEL_LIFT`
+(`lib/control-size`), so a chip and a button in one row share a baseline; `group/chip` is what lets the count badge style itself against the
 chip's selected state.
 
 ### Variants
@@ -50,8 +51,8 @@ selected `Chip` for the count badge; a `ChipDismiss` does not set it.
 
 | `size` | Box | Use it for |
 |---|---|---|
-| `sm` (default) | `h-8 px-3 text-2xsmall` — Button `sm` | genre and tag filters, `MobilePillTabs`, every `ChipDismiss` |
-| `md` | `h-10 px-4 text-small` — Button `default` | a toolbar filter: `ChipChoice`, and the count-bearing bar |
+| `sm` (default) | `h-8 px-3 text-2xsmall` — Button `sm` | genre and tag filters, every `ChipDismiss` |
+| `md` | `h-10 px-4 text-small` — Button `default` | a toolbar filter: `ChipChoice`, `MobilePillTabs`, and the count-bearing bar |
 
 `md` is 40px for the same reason Button `default` is: a filter chip, a sort
 button and a `Select` in one toolbar read as one row. `ChipDismiss` has no
@@ -102,7 +103,7 @@ A `Chip` carries no selection state of its own; `selected` is a prop and
 `onClick` is the whole API. That keeps "All" trivial — it is the chip whose
 `selected` is `picked.length === 0`.
 
-`MobilePillTabs` (`mobile-header.tsx`) is a `Chip size="sm"` row with
+`MobilePillTabs` (`mobile-header.tsx`) is a `Chip size="md"` row with
 `count` and a leading icon, in a horizontally scrolling strip with `gap-2`
 and `shrink-0` on each chip so the row scrolls instead of wrapping.
 
@@ -116,8 +117,8 @@ and `shrink-0` on each chip so the row scrolls instead of wrapping.
 />
 ```
 
-`ChipChoice` is the desktop form of `MobilePillTabs`: the same Chip, one size
-up so it sits level with a search field. It replaced `Tabs` on these rows,
+`ChipChoice` is the desktop form of `MobilePillTabs`: the same Chip at the
+same size, level with a search field. It replaced `Tabs` on these rows,
 because a filter narrows one list and a tab promises another section.
 
 ## Sizing
@@ -163,8 +164,8 @@ A Chip is a bespoke button, so it opts into the app's press by hand: `press-ripp
 | `variant` | `selected` | *no call site* |
 | `variant` | `selected-outline` | *no call site* |
 | `variant` | `ghost` | *no call site* |
-| `size` | `sm` | `mobile-header` |
-| `size` | `md` | `product-dialog` ×2 |
+| `size` | `sm` | *no call site* |
+| `size` | `md` | `product-dialog` ×2 · `filter-sheet` · `mobile-header` |
 
 Counted where the value is written out at a call site; a component left at its default is not listed.
 

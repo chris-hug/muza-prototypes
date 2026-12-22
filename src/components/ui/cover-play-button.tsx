@@ -9,7 +9,7 @@
  *
  *   idle,    not hovered  →  cover only (overlay hidden)
  *   idle,    hovered      →  cover + dark wash + Play icon
- *   playing, not hovered  →  cover + dark wash + 3D wave
+ *   playing, not hovered  →  cover + dark wash + the turning logo (PlayingWave)
  *   playing, hovered      →  cover + dark wash + Pause icon (Carbon)
  *
  * `data-playing` toggles on the button; all four states fall out of
@@ -132,13 +132,11 @@ export function CoverPlayButton({
           />
         </span>
       </span>
-      {/* 3D wave — rendered OUTSIDE the overflow-hidden clip. A clipping
-           (overflow:hidden) ancestor is a grouping context that flattens
-           + rasterizes any descendant `preserve-3d` subtree, which
-           resampled the dots into a permanent blur. Kept unclipped here
-           it renders crisp; it's centered 28px well inside the cover, so
-           there's nothing to clip anyway. Opacity/crossfade sit on this
-           plain wrapper, never on the PlayingWave's 3D root. */}
+      {/* The now-playing mark, on its own layer above the wash. It had to
+           sit outside the clip while it was CSS 3D (clipping flattened and
+           blurred it); as SVG it no longer has to, and at 28px it is well
+           inside the cover either way. `active`: it is mounted in every
+           row and should only turn in the playing one. */}
       <span
         aria-hidden="true"
         className={cn(
@@ -146,7 +144,7 @@ export function CoverPlayButton({
           c.wave,
         )}
       >
-        <PlayingWave size={28} />
+        <PlayingWave size={28} active={playing} />
       </span>
     </button>
   )

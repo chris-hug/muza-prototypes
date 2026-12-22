@@ -26,12 +26,12 @@ with `font-normal` overriding the button's `font-medium` — the trigger shows
 a value, not a command. `Button` sizes the two glyphs to 16px
 (`[&_svg:not([class*='size-'])]:size-4`) and spaces them at `gap-2`.
 
-- **Leading icon** — `ArrowUpDown strokeWidth={1.5}` by default (the sort
+- **Leading icon** — `ArrowUpDown` by default (the sort
   case); any node to replace it; `icon={null}` for none.
 - **Label** — `label ?? current.label`: the picked option's text, or a fixed
   word when the trigger names the category and the menu carries the
   qualifier ("Recording date" → newest / oldest).
-- **Chevron** — `ChevronDown strokeWidth={1.5}`.
+- **Chevron** — `ChevronDown`.
 
 **Popup** — `DropdownMenuContent align={align}` (default `"start"`), one
 `DropdownMenuItem` per option → `onChange(value)`. Item and surface are the

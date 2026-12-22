@@ -24,7 +24,7 @@ change swaps children or flickers.
 | Cover | `CoverArt src={src}` | the branded fallback for a missing or failed image |
 | Wash | `absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity duration-150` | always black, not a token — it must stay dark on artwork in both themes |
 | Play / Pause | `PlayFilledAlt` / `PauseFilledAlt` · `absolute size-4 text-white opacity-0 transition-opacity duration-150` | both always mounted; opacity picks |
-| Wave | a second `absolute inset-0` wrapper **outside** the clip, `text-white opacity-0 transition-opacity duration-150`, holding `<PlayingWave size={28} />` | an `overflow: hidden` ancestor is a grouping context that flattens and rasterises a `preserve-3d` subtree, which blurred the dots permanently; unclipped it renders crisp, and at 28px it sits well inside the cover anyway |
+| Wave | a second `absolute inset-0` wrapper above the clip, `text-white opacity-0 transition-opacity duration-150`, holding `<PlayingWave size={28} active={playing} />` | mounted in every row for the crossfade; `active` keeps it still until its row plays |
 
 The opacity classes live in a literal `CLASSES` map — one entry per
 `hoverGroup` — because Tailwind's JIT has to see every class string at build
@@ -94,36 +94,28 @@ tuned for 48, where it is the "canonical" size `PlayingWave` is drawn at.
 
 ## `PlayingWave` — the animation on its own
 
-The wave is `PlayingWave` (`playing-wave.tsx`): four dots 90° apart on a
-`preserve-3d` stage, the stage rotating about Y on an **8s linear loop**
-(`muzaCarousel`) inside a wrapper with a **3.5s ease-in-out** vertical float
-(`muzaCarouselFloat`) — motion through depth rather than a flat spinner, the
-same figure as the home page's `AnimatedLogo`. It is used bare where a
-now-playing mark is wanted outside a cover: the player bar, a sidebar row.
+The wave is `PlayingWave` (`playing-wave.tsx`): the logo, turning at a
+constant 45° per second, a full turn in **8s**, without end. It draws from the
+same ring as the home page's `LogoCarousel` (`src/lib/logo-ring.ts`), so at
+every quarter turn it is the logo mark. It is used bare where a now-playing
+mark is wanted outside a cover: the track number of an album row, a player bar.
 
 ```tsx
 <PlayingWave size={28} className="text-foreground" />
 ```
 
-- **Canonical size 28px**, the list-item leading slot. At 28 the ratios are
-  exact: perspective 25px (`playing-wave.tsx`), 25/28 of the box; orbit radius 8px, 8/28; dot
-  diameter 42% of the wrapper. Other sizes scale these proportionally, each
-  rounded to an **integer** pixel — em-based values once produced
-  `0.89em × 28 = 24.92px`, which the browser anti-aliased differently every
-  frame and smeared in motion.
-- **Supersampled 2×.** A composited perspective layer is rasterised once and
-  then magnified by the perspective (the front dot ~1.47×), so at 1× the dots
-  sample up and soften. The scene renders at twice the requested size and is
-  scaled down on its own wrapper, separate from the float's `transform`.
-- **Static hosts only.** `preserve-3d` + `perspective` promote it to its own
-  compositing layer, which Chromium resamples whenever an ancestor animates
-  opacity or transform. Inside `CoverPlayButton`'s static wrapper it is crisp;
-  inside a host that animates its own opacity (a `Button`'s
-  `disabled:opacity-50`) it smears.
-- **Keyframes are anchored.** Tailwind v4 tree-shakes `@keyframes` it cannot
-  see referenced; these are referenced only from arbitrary-value classes, so
-  `app.css` ships dummy `.muza-anchor-*` rules to keep them in the build.
-  Renaming the keyframes means renaming the anchors.
+- **Canonical size 28px**, the list-item leading slot. Everything inside
+  scales with `size`.
+- **`active`** (default on) says whether it turns. A host that keeps the mark
+  mounted while hidden passes its playing state. One clock drives every active
+  mark on the page, so they turn in step, and it stops when none is active.
+- **SVG, not CSS 3D.** The first build was four `preserve-3d` dots, which the
+  browser rasterised and then stretched: soft at 28px, and smeared inside any
+  host that faded. Paths have neither problem, so it may sit in a clipped or
+  fading host.
+- **No bounce, float or tilt**, unlike the hero. Beside a song title those read
+  as jitter.
+- **`prefers-reduced-motion`**: it stands still as the logo.
 
 ## Open questions
 
@@ -135,7 +127,7 @@ now-playing mark is wanted outside a cover: the player bar, a sidebar row.
 - The same prose said the wash "only appears on mouse devices" · source shows
   the wash whenever `playing` (cover-play-button.tsx:64, 70, 76), pointer or
   not; only the *hover* half is pointer-gated. Documented as the source.
-- `PlayingWave` is fixed at 28px inside the button (cover-play-button.tsx:149)
+- `PlayingWave` is fixed at 28px inside the button (cover-play-button.tsx)
   while `sizeClassName` can make the box 40 or 56px; at `size-10` the wave is
   70% of the cover, at `size-14` half. No host passes a non-default size
   today.

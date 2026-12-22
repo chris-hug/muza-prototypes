@@ -55,10 +55,6 @@ const NOT_A_RULE = [
   // Real rules, but about one component's internals rather than the system.
   // They belong in their page and nowhere else.
   "bridge must forward every field via live getters",
-  // A real cross-component rule with no block to live in: nothing generated
-  // covers "component A must not be mounted inside component B". Worth a
-  // block of its own if a second one ever turns up.
-  "PlayingWave` must not be mounted inside a Button",
 ]
 
 const stop = new Set(

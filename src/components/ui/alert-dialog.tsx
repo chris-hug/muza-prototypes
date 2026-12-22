@@ -75,7 +75,7 @@ function AlertDialogContent({
           // Surface — bg-background (never bg-white)
           "bg-background border border-border",
           // Spacing
-          "p-6 shadow-xl",
+          "px-3 py-6 sm:p-6 shadow-xl",
           // Animations
           "data-open:animate-in data-open:fade-in-0",
           "duration-200",
