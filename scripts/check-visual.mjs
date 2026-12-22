@@ -107,6 +107,14 @@ let browser
 try { browser = await chromium.launch({ channel: "chrome", headless: true }) }
 catch (e) { console.log(`check-visual: could not start Google Chrome — ${String(e.message).split("\n")[0]}`); process.exit(2) }
 
+/* How far an icon may sit off the cap centre. Chrome on Linux (the CI runner)
+   places the same text half a pixel higher than on a Mac: every Select reads
+   +0.24 on a Mac and +0.75 there, from the same build. The mistake this rule
+   is for, a glyph nudged by 2px instead of 1, is a whole pixel (+0.99 on a
+   Mac), so the wider limit still catches it. A glyph that is too HIGH shows up
+   on a Mac first. */
+const GLYPH_OFF = process.platform === "linux" ? 0.85 : 0.6
+
 /* Several pages at a time, both widths at once: most of a page's time is
    waiting for a fade. Bounded by the machine, so it cannot be swamped. */
 const WORKERS = Math.max(2, Math.min(5, Math.floor(cpus().length / 2)))
@@ -345,7 +353,7 @@ const wide = pool(PAGES, { width: 1280, height: 900 }, async (page, path) => {
 
   for (const g of m.glyphs) {
     stats.glyphs++
-    if (g.off != null && Math.abs(g.off) > 0.6)
+    if (g.off != null && Math.abs(g.off) > GLYPH_OFF)
       add("glyph/centre", path, `${g.name} — icon ${g.off > 0 ? "+" : ""}${g.off}px ${g.off > 0 ? "below" : "above"} the cap centre`)
     if (g.inset != null && g.inset < g.h / 4)
       add("glyph/inset", path, `${g.name} — last glyph ${g.inset}px from the edge of a ${g.h}px pill (min ${g.h / 4})`)
