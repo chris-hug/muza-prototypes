@@ -116,16 +116,18 @@ export interface ManagedShop {
   kind: "artist" | "label"
   location: string
   /** A shop that was just created: nothing set up yet, so it is not live and
-   *  its Settings tab opens on the setup steps. One of the three is like
+   *  its Settings tab opens on the setup steps. One of them is like
    *  this on purpose — the first-run state is otherwise unreachable in a
    *  prototype whose seller is already onboarded. */
   fresh?: boolean
 }
 
 export const MANAGED_SHOPS: ManagedShop[] = [
-  { id: "sun-ra-estate", name: "Sun Ra Estate",     kind: "label",  location: "Birmingham, AL" },
-  { id: "benny-golson",  name: "Benny Golson",      kind: "artist", location: "Philadelphia, PA", fresh: true },
   { id: "blue-note",     name: "Blue Note Records", kind: "label",  location: "New York, NY" },
+  { id: "columbia",      name: "Columbia Records",  kind: "label",  location: "New York, NY" },
+  { id: "sun-ra-estate", name: "Sun Ra Estate",     kind: "label",  location: "Birmingham, AL" },
+  { id: "miles-davis",   name: "Miles Davis",       kind: "artist", location: "Alton, IL" },
+  { id: "benny-golson",  name: "Benny Golson",      kind: "artist", location: "Philadelphia, PA", fresh: true },
 ]
 
 // ─── Kept state ──────────────────────────────────────────────────────────────
@@ -223,6 +225,9 @@ interface ShopSettingsValue {
    *  settings page, for the page to show until it is dismissed. */
   shippingNotice: ShippingNotice | null
   dismissShippingNotice: () => void
+
+  /** Which of the account's shops these settings belong to. */
+  shop: ManagedShop
 
   /** Active create/edit flow. Null when the seller is on the regular
    *  Products / Orders / Settings tabs. */
@@ -345,6 +350,7 @@ export function ShopSettingsProvider({ children, shop = MANAGED_SHOPS[0] }: {
     const isShopLive = Object.values(checklist).every(Boolean)
     const actionRequiredCount = Object.values(orderStatuses).filter(s => s === "new").length
     return {
+      shop,
       profile,   setProfile,
       shipping,  setShipping,
       markShippingReviewed,
@@ -362,7 +368,7 @@ export function ShopSettingsProvider({ children, shop = MANAGED_SHOPS[0] }: {
       setOrderStatus,
       actionRequiredCount,
     }
-  }, [profile, shipping, shippingReviewed, markShippingReviewed, templates, notifs, legal, editing, startEditing, stopEditing, orderStatuses, setOrderStatus, settingsDirty, saved, saveSettings, discardSettings, applyShipping, shippingNotice, dismissShippingNotice])
+  }, [shop, profile, shipping, shippingReviewed, markShippingReviewed, templates, notifs, legal, editing, startEditing, stopEditing, orderStatuses, setOrderStatus, settingsDirty, saved, saveSettings, discardSettings, applyShipping, shippingNotice, dismissShippingNotice])
 
   return (
     <ShopSettingsContext.Provider value={value}>

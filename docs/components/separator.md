@@ -1,16 +1,14 @@
 ---
 title: Separator
 source: src/components/ui/separator.tsx
-related: [card-rail, song-rail, artist-header]
+related: [product-card, drawer]
 usage:
-  - Artist profile — between sections | /?page=Artist
-  - Card rail — between shelves | /?page=Home
-  - Wallet › Manage | /?page=Wallet
+  - Product dialog — above the choices | /?page=Artist
+  - Cart — above a shop's shipping line | /?page=Artist
 ---
 
 `Separator` is the one-pixel hairline in `border-border` that divides
-stacked content — the rule above a rail's title, between a hero and its
-body, between groups in a drawer — or, turned vertical, splits counts in a
+stacked content inside a card or a dialog, or, turned vertical, splits counts in a
 single line. It is a line with a role, not a styled `div`.
 
 ## Anatomy
@@ -19,13 +17,16 @@ One element over `@base-ui/react/separator`, which renders
 `role="separator"` with `aria-orientation` (`Separator.js:31`):
 
 ```tsx
-"shrink-0 bg-border data-horizontal:h-px data-horizontal:w-full data-vertical:w-px data-vertical:self-stretch"
+"shrink-0 bg-border data-[orientation=horizontal]:h-px data-[orientation=horizontal]:w-full data-[orientation=vertical]:w-px data-[orientation=vertical]:self-stretch"
 ```
 
 | Orientation | Geometry | Needs from its parent |
 |---|---|---|
 | `horizontal` (default) | `h-px w-full` | a block or column flex parent — it takes the full width |
 | `vertical` | `w-px self-stretch` | a **row flex parent with a height** (`flex h-6 items-center`) — `self-stretch` has nothing to stretch to otherwise, and the line is 0px tall |
+
+The variants name the attribute Base UI really sets, `data-orientation`. The
+short `data-horizontal:` compiles, never matches, and leaves a 0px line.
 
 `shrink-0` keeps a flex parent from squeezing the one pixel away when the
 row is tight. The colour is `bg-border`, the same token every rule in the
@@ -35,16 +36,16 @@ indistinguishable — which is the intent.
 ## Usage
 
 ```tsx
-<CardRail>                     // card-rail.tsx:164, song-rail.tsx:67
-  <Separator />
-  <header>…</header>
+<Separator />                  // product-dialog.tsx, cart-drawer.tsx
 ```
 
-The rails, the artist hero (`artist-hero.tsx:157`), the Studio pages, the
-transfer form and the cart drawer (`cart-drawer.tsx:236`, with `mt-2`) all
-use it as the rule that opens a section. Spacing belongs to the parent's
-`gap` or to `className` on the separator (`mt-2`); the line itself has no
-margin.
+Two places use it: the product dialog, between what the product is and what
+the buyer chooses, and a shop card in the cart, above its shipping line.
+Spacing belongs to the parent's `gap`; the line itself has no margin.
+
+**Not above a section title.** Rails and page sections had one in the code that
+a bug kept invisible. Drawn, it put a rule across the page at every rail, and
+the page got restless. A title with space above it already starts a section.
 
 Do not reach for it between list rows — a `divide-y divide-border` on the
 list is one declaration for all of them, and is what `Accordion` does.

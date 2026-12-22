@@ -28,6 +28,7 @@
 import { useEffect, useState } from "react"
 import { Pencil, Download } from "lucide-react"
 
+import { useBuyerPricing } from "@/lib/cart"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { PlayFilledAlt, PauseFilledAlt } from "@/components/ui/transport-icons"
@@ -48,7 +49,6 @@ import { useDeviceDownloads } from "@/lib/offline"
 import { usePlayer } from "@/lib/player"
 import { registerAlbums, getAlbumDetail } from "@/lib/album-catalog"
 import { IconSwap } from "@/components/ui/icon-swap"
-import { priceWithFee } from "@/lib/cart"
 
 // Cover-button base — translucent muted fill + light backdrop blur,
 // border-0 to avoid a ghost edge from `bg-clip-padding`. Size
@@ -124,6 +124,7 @@ export function AlbumCard({
   local, className,
 }: AlbumCardProps) {
   const { openAlbum, openArtist } = useMediaNav()
+  const { priceText } = useBuyerPricing()
   const player = usePlayer()
   const localActions = useLocalActions()
   const l = local ? localActions(local) : undefined
@@ -377,9 +378,8 @@ export function AlbumCard({
         {/* Status / pricing row — only when there's something to say:
              "Owned" once purchased, or the price(s) for paid releases.
              Free albums show nothing (the price's absence IS the signal).
-             Prices are shown WITH the service fee (`priceWithFee`): the
-             EU wants the full price up front, so the tile says what the
-             album costs bought on its own.
+             Prices are what the buyer pays (`useBuyerPricing`), service fee
+             included: the EU wants the full price up front.
              Both the "Owned" label and the price TEXT are line boxes with the
              same line-height as the meta row, so the artist→status gap matches
              the title→artist gap exactly (no centred fixed-height box, which
@@ -393,12 +393,12 @@ export function AlbumCard({
           <span className={cn("flex items-center", leadingCls)}><PurchasedBadge offline={downloads.includes(libId)} /></span>
         ) : streamPrice ? (
           <span className={cn("flex items-center gap-1.5 text-muted-foreground tabular-nums", metaSize, metaWeight, metaTracking, leadingCls)}>
-            <span>{priceWithFee(streamPrice)}</span>
+            <span>{priceText(streamPrice)}</span>
             {downloadPrice && (
               <>
                 <span className="opacity-30" aria-hidden>·</span>
                 <span className="flex items-center gap-0.5">
-                  <span>{priceWithFee(downloadPrice)}</span>
+                  <span>{priceText(downloadPrice)}</span>
                   <Download className="size-3 shrink-0" aria-hidden />
                 </span>
               </>

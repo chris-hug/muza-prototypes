@@ -4,7 +4,9 @@
  * VinylCreateListing — full-page form for creating or editing a Vinyl product.
  *
  * Mirrors the Figma flow (node 7860:211319) with eight stacked sections:
- *   1. Release Information     — title combobox with inline "add unlinked" row
+ *   0. Already on Muza?        — optional: link a release, and title, type,
+ *                                artist, musicians and tracklist come from it
+ *   1. Release Information     — title, type, year, variant
  *   2. Images                  — up to eight, cover first, drag to reorder
  *   3. Artists & Credits       — main artist chips, featured search, credits
  *   4. Tracklist               — disk-grouped track rows with variable-length disks
@@ -18,7 +20,7 @@
  *   - Row dropdown → "Edit" → <VinylCreateListing mode="edit" product={…} />
  */
 
-import React, { useMemo, useRef, useState } from "react"
+import React, { useEffect, useMemo, useRef, useState } from "react"
 import {
   Upload, Plus, Minus, X, Link2, GripVertical, Trash2, Disc3, Crop,
 } from "lucide-react"
@@ -27,6 +29,7 @@ import { Badge, ContentTypeBadge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { SellerShare } from "@/components/app/seller-share"
 import { FormItem, FormLabel, FormControl, FormDescription } from "@/components/ui/form"
 import { Textarea } from "@/components/ui/textarea"
 import { Switch } from "@/components/ui/switch"
@@ -39,11 +42,15 @@ import { Chip, ChipDismiss, ChipGroup } from "@/components/ui/chip"
 import { InputSelect } from "@/components/ui/input-select"
 import { RatesTable, typeNames } from "@/components/app/shipping-zone-editor"
 import { PRODUCT_COUNT } from "@/components/app/shop-my-products"
+import { RELEASES, mockLabel, seedMusicians } from "@/components/app/studio-music"
+import { MusiciansField, type ReleaseMusician } from "@/components/app/musicians-field"
+import { getAlbumDetail, hasAlbumDetail } from "@/lib/album-catalog"
+import { slugify } from "@/lib/media-nav"
 import { shippingChanges } from "@/components/app/shop-settings-changes"
 import { PRODUCT_CATEGORIES, ratesFor, type ShippingSettings, type ZoneRates } from "@/lib/shipping"
 import { CURRENCIES as SHOP_CURRENCIES } from "@/lib/cart"
-import { Separator } from "@/components/ui/separator"
 import { DatePicker } from "@/components/ui/date-picker"
+import { EditReleaseDialog, type EditableRelease } from "@/components/app/edit-release-dialog"
 import { cn } from "@/lib/utils"
 import { cropStyle, type ImageCrop, type ShopProduct } from "@/lib/shop-product"
 import { ImageCropDialog } from "@/components/app/image-crop-dialog"
@@ -52,12 +59,13 @@ import {
 } from "@/components/ui/tabs"
 import {
   Combobox, ComboboxTrigger, ComboboxContent,
-  ComboboxItem, ComboboxSeparator, ComboboxGroup, ComboboxGroupLabel,
+  ComboboxItem,
 } from "@/components/ui/combobox"
 import {
   Tooltip, TooltipTrigger, TooltipContent, TooltipProvider,
 } from "@/components/ui/tooltip"
-import { useShopSettings } from "@/lib/shop-settings"
+import { MANAGED_SHOPS, ShopSettingsProvider, useShopSettings, type ManagedShop } from "@/lib/shop-settings"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { ArrowLeft } from "lucide-react"
 
 // ─── Section wrapper ──────────────────────────────────────────────────────────
@@ -118,7 +126,7 @@ const CURRENCIES = [
   { value: "GBP", label: "GBP" },
 ]
 
-/** Mock existing releases the user can link a product to. */
+/** A release the seller can link the product to. */
 interface ExistingRelease {
   value:  string
   title:  string
@@ -127,145 +135,215 @@ interface ExistingRelease {
   type:   "album" | "single" | "ep"
   cover:  string
   tracks: { side: string; title: string; duration: string }[]
+  musicians: ReleaseMusician[]
+  /** The record label it came out on. */
+  label: string
 }
 
-const EXISTING_RELEASES: ExistingRelease[] = [
-  {
-    value: "springtime-again", title: "Springtime Again", artist: "Sleeping Beauty",
-    year: 1979, type: "album", cover: "https://picsum.photos/seed/springtime/96/96",
-    tracks: [
-      { side: "A", title: "Springtime Again",  duration: "04:12" },
-      { side: "A", title: "Into the Woods",    duration: "05:48" },
-      { side: "B", title: "Sleeping Beauty",   duration: "06:03" },
-      { side: "B", title: "Midnight Suite",    duration: "07:22" },
-    ],
-  },
-  {
-    value: "city-lights", title: "City Lights", artist: "Chris Test",
-    year: 2024, type: "album", cover: "https://picsum.photos/seed/citylights/96/96",
-    tracks: [
-      { side: "A", title: "City Lights",  duration: "03:45" },
-      { side: "A", title: "Neon Streets", duration: "04:20" },
-      { side: "B", title: "Rooftop",      duration: "05:10" },
-    ],
-  },
-  {
-    value: "night-sessions", title: "Night Sessions", artist: "Chris Test",
-    year: 2023, type: "ep", cover: "https://picsum.photos/seed/nightsess/96/96",
-    tracks: [
-      { side: "A", title: "After Midnight", duration: "04:02" },
-      { side: "A", title: "Dim the Lights", duration: "03:37" },
-    ],
-  },
-  {
-    value: "golden-hour", title: "Golden Hour", artist: "Chris Test",
-    year: 2022, type: "single", cover: "https://picsum.photos/seed/goldenhour/96/96",
-    tracks: [
-      { side: "A", title: "Golden Hour", duration: "03:58" },
-    ],
-  },
-]
+/** The seller's own releases, the public ones: the list Studio › My Music
+ *  shows. A buyer follows the link to listen, so a private release has nothing
+ *  behind it yet. This was a list of its own, with a release by somebody else
+ *  in it and none of those in My Music. */
+const EXISTING_RELEASES: ExistingRelease[] = RELEASES
+  .filter(r => r.status === "public")
+  .map(r => {
+    const album = hasAlbumDetail(slugify(r.title)) ? getAlbumDetail(slugify(r.title)) : null
+    const tracks = album
+      ? album.tracks.map(t => ({ title: t.title, duration: t.duration }))
+      : Array.from({ length: r.tracks }, (_, i) => ({ title: r.tracks === 1 ? r.title : `Track ${i + 1}`, duration: "" }))
+    return {
+      value: r.id, title: r.title, artist: r.artist, year: r.year, type: r.type, cover: r.cover,
+      musicians: seedMusicians(r), label: mockLabel(r.catalog),
+      tracks: tracks.map((t, i) => ({ ...t, side: i < Math.ceil(tracks.length / 2) ? "A" : "B" })),
+    }
+  })
 
-// ─── Release Title combobox ───────────────────────────────────────────────────
+/** An artist's releases are the ones they lead, a label's the ones it put out. */
+function releasesOf(seller: ManagedShop): ExistingRelease[] {
+  return EXISTING_RELEASES.filter(r =>
+    seller.kind === "artist" ? r.artist === seller.name : seller.name.startsWith(r.label))
+}
+
+/** The artist list for a seller: an artist comes first, and the account's other
+ *  artists, who were only there as the seller, go. */
+function withSeller(artists: string[], seller: ManagedShop): string[] {
+  const others = artists.filter(a => !MANAGED_SHOPS.some(s => s.kind === "artist" && s.name === a))
+  return seller.kind === "artist" ? [seller.name, ...others] : others
+}
+
+// ─── Sell as ──────────────────────────────────────────────────────────────────
 //
-// Extends the stock Combobox with a first-row "+ Add as unlinked Release"
-// suggestion when the user types anything, matching the Figma dropdown spec.
-// Selecting that row sets the title without linking to any existing release.
+// An account can manage several artists and labels, and a product is sold by
+// one of them. The form starts from the shop it was opened in, and says so
+// first, because the rest follows from it: which shop lists the product, whose
+// releases can be linked, which shipping rates apply. It can be changed here
+// without losing what is filled in. A saved product stays with its shop.
 
-function ReleaseTitleCombobox({
-  value, onValueChange, onLinkedRelease,
-}: {
-  value: string
-  onValueChange: (v: string) => void
-  /** Fires when the user picks an existing release from the suggestions —
-   *  used by the parent to prefill year, artist, tracklist, etc. */
-  onLinkedRelease: (release: ExistingRelease) => void
+function SellAsSection({ seller, onChange, locked }: {
+  seller:   ManagedShop
+  onChange: (s: ManagedShop) => void
+  locked:   boolean
 }) {
-  const [query, setQuery] = useState("")
-
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    if (!q) return EXISTING_RELEASES
-    return EXISTING_RELEASES.filter(r =>
-      r.title.toLowerCase().includes(q) || r.artist.toLowerCase().includes(q),
-    )
-  }, [query])
-
-  const showAddUnlinked = query.trim().length > 0
-
-  // Combobox uses string item ids; the "+ Add as unlinked" row is surfaced
-  // with a sentinel id of `__unlinked__:<query>`, the existing-release rows
-  // with `linked:<slug>`. The parent only ever receives the chosen title.
-  const items = useMemo(() => {
-    const rows: string[] = []
-    if (showAddUnlinked) rows.push(`__unlinked__:${query}`)
-    filtered.forEach(r => rows.push(`linked:${r.value}`))
-    return rows
-  }, [showAddUnlinked, query, filtered])
-
+  if (MANAGED_SHOPS.length < 2) return null
   return (
-    <Combobox
-      items={items}
-      value={value}
-      onInputValueChange={setQuery}
-      onValueChange={v => {
-        const s = typeof v === "string" ? v : ""
-        if (s.startsWith("__unlinked__:")) onValueChange(s.slice("__unlinked__:".length))
-        else if (s.startsWith("linked:")) {
-          const slug = s.slice("linked:".length)
-          const rec = EXISTING_RELEASES.find(r => r.value === slug)
-          if (rec) {
-            onValueChange(rec.title)
-            onLinkedRelease(rec)
-          }
-        } else onValueChange(s)
-      }}
-    >
-      <ComboboxTrigger placeholder="Enter Release Title" showSearchIcon={false} />
-      <ComboboxContent>
-        {showAddUnlinked && (
-          <>
-            <ComboboxItem
-              value={`__unlinked__:${query}`}
-              hideIndicator
-              className="text-primary-text font-normal"
-            >
-              <Plus className="size-4" />
-              Add "{query}" as unlinked Release
-            </ComboboxItem>
-            {filtered.length > 0 && <ComboboxSeparator />}
-          </>
-        )}
-        {filtered.length > 0 && (
-          <ComboboxGroup>
-            <ComboboxGroupLabel>Link to existing release</ComboboxGroupLabel>
-            {filtered.map(r => (
-              <ComboboxItem
-                key={r.value}
-                value={`linked:${r.value}`}
-                hideIndicator
-                className="gap-3 py-2"
-              >
-                <img
-                  src={r.cover}
-                  alt=""
-                  className="size-12 rounded-xs shrink-0 object-cover shadow-sm art-edge"
-                />
-                <span className="flex flex-col gap-1 flex-1 min-w-0">
-                  <span className="text-small font-normal leading-none truncate">{r.title}</span>
-                  <span className="flex items-center gap-1.5">
-                    <ContentTypeBadge type={r.type} />
-                    <span className="text-small text-muted-foreground font-normal truncate">
-                      {r.artist} · {r.year}
+    <FormItem className="gap-2">
+      <Label htmlFor="sell-as">Sell as</Label>
+      <Select
+        value={seller.id}
+        disabled={locked}
+        onValueChange={id => {
+          const next = MANAGED_SHOPS.find(s => s.id === id)
+          if (next) onChange(next)
+        }}
+      >
+        <SelectTrigger id="sell-as" className="w-full">
+          <SelectValue>{() => seller.name}</SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          {MANAGED_SHOPS.map(s => (
+            <SelectItem key={s.id} value={s.id} description={s.kind === "artist" ? "Artist" : "Label"}>
+              {s.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <FormDescription>
+        {locked
+          ? "A product stays with the shop it was created in."
+          : `Listed in the ${seller.name} shop.`}
+      </FormDescription>
+    </FormItem>
+  )
+}
+
+/** The chosen seller's settings for the parts of the form that read them. Only
+ *  mounted when it is not the shop the page is in, which already provides its
+ *  own; switching the page's shop instead would remount the form empty. */
+function SellerSettings({ seller, children }: { seller: ManagedShop; children: React.ReactNode }) {
+  const { shop } = useShopSettings()
+  return seller.id === shop.id
+    ? children
+    : <ShopSettingsProvider key={seller.id} shop={seller}>{children}</ShopSettingsProvider>
+}
+
+// ─── Link a release ───────────────────────────────────────────────────────────
+//
+// An optional shortcut under the title, not a step before it. It was a section
+// of its own at the top of the form, which asked about Muza before the seller
+// had named the record they came to sell. The title is a plain field, so a
+// record that is not on Muza is the normal case; the shortcut offers itself
+// when the typed title is one of the seller's public releases, and is a button
+// otherwise. Linked, the release stands in place of the title and type.
+
+function LinkedRelease({ release, onUnlink, onEdit }: {
+  release:  ExistingRelease
+  onUnlink: () => void
+  onEdit:   () => void
+}) {
+  return (
+    <div className="flex flex-col gap-3">
+      <ReleaseRow release={release} />
+      <p className="text-xsmall text-muted-foreground">
+        Title, artist, musicians and tracklist come from this release. Buyers can listen before they buy.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" size="sm" onClick={onEdit}>Edit release details</Button>
+        <Button variant="ghost" size="sm" onClick={onUnlink}>Unlink</Button>
+      </div>
+    </div>
+  )
+}
+
+function ReleaseRow({ release, children }: { release: ExistingRelease; children?: React.ReactNode }) {
+  return (
+    <div className="flex items-center gap-3">
+      <img src={release.cover} alt="" className="size-12 shrink-0 rounded-xs object-cover shadow-sm art-edge" />
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="truncate text-small leading-none text-foreground">{release.title}</span>
+        <span className="flex items-center gap-1.5">
+          <ContentTypeBadge type={release.type} />
+          <span className="truncate text-small text-muted-foreground">{release.artist} · {release.year}</span>
+        </span>
+      </div>
+      {children}
+    </div>
+  )
+}
+
+function LinkReleaseOption({ seller, title, onLink }: {
+  seller: ManagedShop
+  title:  string
+  onLink: (release: ExistingRelease) => void
+}) {
+  const [picking, setPicking] = useState(false)
+  const fieldRef = useRef<HTMLDivElement>(null)
+  // The button that opened the field is gone; carry the focus into it.
+  useEffect(() => {
+    if (picking) fieldRef.current?.querySelector("input")?.focus()
+  }, [picking])
+
+  const releases = releasesOf(seller)
+  if (releases.length === 0) return null
+
+  const typed = title.trim().toLowerCase()
+  const match = typed.length >= 3 ? releases.find(r => r.title.toLowerCase().startsWith(typed)) : undefined
+
+  if (!picking && match) return (
+    <div className="flex flex-col gap-3" role="status">
+      <p className="text-xsmall text-muted-foreground">
+        Is it this one? Link it to fill in the details and let buyers listen first.
+      </p>
+      <ReleaseRow release={match}>
+        <Button variant="secondary" size="sm" onClick={() => onLink(match)}>Link</Button>
+      </ReleaseRow>
+    </div>
+  )
+  if (!picking) return (
+    <Button variant="ghost" size="sm" className="self-start -ml-3" onClick={() => setPicking(true)}>
+      <Link2 />Use a release from Muza
+    </Button>
+  )
+  return (
+    <div ref={fieldRef}>
+      <Field
+        label="Release on Muza (optional)"
+        hint="Fills in the details and lets buyers listen first. Only public releases can be linked."
+      >
+        <Combobox
+          items={releases.map(r => r.value)}
+          // Title and artist, so either finds it. Never shown: a pick swaps
+          // the field for the linked release.
+          itemToStringLabel={id => {
+            const r = EXISTING_RELEASES.find(r => r.value === id)
+            return r ? `${r.title} ${r.artist}` : ""
+          }}
+          value={null}
+          onValueChange={id => {
+            const r = EXISTING_RELEASES.find(r => r.value === id)
+            if (r) onLink(r)
+          }}
+        >
+          <ComboboxTrigger placeholder="Search your releases…" />
+          <ComboboxContent>
+            {(id: string) => {
+              const r = EXISTING_RELEASES.find(r => r.value === id)!
+              return (
+                <ComboboxItem key={id} value={id} hideIndicator className="gap-3 py-2">
+                  <img src={r.cover} alt="" className="size-12 rounded-xs shrink-0 object-cover shadow-sm art-edge" />
+                  <span className="flex flex-col gap-1 flex-1 min-w-0">
+                    <span className="text-small font-normal leading-none truncate">{r.title}</span>
+                    <span className="flex items-center gap-1.5">
+                      <ContentTypeBadge type={r.type} />
+                      <span className="text-small text-muted-foreground font-normal truncate">{r.artist} · {r.year}</span>
                     </span>
                   </span>
-                </span>
-              </ComboboxItem>
-            ))}
-          </ComboboxGroup>
-        )}
-      </ComboboxContent>
-    </Combobox>
+                </ComboboxItem>
+              )
+            }}
+          </ComboboxContent>
+        </Combobox>
+      </Field>
+    </div>
   )
 }
 
@@ -276,8 +354,7 @@ function ReleaseInformationSection({
   type, onTypeChange,
   year, onYearChange,
   variant, onVariantChange,
-  onLinkedRelease,
-  linked,
+  seller, release, onLink, onUnlink, onEditRelease,
 }: {
   title: string
   onTitleChange: (v: string) => void
@@ -287,54 +364,61 @@ function ReleaseInformationSection({
   onYearChange: (v: string) => void
   variant: string
   onVariantChange: (v: string) => void
-  onLinkedRelease: (release: ExistingRelease) => void
-  /** True when the title is linked to an existing release — release-level
-   *  fields (title, type, year) become read-only, sourced from the database. */
-  linked: boolean
+  seller: ManagedShop
+  /** The linked release. It stands in for title and type, which are its own,
+   *  so only the pressing's fields stay. */
+  release: ExistingRelease | null
+  onLink: (release: ExistingRelease) => void
+  onUnlink: () => void
+  onEditRelease: () => void
 }) {
+  const linked = release !== null
   const [showMore, setShowMore] = useState(false)
 
   return (
     <FormSection title="Release Information">
-      <Field label="Release Title">
-        <ReleaseTitleCombobox
-          value={title}
-          onValueChange={onTitleChange}
-          onLinkedRelease={onLinkedRelease}
-        />
-      </Field>
+      {/* Two kinds of data once a release is linked. Title, type, artist,
+           musicians and tracklist are the release's: one record that the
+           stream and every product read. Year, variant, label, catalogue
+           number and country are this pressing's: a 2026 repress on the
+           seller's own label of a 1999 album is right about itself, and so is
+           the album. Those start from the release and stay free. */}
+      {release ? (
+        <LinkedRelease release={release} onUnlink={onUnlink} onEdit={onEditRelease} />
+      ) : (
+        <>
+          <div className="flex flex-col gap-3">
+            <Field label="Release Title">
+              <Input
+                placeholder="Enter Release Title"
+                value={title}
+                onChange={e => onTitleChange(e.target.value)}
+              />
+            </Field>
+            <LinkReleaseOption key={seller.id} seller={seller} title={title} onLink={onLink} />
+          </div>
+          <Field label="Release Type">
+            <ChipGroup>
+              {RELEASE_TYPES.map(t => (
+                <Chip key={t} selected={type === t} activeStyle="outline" onClick={() => onTypeChange(t)}>
+                  {t}
+                </Chip>
+              ))}
+            </ChipGroup>
+          </Field>
+        </>
+      )}
 
       <Field
-        label="Release Type"
-        hint={linked ? "Pulled from the linked release — cannot be changed." : undefined}
+        label={linked ? "Year of this pressing" : "Release Year"}
+        hint={release ? `The release is from ${release.year}. Change this if your pressing came out later.` : undefined}
       >
-        {/* Uses the design-system Chip (filter outline toggle) — active chip
-             renders via `selected` + `activeStyle="outline"`. When linked,
-             only the active chip is shown since the release type is fixed. */}
-        <ChipGroup>
-          {RELEASE_TYPES.filter(t => !linked || t === type).map(t => (
-            <Chip
-              key={t}
-              selected={type === t}
-              activeStyle="outline"
-              disabled={linked}
-              onClick={() => !linked && onTypeChange(t)}
-              className={cn(linked && "cursor-default opacity-80")}
-            >
-              {t}
-            </Chip>
-          ))}
-        </ChipGroup>
-      </Field>
-
-      <Field label="Release Year">
         <Input
           placeholder="Enter Release Year"
           value={year}
           onChange={e => onYearChange(e.target.value)}
           inputMode="numeric"
           maxLength={4}
-          disabled={linked}
         />
       </Field>
 
@@ -346,8 +430,13 @@ function ReleaseInformationSection({
         />
       </Field>
 
-      {showMore && (
+      {/* Open by themselves on a linked product: label and catalogue number
+           are where a repress differs from the release it is a pressing of. */}
+      {(showMore || linked) && (
         <div className="pt-2 border-t border-border flex flex-col gap-6">
+          <Field label="Label" hint={linked ? "Of this pressing, if it differs from the release." : undefined}>
+            <Input placeholder="e.g. your own label" />
+          </Field>
           <Field label="Catalog Number">
             <Input placeholder="e.g. MUZ-001" />
           </Field>
@@ -357,6 +446,7 @@ function ReleaseInformationSection({
         </div>
       )}
 
+      {!linked && (
       <Button
         variant="ghost"
         size="sm"
@@ -366,6 +456,7 @@ function ReleaseInformationSection({
         {showMore ? <Minus className="size-4" /> : <Plus className="size-4" />}
         {showMore ? "Fewer options" : "More options"}
       </Button>
+      )}
     </FormSection>
   )
 }
@@ -679,12 +770,17 @@ function ImageUploadSection({
 // ─── Artists & Credits ────────────────────────────────────────────────────────
 
 function ArtistsCreditsSection({
-  mainArtists, setMainArtists, linked,
+  mainArtists, setMainArtists, ownArtist, musicians, setMusicians, linked,
 }: {
   mainArtists: string[]
   setMainArtists: React.Dispatch<React.SetStateAction<string[]>>
-  /** True when the release is linked — main artist is pulled from the
-   *  database and can't be edited. Featured artists and credits stay
+  /** The artist selling the product: always named first and not removable. A
+   *  label is not an artist, so for a label every name is typed. */
+  ownArtist: string | null
+  musicians: ReleaseMusician[]
+  setMusicians: (m: ReleaseMusician[]) => void
+  /** True when the release is linked — main artist and musicians are pulled from the
+   *  release and can't be edited here. Featured artists and credits stay
    *  editable since they're product-level, not release-level. */
   linked: boolean
 }) {
@@ -698,7 +794,9 @@ function ArtistsCreditsSection({
         hint={
           linked
             ? "Pulled from the linked release."
-            : "You always appear as the primary artist. Add more if this release is by multiple artists."
+            : ownArtist
+              ? `${ownArtist} always appears first. Add more if this release is by multiple artists.`
+              : "Who the record is by. Press Enter after each name."
         }
       >
         {/* Chips row — primary artist is always shown and is not dismissable
@@ -707,7 +805,7 @@ function ArtistsCreditsSection({
         {mainArtists.length > 0 && (
           <ChipGroup className="mb-1">
             {mainArtists.map((a, i) =>
-              i === 0 ? (
+              linked || (i === 0 && a === ownArtist) ? (
                 <span
                   key={a}
                   className="inline-flex items-center rounded-full border border-border bg-muted px-3 h-8 text-2xsmall font-normal pb-px"
@@ -728,7 +826,7 @@ function ArtistsCreditsSection({
         {/* Separate input for adding collaborators. Disabled while linked. */}
         {!linked && (
           <Input
-            placeholder="Add another artist…"
+            placeholder={mainArtists.length ? "Add another artist…" : "Add an artist…"}
             onKeyDown={e => {
               const v = (e.target as HTMLInputElement).value.trim()
               if (e.key === "Enter" && v) {
@@ -772,6 +870,19 @@ function ArtistsCreditsSection({
           }}
         />
       </Field>
+
+      <div className="flex flex-col gap-2">
+        <Label>Musicians</Label>
+        <MusiciansField
+          musicians={musicians}
+          onChange={setMusicians}
+          readOnly={linked}
+          emptyText={linked ? "The linked release has no musicians yet. Add them in its details." : undefined}
+        />
+        <p className="text-xsmall text-muted-foreground">
+          {linked ? "Pulled from the linked release." : "Who plays or sings on this record."}
+        </p>
+      </div>
 
       <div className="flex flex-col gap-3">
         <Button
@@ -830,9 +941,9 @@ export interface Track {
 }
 
 export const DEFAULT_TRACKS: Track[] = [
-  { id: "1", side: "A", title: "Languidity", duration: "08:10", linked: true },
-  { id: "2", side: "A", title: "",           duration: "00:00" },
-  { id: "3", side: "B", title: "",           duration: "00:00" },
+  { id: "1", side: "A", title: "", duration: "" },
+  { id: "2", side: "A", title: "", duration: "" },
+  { id: "3", side: "B", title: "", duration: "" },
 ]
 
 function TracklistSection({
@@ -864,7 +975,7 @@ function TracklistSection({
     setTracks(xs => xs.filter(x => x.id !== id))
   }
   function addTrack(side: string) {
-    setTracks(xs => [...xs, { id: crypto.randomUUID(), side, title: "", duration: "00:00" }])
+    setTracks(xs => [...xs, { id: crypto.randomUUID(), side, title: "", duration: "" }])
   }
 
   /** Reorder: move `sourceId` before `targetId`. If the drop target is on a
@@ -884,7 +995,14 @@ function TracklistSection({
     })
   }
 
-  function TrackRow({
+  // `draggable` only while a row's grip is held, or selecting text in a title
+  // would start a drag.
+  const [armedId, setArmedId] = useState<string | null>(null)
+
+  // `renderRow` and `renderDisk` are called, not mounted as components. They
+  // were components defined in here, so every keystroke made a new type, React
+  // remounted the rows, and the field lost focus after one letter.
+  function renderRow({
     track, index, onChange, onRemove,
   }: {
     track: Track
@@ -893,13 +1011,10 @@ function TracklistSection({
     onRemove: () => void
   }) {
     const isDragging = draggingId === track.id
-    // `handleArmed` is toggled on grip mousedown so the row is only
-    // `draggable` while the grip is pressed — clicking anywhere else (inputs,
-    // the remove button) behaves normally and doesn't initiate a drag.
-    const [handleArmed, setHandleArmed] = useState(false)
     return (
       <div
-        draggable={!linked && handleArmed}
+        key={track.id}
+        draggable={!linked && armedId === track.id}
         onDragStart={e => {
           e.dataTransfer.effectAllowed = "move"
           e.dataTransfer.setData("text/plain", track.id)
@@ -907,7 +1022,7 @@ function TracklistSection({
         }}
         onDragEnd={() => {
           setDraggingId(null)
-          setHandleArmed(false)
+          setArmedId(null)
         }}
         onDragOver={e => {
           if (draggingId && draggingId !== track.id) {
@@ -920,7 +1035,7 @@ function TracklistSection({
           const src = e.dataTransfer.getData("text/plain") || draggingId
           if (src) reorder(src, track.id)
           setDraggingId(null)
-          setHandleArmed(false)
+          setArmedId(null)
         }}
         className={cn(
           "flex items-center gap-2 py-2 rounded-md transition-colors",
@@ -930,8 +1045,8 @@ function TracklistSection({
       >
         {!linked && (
           <GripVertical
-            onMouseDown={() => setHandleArmed(true)}
-            onMouseUp={() => setHandleArmed(false)}
+            onMouseDown={() => setArmedId(track.id)}
+            onMouseUp={() => setArmedId(null)}
             className="size-4 text-muted-foreground/60 cursor-grab shrink-0 active:cursor-grabbing"
           />
         )}
@@ -970,7 +1085,7 @@ function TracklistSection({
     )
   }
 
-  function Disk({ label, side }: { label: string; side: string }) {
+  function renderDisk(label: string, side: string) {
     const items = sides[side] ?? []
     return (
       <div className="flex flex-col">
@@ -978,15 +1093,12 @@ function TracklistSection({
           <span className="text-small font-medium text-foreground">Disk {label}</span>
         </div>
         <div className="flex flex-col divide-y divide-border">
-          {items.map((t, i) => (
-            <TrackRow
-              key={t.id}
-              track={t}
-              index={i}
-              onChange={u => updateTrack(t.id, u)}
-              onRemove={() => removeTrack(t.id)}
-            />
-          ))}
+          {items.map((t, i) => renderRow({
+            track: t,
+            index: i,
+            onChange: u => updateTrack(t.id, u),
+            onRemove: () => removeTrack(t.id),
+          }))}
         </div>
         {!linked && (
           <Button
@@ -1006,10 +1118,9 @@ function TracklistSection({
   return (
     <FormSection title="Tracklist">
       {sideKeys.map((k, i) => (
-        <React.Fragment key={k}>
-          {i > 0 && <Separator />}
-          <Disk label={k} side={k} />
-        </React.Fragment>
+        <div key={k} className={i > 0 ? "pt-6" : undefined}>
+          {renderDisk(k, k)}
+        </div>
       ))}
 
       {!linked && !hasDiskB && (
@@ -1069,6 +1180,7 @@ function PricingInventorySection({ price, setPrice, nameYourPrice, setNameYourPr
           onSelectChange={setCurrency}
           options={CURRENCIES}
         /></FormControl>
+        <SellerShare price={price} currency={currency} />
       </FormItem>
 
       <Field label="Stock Quantity">
@@ -1168,7 +1280,7 @@ function ShippingSection({ listingTitle }: { listingTitle: string }) {
        together (`applyShipping`), and what is owed instead is a NOTICE: a
        toast that names the rate, says it is saved, and offers Undo. */
     // What exactly changed, in words — for the notice Settings keeps.
-    const symbol = SHOP_CURRENCIES[profile.currency]?.symbol ?? "$"
+    const symbol = SHOP_CURRENCIES[profile.currency]?.symbol ?? "US$"
     const changes = shippingChanges(shipping, write(ownRates)(shipping), symbol)
     applyShipping(write(ownRates), {
       source: `the listing "${listingTitle}"`, changes,
@@ -1218,7 +1330,7 @@ function ShippingSection({ listingTitle }: { listingTitle: string }) {
         zones={shipping.zones}
         shipsEverywhereElse={shipping.shipsEverywhereElse}
         rates={useTypeRates ? ratesFor(shipping, "Vinyl") : ownRates}
-        currencySymbol={SHOP_CURRENCIES[profile.currency]?.symbol ?? "$"}
+        currencySymbol={SHOP_CURRENCIES[profile.currency]?.symbol ?? "US$"}
         onChange={setOwnRates}
         readOnly={useTypeRates}
         excluded={useTypeRates ? undefined : excluded}
@@ -1289,11 +1401,10 @@ function DescriptionSection() {
 // ─── Visibility & Publishing ──────────────────────────────────────────────────
 
 function VisibilityPublishingSection({
-  artistName,
+  sellerName,
 }: {
-  /** Primary artist used in the "Show on <Artist>'s Shop" label. Falls back
-   *  to a generic placeholder when no main artist has been entered yet. */
-  artistName: string
+  /** Whose shop the product goes into. */
+  sellerName: string
 }) {
   const [isPublic,   setIsPublic]       = useState(true)
   const [showOnShop, setShowOnShop]     = useState(true)
@@ -1316,7 +1427,7 @@ function VisibilityPublishingSection({
       <div className="flex items-center gap-3">
         <Switch id="show-on-shop" checked={showOnShop} onCheckedChange={setShowOnShop} />
         <Label htmlFor="show-on-shop" className="cursor-pointer">
-          Show on {artistName}'s Shop
+          Show in the {sellerName} shop
         </Label>
       </div>
 
@@ -1404,6 +1515,8 @@ export interface VinylDraft {
   price?:   string
   /** The first main artist — whose page the product is listed on. */
   artist?:  string
+  /** The managed shop it is sold by. */
+  sellerId?: string
   nameYourPrice?: boolean
   linkedSong?: ShopProduct["linkedSong"]
 }
@@ -1423,28 +1536,42 @@ export function VinylCreateListing({
   const [type,    setType]    = useState<ReleaseType>(initial?.type ?? "Album")
   const [year,    setYear]    = useState(initial?.year ?? "")
   const [variant, setVariant] = useState(initial?.variant ?? "")
-  // The first entry is the account's primary artist — always visible and
-  // not dismissable. Additional entries are collaborators added via the
-  // input, or pulled from a linked release.
-  const [mainArtists, setMainArtists] = useState<string[]>(["Chris Test"])
+  const { shop } = useShopSettings()
+  const [seller, setSeller] = useState<ManagedShop>(shop)
+  const ownArtist = seller.kind === "artist" ? seller.name : null
+  // Starts with the seller when that is an artist. The rest are typed in, or
+  // pulled from a linked release.
+  const [mainArtists, setMainArtists] = useState<string[]>(ownArtist ? [ownArtist] : [])
   const [tracks,  setTracks]  = useState<Track[]>(DEFAULT_TRACKS)
   // Editing an existing product opens with its pictures; a new one is empty.
   const [images,  setImages]  = useState<ListingImage[]>(() => initial?.id ? seedImages(initial.id) : [])
-  /** When the user picks an existing release from the dropdown, we lock the
-   *  release-level fields (title, type, year, main artist, tracklist) since
-   *  those come from the release database. Clearing or retyping the title
-   *  unlinks, returning the form to fully editable mode. */
-  const [linkedId, setLinkedId] = useState<string | null>(null)
-  const linked = linkedId !== null
+  const [musicians, setMusicians] = useState<ReleaseMusician[]>([])
 
   const [price,   setPrice]   = useState("1.00")
   const [nameYourPrice, setNameYourPrice] = useState(false)
   // The release this pressing is of, when picked from the catalogue. Its
   // first track becomes the product's play row: the buyer can listen first.
   const [linkedRelease, setLinkedRelease] = useState<ExistingRelease | null>(null)
+  const linked = linkedRelease !== null
+  // What the form held before linking, so unlinking gives it back instead of
+  // leaving somebody else's artist and tracklist behind.
+  const beforeLink = useRef<(() => void) | null>(null)
+  // The release's own editor, opened over the listing. It is the one place a
+  // release is changed, so what is saved there is the release: the stream and
+  // every product linked to it read the same record.
+  const [editingRelease, setEditingRelease] = useState(false)
+  const editable: EditableRelease | null = linkedRelease && {
+    id: linkedRelease.value, cover: linkedRelease.cover, title: linkedRelease.title,
+    artist: linkedRelease.artist, year: linkedRelease.year, type: linkedRelease.type,
+    tracks: linkedRelease.tracks.length, status: "public",
+    trackList: linkedRelease.tracks.map(t => ({ title: t.title, duration: t.duration })),
+    musicians: linkedRelease.musicians,
+    // The seller's own upload, so its details are theirs to correct.
+    isNew: true,
+  }
   const draft: VinylDraft = {
     id: initial?.id, title, type, year, variant, images, price, nameYourPrice,
-    artist: mainArtists[0],
+    artist: mainArtists[0], sellerId: seller.id,
     linkedSong: linked && linkedRelease?.tracks[0] ? {
       title: linkedRelease.tracks[0].title, artist: linkedRelease.artist,
       album: linkedRelease.title, year: linkedRelease.year, cover: linkedRelease.cover,
@@ -1453,8 +1580,13 @@ export function VinylCreateListing({
   }
 
   function handleLinkedRelease(r: ExistingRelease) {
-    setLinkedId(r.value)
+    beforeLink.current = () => {
+      setTitle(title); setType(type); setYear(year)
+      setMainArtists(mainArtists); setTracks(tracks); setMusicians(musicians)
+    }
     setLinkedRelease(r)
+    setTitle(r.title)
+    setMusicians(r.musicians)
     setYear(String(r.year))
     setMainArtists([r.artist])
     setTracks(
@@ -1474,15 +1606,25 @@ export function VinylCreateListing({
     setType(typeMap[r.type])
   }
 
-  /** Edit the title manually → unlink if it no longer matches the linked
-   *  release's title. Keeps the rest of the prefill in place so the user
-   *  can tweak fields without losing their place. */
-  function handleTitleChange(v: string) {
-    setTitle(v)
-    if (linkedId) {
-      const rec = EXISTING_RELEASES.find(r => r.value === linkedId)
-      if (rec && v !== rec.title) setLinkedId(null)
+  /** Another seller keeps the form. Only what belonged to the last one goes:
+   *  its own name as the artist, and a linked release that is not the new
+   *  seller's. */
+  function handleSeller(next: ManagedShop) {
+    if (linkedRelease && releasesOf(next).some(r => r.value === linkedRelease.value)) {
+      setSeller(next)
+      return
     }
+    if (linkedRelease) handleUnlink()
+    setMainArtists(xs => withSeller(xs, next))
+    setSeller(next)
+  }
+
+  function handleUnlink() {
+    setLinkedRelease(null)
+    beforeLink.current?.()
+    // The seller may have changed since the names were put aside.
+    setMainArtists(xs => withSeller(xs, seller))
+    beforeLink.current = null
   }
 
   const heading = mode === "create" ? "Create Listing" : "Edit Listing"
@@ -1527,34 +1669,62 @@ export function VinylCreateListing({
             their own width from `sm`. */}
         <div className="flex items-center gap-3 *:flex-1 sm:*:flex-none">
           <Button size="lg" variant="outline" onClick={() => onSave(draft)}>Save draft</Button>
-          <PublishButton mode={mode} onPublish={() => onPublish(draft)} />
+          <SellerSettings seller={seller}>
+            <PublishButton mode={mode} onPublish={() => onPublish(draft)} />
+          </SellerSettings>
         </div>
       </div>
 
       {/* ── Form body ────────────────────────────────────────────────── */}
       <div className="flex-1">
         <div className="max-w-[720px] mx-auto px-8 py-10 flex flex-col gap-6">
+          <SellAsSection seller={seller} onChange={handleSeller} locked={mode === "edit"} />
           <ReleaseInformationSection
-            title={title}    onTitleChange={handleTitleChange}
+            title={title}    onTitleChange={setTitle}
             type={type}      onTypeChange={setType}
             year={year}      onYearChange={setYear}
             variant={variant} onVariantChange={setVariant}
-            onLinkedRelease={handleLinkedRelease}
-            linked={linked}
+            seller={seller}
+            release={linkedRelease}
+            onLink={handleLinkedRelease}
+            onUnlink={handleUnlink}
+            onEditRelease={() => setEditingRelease(true)}
           />
           <ImageUploadSection images={images} setImages={setImages} />
           <ArtistsCreditsSection
             mainArtists={mainArtists}
             setMainArtists={setMainArtists}
+            ownArtist={ownArtist}
+            musicians={musicians}
+            setMusicians={setMusicians}
             linked={linked}
           />
           <TracklistSection tracks={tracks} setTracks={setTracks} linked={linked} />
           <PricingInventorySection price={price} setPrice={setPrice} nameYourPrice={nameYourPrice} setNameYourPrice={setNameYourPrice} />
-          <ShippingSection listingTitle={title.trim() || "Untitled vinyl"} />
+          <SellerSettings seller={seller}>
+            <ShippingSection listingTitle={title.trim() || "Untitled vinyl"} />
+          </SellerSettings>
           <DescriptionSection />
-          <VisibilityPublishingSection artistName={mainArtists[0] || "your"} />
+          <VisibilityPublishingSection sellerName={seller.name} />
         </div>
       </div>
+      <EditReleaseDialog
+        release={editable}
+        open={editingRelease && linked}
+        initialTab="general"
+        onOpenChange={setEditingRelease}
+        onSave={patch => {
+          if (!linkedRelease) return
+          // The pressing's year follows only while it was still the release's.
+          if (year === String(linkedRelease.year)) setYear(String(patch.year))
+          const releaseTracks = linkedRelease.tracks.map((t, i) => ({ ...t, ...patch.trackList[i] }))
+          setLinkedRelease({ ...linkedRelease, title: patch.title, artist: patch.artist, year: patch.year, cover: patch.cover, tracks: releaseTracks, musicians: patch.musicians })
+          setMusicians(patch.musicians)
+          setTracks(ts => ts.map((t, i) => patch.trackList[i] ? { ...t, ...patch.trackList[i] } : t))
+          setTitle(patch.title)
+          setMainArtists(a => [patch.artist, ...a.slice(1)])
+        }}
+      />
     </div>
   )
 }

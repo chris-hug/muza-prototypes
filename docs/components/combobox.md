@@ -4,6 +4,7 @@ source: src/components/ui/combobox.tsx
 related: [select, input, multi-select, chips]
 usage:
   - Upload music → Upload as | /?page=Music
+  - Create listing → Use a release from Muza | /?page=Shop&shop-tab=products
 ---
 
 `Combobox` is the form field for a long list — a country, an artist or label
@@ -45,7 +46,7 @@ Where it departs from `Input`, and why:
 bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10
 duration-100`, entering with `fade-in-0 zoom-in-95` and an 8px slide from the
 side it opens on. It holds the `List` and an `Empty` ("No results found.",
-`py-4 text-center text-small text-muted-foreground`) that base-ui shows only
+`py-4 empty:py-0 text-center text-small text-muted-foreground`) that base-ui shows only
 when the filtered list is empty.
 
 **Item** — `relative flex w-full cursor-default items-center gap-2 rounded-lg

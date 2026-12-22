@@ -132,6 +132,20 @@ max-w-[640px] p-0 gap-0`), the **Studio switcher** in the footer tab bar
 (`footer-nav.tsx`, `side="bottom" rounded-t-2xl`), and the phone surface of
 [Detail Menu](detail-more-button.md) (`side="bottom"`).
 
+**The cart is the checkout, and every amount appears in it once.** Top to
+bottom: the address (it decides what ships, the shipping and the tax), one card
+per shop with its items and its own shipping line, the payment method (the
+same `PaymentMethodPicker` as the [Purchase dialog](purchase-album-dialog.md)),
+the summary, and a footer that keeps only the total and **Pay** in view. Shop
+cards carry no subtotal: beside the summary it was a second bill. Item prices
+are the ones on the product cards, tax and service fee included; only shipping
+is added, and the footer states the VAT and fee contained in the total. (In the
+US and Canada tax is a row of its own.) A line the
+seller does not ship to the address says so and stays, but is left out of every
+sum, so the rest can still be paid. The card is charged in US dollars; the
+footer says so under the total, with an estimate in the buyer's own currency
+(`chargeNote` in `lib/cart.tsx`, the same line as in the Purchase dialog).
+
 **So does the backdrop, and it follows the swipe.** Its opacity is
 `calc(1 - var(--drawer-swipe-progress, 0))` — declared in `app.css`, NOT as a
 Tailwind arbitrary value: the comma in the var's fallback is mangled and

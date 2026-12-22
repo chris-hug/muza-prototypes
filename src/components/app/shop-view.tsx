@@ -140,6 +140,7 @@ function EditingChrome({ onClose }: { onClose: () => void }) {
       price:       Number.isFinite(amount) && amount > 0 ? amount : 1,
       priceMode:   d.nameYourPrice ? "min" : "fixed",
       linkedSong:  d.linkedSong,
+      release:     d.linkedSong?.album,
     })
     onClose()
     setParams(prev => {
@@ -148,6 +149,8 @@ function EditingChrome({ onClose }: { onClose: () => void }) {
       next.set("artist", slugify(profile.name))
       next.set("artist-tab", "products")
       next.delete("shop-tab")
+      // Sold as another of the account's shops: that is the one to come back to.
+      if (d.sellerId) next.set("shop", d.sellerId)
       return next
     })
   }

@@ -4,6 +4,7 @@ source: src/components/ui/alert.tsx
 related: [toast, alertdialog]
 usage:
   - Shop › My products — empty / warning state | /?page=Shop
+  - Album page → preview of a private release | /?page=Music
 ---
 
 An `Alert` is an inline, persistent notice that belongs to the content it sits

@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { FormItem, FormLabel, FormControl } from "@/components/ui/form"
-import { Separator } from "@/components/ui/separator"
 
 // ─── Payment method logo ───────────────────────────────────────────────────────
 
@@ -138,10 +137,8 @@ function EditPanel({ name, detail, logo, onClose }: EditPanelProps) {
         </Button>
       </div>
 
-      <Separator />
-
       {/* Fields */}
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-4 pt-6">
         <FormItem className="gap-2">
         <FormLabel>Name of card</FormLabel>
         <FormControl><Input defaultValue={name} /></FormControl>

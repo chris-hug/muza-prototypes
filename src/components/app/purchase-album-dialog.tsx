@@ -6,7 +6,7 @@
  *
  *   summary    → order summary + tier picker + payment
  *                method (saved card | new card) + price summary
- *                (price · processing fee · total) + sticky footer.
+ *                (price · service fee · total) + sticky footer.
  *   processing → Spinner + "Processing payment…" (mocked 1.4s).
  *   success    → CircleCheck + "Unlocked!" then auto-closes 1.5s.
  *
@@ -77,7 +77,7 @@ import { PlayFilledAlt } from "@/components/ui/transport-icons"
 import { Badge } from "@/components/ui/badge"
 import { Spinner } from "@/components/ui/spinner"
 import { RadioCard, RadioCardGroup } from "@/components/ui/radio-card"
-import { serviceFee, priceWithFee, TRANSACTION_FEE } from "@/lib/cart"
+import { useBuyerPricing, FEE_RATE, FLAT_FEE_IN_PRICE, TRANSACTION_FEE, formatMoney } from "@/lib/cart"
 
 export interface PurchaseAlbumDialogProps {
   open: boolean
@@ -118,14 +118,13 @@ export interface PurchaseAlbumDialogProps {
   inCart?: boolean
   onOpenCart?: () => void
   /** How many OTHER lines are already in the cart. With one or more, the
-   *  price summary says exactly what adding this one saves; with none
-   *  there is nothing to save yet, and it says nothing. */
+   *  price summary says what paying together saves. */
   cartCount?: number
 }
 
 type Step = "summary" | "processing" | "success"
 type PurchaseTier = "stream" | "download"
-type PayMethod = "saved" | "new"
+export type PayMethod = "saved" | "new"
 
 /* No Contact field. It asked for an email the account already holds; the
    receipt goes to the account address. Nothing in the app passes `userEmail`
@@ -146,13 +145,13 @@ export function PurchaseAlbumDialog({
 
   // In upgrade mode the cart line is the price delta, not the full
   // download price (user already paid for the stream tier).
+  const buyer = useBuyerPricing()
   const itemPriceStr = upgradeMode && upgradePrice
     ? upgradePrice
     : tier === "download" && downloadPrice ? downloadPrice : streamPrice
   const itemPrice    = parsePrice(itemPriceStr)
-  // What the buyer pays: the artist's price plus this payment's
-  // processing fee, which `PriceSummary` itemizes above the button.
-  const price        = formatPrice(itemPrice + serviceFee(itemPrice))
+  // What the buyer pays: the artist's price with the service fee.
+  const price        = formatPrice(buyer.price(itemPrice))
 
   // Reset on each open.
   useEffect(() => {
@@ -190,8 +189,12 @@ export function PurchaseAlbumDialog({
            at top; middle scrolls; footer pinned at bottom with the
            Pay button always reachable. `sm:max-w-xl` overrides the
            base `sm:max-w-sm` (same breakpoint required for the
-           cascade). */}
-      <DialogContent className="sm:max-w-xl max-h-[90vh] p-0 gap-0 sm:gap-0 flex flex-col">
+           cascade). The height cap is said twice for the same reason:
+           the base sets `sm:max-h-none`. */}
+      {/* The height cap is desktop only. On a phone the sheet's own cap leaves
+          room for the keyboard (`--kb`); 90vh here overrode it and pushed the
+          title off the top as soon as the sheet was lifted. */}
+      <DialogContent className="sm:max-w-xl sm:max-h-[90vh] p-0 gap-0 sm:gap-0 flex flex-col">
         {step === "summary" && (
           <>
             {/* ── Sticky header section ─────────────────────────────
@@ -283,7 +286,7 @@ export function PurchaseAlbumDialog({
                         onSelect={() => setTier("stream")}
                         icon={<RadioIcon />}
                         title="Listening"
-                        description={`Stream on any device · ${priceWithFee(streamPrice)}`}
+                        description={`Stream on any device · ${buyer.priceText(streamPrice)}`}
                       />
                       {downloadPrice && (
                         <RadioCard
@@ -292,7 +295,7 @@ export function PurchaseAlbumDialog({
                           onSelect={() => setTier("download")}
                           icon={<Download />}
                           title="Download files"
-                          description={`Lossless files + listening · ${priceWithFee(downloadPrice)}`}
+                          description={`Lossless files + listening · ${buyer.priceText(downloadPrice)}`}
                         />
                       )}
                     </RadioCardGroup>
@@ -310,8 +313,8 @@ export function PurchaseAlbumDialog({
               </div>
 
               <PriceSummary
-                itemLabel={upgradeMode ? "Download files" : album.format ?? "Album"}
                 itemPrice={itemPrice}
+                itemLabel={upgradeMode ? "Download files" : album.format ?? "Album"}
                 cartCount={onAddToCart && !upgradeMode && !inCart ? cartCount : 0}
               />
 
@@ -341,8 +344,8 @@ export function PurchaseAlbumDialog({
                 <Button
                   size="lg"
                   /* Outline, not ghost: a ghost label on the muted footer read as a
-                     link beside the primary button, and batching is the reason
-                     the cart exists (one $0.30 fee). Still second to Pay. */
+                     link beside the primary button, and collecting things to
+                     pay at once is what the cart is for. Still second to Pay. */
                   variant="outline"
                   onClick={() => {
                     if (inCart) onOpenCart?.()
@@ -405,7 +408,7 @@ export function PurchaseAlbumDialog({
                     <span className="text-small text-foreground leading-5">
                       <span className="font-medium">{album.artist}</span>
                       {" received "}
-                      <span className="tabular-nums">{itemPriceStr}</span>
+                      <span className="tabular-nums">{price}</span>
                       {upgradeMode
                         ? " — 100% of the upgrade price."
                         : " — 100% of the album price."}
@@ -520,25 +523,21 @@ function parsePrice(input: string | undefined | null): number {
   return Number.isFinite(n) ? n : 0
 }
 function formatPrice(amount: number): string {
-  return `$${amount.toFixed(2)}`
+  return formatMoney(amount)
 }
 
 /*
- * PriceSummary — the price, the processing fee, the total.
+ * PriceSummary — the artist's price, the service fee, the total.
  *
- * The fee is itemized, not folded in. For a while this was one Total line,
- * a leftover of removing the Contribute-to-Muza tip (whose three-line block
- * existed only to add the tip up); it was never a decision to hide the fee.
- * One "Service fee" line (5% + $0.30 per payment, see `serviceFee`), and
- * the total is the price the Buy button already showed: in the EU the full
- * price has to be up front, so nothing here may grow. The breakdown is for
- * transparency, the album's own price stays visible.
+ * The total is the figure the Buy button already showed: in the EU the full
+ * price has to be up front, so nothing here may grow. The two rows say where
+ * it goes: the first is the artist's, the fee is Muza's. VAT is part of the
+ * artist's price, so it is named under the total and has no row. The fee says
+ * how it is made up: on a $2 album the flat part makes it a fifth of the price,
+ * and $0.42 without a reason reads as a mistake.
  *
- * The cart hint is a FACT, not an ad. "Buying more? Add to cart…" ran two
- * lines and spoke to everyone, including the buyer with an empty cart, for
- * whom it saves nothing. Now it appears only when there is something in the
- * cart, and says the amount: "Pay with your 3 cart items and save $0.30."
- * One line, true when it shows, absent when it would not be.
+ * The cart hint is a FACT: it appears only when something is in the cart, and
+ * says the amount that paying together saves.
  */
 function PriceSummary({
   itemLabel, itemPrice, cartCount = 0,
@@ -547,7 +546,10 @@ function PriceSummary({
   itemPrice: number
   cartCount?: number
 }) {
-  const fee = serviceFee(itemPrice)
+  const buyer = useBuyerPricing()
+  const total = buyer.price(itemPrice)
+  const { tax } = buyer.contained(total)
+  const chargeNote = buyer.chargeNote(total)
   return (
     <div className="flex flex-col gap-2 py-1">
       <dl className="flex flex-col gap-1 text-small">
@@ -556,18 +558,29 @@ function PriceSummary({
           <dd className="tabular-nums text-foreground">{formatPrice(itemPrice)}</dd>
         </div>
         <div className="flex items-baseline justify-between gap-3">
-          <dt className="text-muted-foreground">Service fee</dt>
-          <dd className="tabular-nums text-foreground">{formatPrice(fee)}</dd>
+          <dt className="text-muted-foreground">
+            Service fee
+            <span className="block text-2xsmall">
+              {FEE_RATE * 100}% of the total + {formatPrice(TRANSACTION_FEE)} per payment
+            </span>
+          </dt>
+          <dd className="tabular-nums text-foreground">{formatPrice(total - itemPrice)}</dd>
         </div>
-        <div className="flex items-center justify-between gap-3 pt-2 mt-1 border-t border-border">
+        <div className="mt-1 flex items-center justify-between gap-3 border-t border-border pt-2">
           <dt className="font-medium text-foreground">Total</dt>
-          <dd className="text-large font-medium tabular-nums">{formatPrice(itemPrice + fee)}</dd>
+          <dd className="text-large font-medium tabular-nums">{formatPrice(total)}</dd>
         </div>
       </dl>
+      {(chargeNote || tax > 0) && (
+        <div className="flex flex-col gap-0.5 text-2xsmall text-muted-foreground tabular-nums">
+          {chargeNote && <p>{chargeNote}</p>}
+          {tax > 0 && <p>Includes {buyer.taxLabel} ({formatPrice(tax)})</p>}
+        </div>
+      )}
       {cartCount > 0 && (
         <p className="text-2xsmall text-muted-foreground">
           Add it to your cart with {cartCount} other {cartCount === 1 ? "item" : "items"} and
-          save {formatPrice(TRANSACTION_FEE)}.
+          save {formatPrice(FLAT_FEE_IN_PRICE)}.
         </p>
       )}
     </div>
@@ -609,7 +622,7 @@ function SquareContainer() {
 }
 
 /*
- * PaymentMethodPicker — the saved card, or a new one.
+ * PaymentMethodPicker — the saved card, or a new one. Shared with the cart.
  *
  * Square remembers a returning buyer's card; the common case is "pay with
  * the one I used last time", so it leads and starts selected — one tap less
@@ -624,7 +637,7 @@ function SquareContainer() {
  * they are a quick confirmation. The card is mocked (`VISA •••• 1111`, Square's
  * sandbox test card); a buyer with no saved card would see the form alone.
  */
-function PaymentMethodPicker({
+export function PaymentMethodPicker({
   value, onChange,
 }: {
   value: PayMethod
@@ -683,9 +696,10 @@ export function PurchaseAlbumDialogPreview({
   // the total react.
   const [tier, setTier]   = useState<PurchaseTier>("stream")
   const [method, setMethod] = useState<PayMethod>("saved")
+  const buyer = useBuyerPricing()
   const itemPriceStr = tier === "download" && downloadPrice ? downloadPrice : streamPrice
   const itemPrice    = parsePrice(itemPriceStr)
-  const price        = formatPrice(itemPrice + serviceFee(itemPrice))
+  const price        = formatPrice(buyer.price(itemPrice))
 
   return (
     <DialogPreview
@@ -749,7 +763,7 @@ export function PurchaseAlbumDialogPreview({
               onSelect={() => setTier("stream")}
               icon={<RadioIcon />}
               title="Listening"
-              description={`Stream on any device · ${priceWithFee(streamPrice)}`}
+              description={`Stream on any device · ${buyer.priceText(streamPrice)}`}
             />
             {downloadPrice && (
               <RadioCard
@@ -758,7 +772,7 @@ export function PurchaseAlbumDialogPreview({
                 onSelect={() => setTier("download")}
                 icon={<Download />}
                 title="Download files"
-                description={`Lossless files + listening · ${priceWithFee(downloadPrice)}`}
+                description={`Lossless files + listening · ${buyer.priceText(downloadPrice)}`}
               />
             )}
           </RadioCardGroup>

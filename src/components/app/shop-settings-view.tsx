@@ -129,7 +129,7 @@ export function ShopSettingsView() {
      to find the one number ("must be more specific"). */
   const changes = useMemo(
     () => describeChanges(savedSettings, { profile, shipping, templates, notifs, legal, status },
-      CURRENCIES[profile.currency]?.symbol ?? "$"),
+      CURRENCIES[profile.currency]?.symbol ?? "US$"),
     [savedSettings, profile, shipping, templates, notifs, legal, status],
   )
   const changesIn = (section: SettingsSection) => changes.filter(c => c.section === section).map(c => c.text)
@@ -226,7 +226,7 @@ export function ShopSettingsView() {
           <ShippingSettingsEditor
             value={shipping}
             onChange={setShipping}
-            currencySymbol={CURRENCIES[profile.currency]?.symbol ?? "$"}
+            currencySymbol={CURRENCIES[profile.currency]?.symbol ?? "US$"}
             saved={savedSettings.shipping}
             recent={shippingNotice}
             onRecentSeen={dismissShippingNotice}

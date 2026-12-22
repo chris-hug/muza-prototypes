@@ -4,6 +4,7 @@ source: src/components/ui/select-track-button.tsx
 related: [media-list-item, checkbox, song-list-item]
 usage:
   - Add music → track rows | /?page=Playlists
+  - Edit release → Products | /?page=Music
 ---
 
 `SelectTrackButton` is the pick affordance on a selectable track row, in

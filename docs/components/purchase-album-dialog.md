@@ -8,12 +8,12 @@ usage:
 
 `PurchaseAlbumDialog` is the one-time checkout behind an album's "Buy"
 CTA: a cart with one line, a tier picker, a payment choice (saved card or a
-new one through Square's universal form), the price with its processing fee, then a processing and a success step. It
+new one through Square's universal form), the price with its tax and service fee, then a processing and a success step. It
 reads as a transactional cart, not a generic modal.
 
 ## Anatomy
 
-Three steps, one `DialogContent` (`sm:max-w-xl max-h-[90vh] p-0 gap-0 flex
+Three steps, one `DialogContent` (`sm:max-w-xl sm:max-h-[90vh] p-0 gap-0 flex
 flex-col`): the dialog owns its bands, so the chrome's padding is zeroed and
 each band pads itself.
 
@@ -23,7 +23,7 @@ each band pads itself.
 |---|---|---|
 | Header | `shrink-0 px-6 pt-6 pb-4 border-b border-border`: `DialogHeader` (title `text-small`, description) + the **In cart** card | `shrink-0` so the buyer always sees what they are buying — the card never scrolls away or compresses when the body is tall |
 | In cart | `rounded-2xl border border-border`, a row of `size-12 rounded-xs` cover · title `text-small font-medium` · `artist · year · format` in `text-muted-foreground` · price `tabular-nums` with a **Remove** link (`text-2xsmall`) under it | mirrors the seller-side `SelectedReleaseCard` in the upload flow, so buying reads as the mirror of listing. Remove does what Cancel does but reads as a cart-line action |
-| Body | `flex-1 overflow-y-auto px-6 py-4 gap-6`: **Tier** (`RadioCardGroup` — Listening · Download files) · **Payment** (`PaymentMethodPicker`: two one-line `RadioCard size="sm"` rows, **VISA •••• 1111** (the saved card), selected by default, and **Pay with a new card**, which reveals `SquareContainer` under them) · **Price summary** (`PriceSummary`: album price · **Service fee** (5% + $0.30) · **Total** in `text-large font-medium tabular-nums`, the same figure the Buy button showed, plus, only when the cart already holds something, one line with the exact saving: "Add it to your cart with 3 other items and save $0.30." — `cartCount`, the host's count of other cart lines) · the `ShieldCheck` line | the only scrolling band |
+| Body | `flex-1 overflow-y-auto px-6 py-4 gap-6`: **Tier** (`RadioCardGroup` — Listening · Download files) · **Payment** (`PaymentMethodPicker`: two one-line `RadioCard size="sm"` rows, **VISA •••• 1111** (the saved card), selected by default, and **Pay with a new card**, which reveals `SquareContainer` under them) · **Price summary** (`PriceSummary`: album price · **Service fee**, with "5% of the total + US$0.30 per payment" under it · **Total** in `text-large font-medium tabular-nums`, the figure the Buy button showed, what the card is charged (`chargeNote`: the estimate in the buyer's currency, "Charged in US dollars"), the VAT it includes, and, only when the cart already holds something, one line with the saving — `cartCount`, the host's count of other cart lines) · the `ShieldCheck` line | the only scrolling band |
 | Footer | `DialogFooter` with `m-0 shrink-0 border-t bg-muted px-6 py-4 rounded-b-xl sm:rounded-b-2xl`: **Add to cart** (`outline`, cart glyph — ghost read as a link beside Pay) when the host passes `onAddToCart`, otherwise Cancel (`ghost`) · **Confirm and pay $x.xx**. Add to cart takes the picked tier and its price, asks for nothing, and closes the dialog; with `inCart` it reads **View cart** (✓) and calls `onOpenCart`. It replaces Cancel rather than joining it — Remove, the ✕ and the backdrop already dismiss, and three buttons do not fit a phone footer. This is where batch buy lives: the album page keeps one Buy button, as Bandcamp does (Check out now · Add to cart in its dialog) | `m-0` cancels `dialogFooterClass`'s full-bleed negative margins, which assume a `p-6` parent |
 
 Section labels (`SectionLabel`) are `text-small font-medium` — sentence case,
@@ -76,22 +76,21 @@ not previewed; open the live dialog for them.
 
 Reads the **window** at **640** through the base dialog: a bottom sheet
 below, a centred 576px (`sm:max-w-xl`) modal from there, capped at
-`max-h-[90vh]`. No column or box step of its own; the body scrolls when the
+`sm:max-h-[90vh]`. No column or box step of its own; the body scrolls when the
 height runs out. The preview follows the window chip through `DialogPreview`.
 
 ## Behaviour
 
 - State resets on every open (`step`, `tier`, payment `method`).
-- **Every price includes the service fee; the checkout never grows.** The
-  buyer always pays 5% + $0.30 per payment (Assif: ".30 per transaction +
-  5%"); `serviceFee()` and `priceWithFee()` in `lib/cart.tsx` are the one
-  rule. In the EU the full price has to be shown up front, so the album
-  page's **Buy** button, the album tiles and the tier cards all show the
-  price with the fee, what that album costs bought on its own, and Confirm
-  and pay charges exactly that. The breakdown (album price · Service fee ·
-  Total) stays for transparency. The cart only gets cheaper than the tiles added up, because it pays the
-  $0.30 once; it says how much ("You save $0.60 by paying for 3 items at
-  once").
+- **Every price includes the service fee; the checkout never grows.** The buyer
+  pays the fee, 5% of the total + US$0.30 per payment; the artist gets the
+  price they typed, with their VAT in it. `buyerPrice()` in `lib/cart.tsx`, read
+  through `useBuyerPricing()`, is the one rule. In the EU the full price has to
+  be shown up front, so the album page's **Buy** button, the tiles, the tier
+  cards and Confirm and pay all show the price with the fee. The summary splits
+  it into the artist's price and the fee and names the VAT it includes. A cart
+  pays the $0.30 once and shows the difference as "Paid together". Where the
+  artist sets the price, `SellerShare` says what buyers will pay.
 - **Confirm and pay** is always enabled: the saved card is ready at once. The
   live integration would wait for Square's `checkout.validate()` when a new
   card is being entered.
@@ -116,7 +115,6 @@ height runs out. The preview follows the window chip through `DialogPreview`.
 
 ## Open questions
 
-- Where the processing fee is charged. The cart pays from the Muza wallet, so the card fee may really fall on the wallet top-up, not the checkout. The prototype charges it per checkout until that is settled.
 - The saved card is mocked; a buyer with none should see the Square form alone, without the two radio cards.
 
 - home.tsx (section comment) says there are "four states (details → confirm → processing → success)" and "two triggers … `hasSavedPayment={boolean}`" · the source has three steps and no `hasSavedPayment` prop; saved-card detection lives inside Square's form.

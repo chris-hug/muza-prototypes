@@ -155,7 +155,10 @@ function ComboboxContent({
           {...props}
         >
           <ComboboxPrimitive.List>{children}</ComboboxPrimitive.List>
-          <ComboboxPrimitive.Empty className="py-4 text-center text-small text-muted-foreground">
+          {/* Always mounted, so a screen reader hears it change; empty while
+              there are results, and then its padding was a blank strip under
+              the last row. */}
+          <ComboboxPrimitive.Empty className="py-4 empty:py-0 text-center text-small text-muted-foreground">
             No results found.
           </ComboboxPrimitive.Empty>
         </ComboboxPrimitive.Popup>

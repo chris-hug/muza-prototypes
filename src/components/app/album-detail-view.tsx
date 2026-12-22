@@ -15,6 +15,7 @@
  */
 
 import { useEffect, useRef, useState } from "react"
+import { Lock } from "lucide-react"
 import { useSearchParams } from "react-router"
 import { DetailMoreButton } from "@/components/ui/detail-more-button"
 import { usePublishDetailHeader } from "@/lib/detail-actions"
@@ -28,13 +29,24 @@ import { ArtistCard } from "@/components/ui/artist-card"
 import { PlaylistCard } from "@/components/ui/playlist-card"
 import { CardRail } from "@/components/app/card-rail"
 import { PurchaseAlbumDialog } from "@/components/app/purchase-album-dialog"
+import { ProductCard } from "@/components/ui/product-card"
+import { ProductDialog } from "@/components/app/product-dialog"
+import { productsForRelease } from "@/lib/artist-catalog"
+import { MUSIC_PRODUCTS, linkedReleaseTitle } from "@/components/app/shop-my-products"
+import { useIsPrivateRelease, usePreview } from "@/lib/release-visibility"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { TYPE_ICON, TYPE_LABEL } from "@/components/app/product-type-badge"
+import { useReleaseLinks } from "@/lib/release-links"
+import { usePublishedListings } from "@/lib/shop-listings"
+import { PRODUCT_KINDS, discountPercent, type ShopProduct } from "@/lib/shop-product"
+import { useShopStatus } from "@/lib/shop-status"
 import { LocalAlbumView } from "@/components/app/local-album-view"
 import { getLocalAlbum } from "@/lib/local-library"
 import { useDownloadFiles } from "@/lib/offline"
 import { CartDrawer } from "@/components/app/cart-drawer"
 import { railArtist, railPlaylist } from "@/lib/rail-list"
 import { useSearchNav } from "@/lib/use-search-nav"
-import { useCart, priceWithFee } from "@/lib/cart"
+import { useCart } from "@/lib/cart"
 import { useToast } from "@/components/ui/toast"
 import { useUserLibrary } from "@/lib/user-library"
 import { useUserAccount } from "@/lib/user-account"
@@ -88,16 +100,41 @@ const PLAYLISTS_WITH_ARTIST = [
   { id: "p9", title: "Post-Bop Heroes",             songCount: 38, owner: "Muza Editorial", covers: pickCovers(4) },
 ] as const
 
+/** "vinyl", "vinyl and CD", "vinyl, CD and cassette": the kinds on offer,
+ *  each once, in the order the shop lists them. */
+function formatList(products: ShopProduct[]): string {
+  const names: Partial<Record<ShopProduct["kind"], string>> = { "Vinyl": "vinyl", "Compact Disc": "CD", "Cassette": "cassette" }
+  const kinds = [...new Set(products.map(p => names[p.kind] ?? p.kind.toLowerCase()))]
+  return kinds.length < 2 ? kinds.join("") : `${kinds.slice(0, -1).join(", ")} and ${kinds[kinds.length - 1]}`
+}
+
 /** `?album=local-…` is one of the listener's own albums, which has its own
  *  page; any other key is a catalog release. Split here, at the top, so
  *  neither page carries the other's hooks. */
 export function AlbumDetailView() {
   const [params] = useSearchParams()
   const local = getLocalAlbum(params.get("album"))
-  return local ? <LocalAlbumView album={local} /> : <CatalogAlbumDetailView />
+  const album = getAlbumDetail(params.get("album"))
+  const isPrivate = useIsPrivateRelease(album.title, album.artist)
+  const preview = usePreview()
+  if (local) return <LocalAlbumView album={local} />
+  if (isPrivate && !preview) return <UnavailableAlbumView />
+  return <CatalogAlbumDetailView isPrivate={isPrivate} />
 }
 
-function CatalogAlbumDetailView() {
+/** A private release for anyone but its owner. It names nothing: that the
+ *  release exists is part of what is private. */
+function UnavailableAlbumView() {
+  usePublishDetailHeader({ title: "Not available" })
+  return (
+    <div className="flex flex-col items-center justify-center gap-2 px-page py-24 text-center">
+      <h1 className="text-large font-medium text-foreground">This release isn’t available</h1>
+      <p className="text-small text-muted-foreground">It may be private or no longer on Muza.</p>
+    </div>
+  )
+}
+
+function CatalogAlbumDetailView({ isPrivate }: { isPrivate: boolean }) {
   // The album shown is driven by `?album=<key>` (title slug or library
   // id); unknown keys fall back to the default. The in-page rails use
   // `useMediaNav` to hop to another album / playlist without leaving the
@@ -139,6 +176,43 @@ function CatalogAlbumDetailView() {
   // One line per album; once it is there the dialog offers "View cart"
   // instead, so a second visit never doubles the quantity.
   const cart     = useCart()
+  // The formats this album can be bought in: the artist's products linked to
+  // it. The link is made on the listing (or on the release) in the Studio; a
+  // closed shop is hidden from buyers here as it is on the artist page.
+  const shop     = useShopStatus()
+  // Three places a linked product can come from: a listing published in this
+  // visit, the artist's catalogue, and the shop's own products as linked in
+  // the Studio (either side). Private products stay out.
+  const links    = useReleaseLinks()
+  const linkedHere = MUSIC_PRODUCTS.filter(p =>
+    p.status === "public" && linkedReleaseTitle(p, links) === ALBUM.title)
+  const published = usePublishedListings().filter(p => p.release === ALBUM.title)
+  const formats: ShopProduct[] = shop.status === "closed" ? [] : [
+    ...published,
+    ...productsForRelease(ALBUM.title, ALBUM.artist),
+    ...linkedHere.map(p => ({
+      id: `studio-${p.id}`, title: p.title, artist: ALBUM.artist, kind: p.type,
+      images: [{ src: p.image.replace("/80/80", "/1200/1200") }],
+      price: p.price, priceMode: p.priceMode, release: ALBUM.title,
+    })),
+  ]
+  // One header button per format. A format with a single pressing opens it;
+  // with several the button leads to the rail, where they can be told apart.
+  const railRef = useRef<HTMLDivElement>(null)
+  const headerFormats = PRODUCT_KINDS.filter(k => formats.some(p => p.kind === k)).map(kind => {
+    const pressings = formats.filter(p => p.kind === kind)
+    const Icon = TYPE_ICON[kind]
+    const from = pressings.length > 1 || pressings[0].priceMode === "min"
+    return {
+      label: TYPE_LABEL[kind],
+      price: `${from ? "from " : ""}${cart.format(cart.price(Math.min(...pressings.map(p => p.price))))}`,
+      icon:  <Icon />,
+      onClick: () => pressings.length === 1
+        ? setOpenProduct(pressings[0])
+        : railRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }),
+    }
+  })
+  const [openProduct, setOpenProduct] = useState<ShopProduct | null>(null)
   const { add: toast } = useToast()
   const [cartOpen, setCartOpen] = useState(false)
   const cartLineId = `album-${ALBUM.id}`
@@ -235,6 +309,14 @@ function CatalogAlbumDetailView() {
         />
       )}
 
+      {isPrivate && (
+        <Alert role="status" className="mb-4">
+          <Lock />
+          <AlertTitle>Preview</AlertTitle>
+          <AlertDescription>This release is private. Only you can see this page.</AlertDescription>
+        </Alert>
+      )}
+
       {/* Header (300px tall) — the new component. When the user has
            already purchased this album the buy CTA is dropped (no
            dead disabled button) and the inline "Purchased" badge in
@@ -274,10 +356,10 @@ function CatalogAlbumDetailView() {
           }
         }}
         hasBuyingOption={!isPurchased && !!ALBUM.buyingPrice}
-        // The full price, service fee included: what Confirm and pay will
-        // charge for this album on its own (EU: no price that grows at
-        // checkout). See `serviceFee` in lib/cart.
-        buyingPrice={priceWithFee(ALBUM.buyingPrice)}
+        // The full price, tax and service fee included: what Confirm and pay
+        // will charge for this album on its own (EU: no price that grows at
+        // checkout). See the service fee section in lib/cart.
+        buyingPrice={cart.priceText(ALBUM.buyingPrice)}
         onBuy={() => setBuyOpen(true)}
         purchased={isPurchased}
         // Downloaded here already: no CTA, the meta line's offline mark
@@ -285,8 +367,9 @@ function CatalogAlbumDetailView() {
         downloadable={isDownloadable && !files?.downloaded}
         downloaded={!!files?.downloaded}
         onDownload={files?.download}
-        addDownloadPrice={canUpgradeToDownload ? priceWithFee(upgradePriceStr) : undefined}
+        addDownloadPrice={canUpgradeToDownload ? cart.priceText(upgradePriceStr) : undefined}
         onAddDownload={() => setUpgradeOpen(true)}
+        formats={headerFormats}
       />
 
       <CartDrawer open={cartOpen} onOpenChange={setCartOpen} />
@@ -398,6 +481,22 @@ function CatalogAlbumDetailView() {
           </li>
         ))}
       </ul>
+
+      {/* The same album as an object. Directly under the tracks, before any
+           rail that leads away: a listener who wants the record should not
+           have to find the artist's shop first. No linked product, no rail. */}
+      {formats.length > 0 && (
+        <div ref={railRef}>
+        <CardRail title={`Buy on ${formatList(formats)}`} showAllLabel="Shop" onShowAll={() => openArtist(slugify(ALBUM.artist))}>
+          {formats.map(p => (
+            <li key={p.id} className="self-stretch">
+              <ProductCard cover={p.images[0]?.src ?? ""} images={p.images} title={p.title} price={cart.format(cart.price(p.price))} priceLabel={p.priceMode === "min" ? "or more" : ""} badge={p.kind} compareAt={discountPercent(p) ? cart.format(cart.price(p.compareAt!)) : undefined} discount={discountPercent(p) ? `${discountPercent(p)}% off` : undefined} isNew={p.isNew} onClick={() => setOpenProduct(p)} onAddToCart={() => setOpenProduct(p)} addDisabled={shop.status !== "open"} />
+            </li>
+          ))}
+        </CardRail>
+        </div>
+      )}
+      <ProductDialog product={openProduct} onOpenChange={o => { if (!o) setOpenProduct(null) }} />
 
       {/* "More from this artist" rail. Entries that map to a catalog
            album (via title → library id) are clickable through to their

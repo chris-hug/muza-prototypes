@@ -103,8 +103,8 @@ function ArtistProfilePage({ profile }: { profile: ArtistProfile }) {
   // A product opens in a dialog over the page, as designed: closing it
   // leaves the reader where they were in the rail or the grid.
   const [openProduct, setOpenProduct] = useState<ShopProduct | null>(null)
-  // Prices through the cart's formatter, as the dialog and the cart show
-  // them: "$120.00", in whatever currency the buyer picked.
+  // Prices through the cart, as the dialog shows them: what the buyer pays,
+  // tax and service fee included.
   const shop = useShopStatus()
   const cart = useCart()
   const [kindFilter, setKindFilter] = useState<"all" | ProductKind>("all")
@@ -305,7 +305,7 @@ function ArtistProfilePage({ profile }: { profile: ArtistProfile }) {
                        line and its pill sat lower than its neighbours'. The
                        tile is `h-full`, so a stretched <li> makes every one
                        in the rail as tall as the tallest. */}
-                  <ProductCard cover={p.images[0]?.src ?? ""} images={p.images} title={p.title} price={cart.format(p.price)} priceLabel={p.priceMode === "min" ? "or more" : ""} badge={p.kind} compareAt={discountPercent(p) ? cart.format(p.compareAt!) : undefined} discount={discountPercent(p) ? `${discountPercent(p)}% off` : undefined} isNew={p.isNew} onClick={() => setOpenProduct(p)} onAddToCart={() => setOpenProduct(p)} addDisabled={shop.status !== "open"} />
+                  <ProductCard cover={p.images[0]?.src ?? ""} images={p.images} title={p.title} price={cart.format(cart.price(p.price))} priceLabel={p.priceMode === "min" ? "or more" : ""} badge={p.kind} compareAt={discountPercent(p) ? cart.format(cart.price(p.compareAt!)) : undefined} discount={discountPercent(p) ? `${discountPercent(p)}% off` : undefined} isNew={p.isNew} onClick={() => setOpenProduct(p)} onAddToCart={() => setOpenProduct(p)} addDisabled={shop.status !== "open"} />
                 </li>
               ))}
             </CardRail>
@@ -414,7 +414,7 @@ function ArtistProfilePage({ profile }: { profile: ArtistProfile }) {
             <ul className="grid grid-cols-1 gap-x-4 gap-y-6 @min-[464px]/shop:grid-cols-2 @min-[692px]/shop:grid-cols-3 @min-[928px]/shop:grid-cols-4 @min-[1164px]/shop:grid-cols-5">
               {shownProducts.map(p => (
                 <li key={p.id}>
-                  <ProductCard cover={p.images[0]?.src ?? ""} images={p.images} title={p.title} price={cart.format(p.price)} priceLabel={p.priceMode === "min" ? "or more" : ""} badge={p.kind} compareAt={discountPercent(p) ? cart.format(p.compareAt!) : undefined} discount={discountPercent(p) ? `${discountPercent(p)}% off` : undefined} isNew={p.isNew} onClick={() => setOpenProduct(p)} onAddToCart={() => setOpenProduct(p)} addDisabled={shop.status !== "open"} className="max-w-none" />
+                  <ProductCard cover={p.images[0]?.src ?? ""} images={p.images} title={p.title} price={cart.format(cart.price(p.price))} priceLabel={p.priceMode === "min" ? "or more" : ""} badge={p.kind} compareAt={discountPercent(p) ? cart.format(cart.price(p.compareAt!)) : undefined} discount={discountPercent(p) ? `${discountPercent(p)}% off` : undefined} isNew={p.isNew} onClick={() => setOpenProduct(p)} onAddToCart={() => setOpenProduct(p)} addDisabled={shop.status !== "open"} className="max-w-none" />
                 </li>
               ))}
             </ul>
@@ -430,7 +430,7 @@ function ArtistProfilePage({ profile }: { profile: ArtistProfile }) {
                 <col style={{ width: 64 }} />
                 <col />
                 {shopShowType && <col style={{ width: 200 }} />}
-                <col style={{ width: shopShowType ? 240 : 96 }} />
+                <col style={{ width: shopShowType ? 240 : 112 }} />
               </colgroup>
               {/* The Discography table's head classes: sticky per <th>
                    under the page scroll. */}
@@ -489,14 +489,14 @@ function ArtistProfilePage({ profile }: { profile: ArtistProfile }) {
                            what it costs, not what it is. The badge drops
                            below 640px, where the struck price says it alone. */}
                       <TableCell className={cn("text-right tabular-nums whitespace-nowrap", !shopShowType && "pl-2")}>
-                        {/* Narrow, 96px: "$120.00" plus the cell's right
+                        {/* Narrow, 112px: "US$120.00" plus the cell's right
                              padding and an 8px left, nothing spare. */}
                         {/* Narrow: the price and its tail stack, right-
-                             aligned, so "$32.00 or more" never gets cut by
+                             aligned, so "US$34.00 or more" never gets cut by
                              the fixed column. */}
                         <span className={cn("inline-flex justify-end gap-1.5", shopShowType ? "items-center" : "flex-col items-end gap-0")}>
-                          <span className="font-medium text-foreground">{cart.format(p.price)}</span>
-                          {off > 0 && <span className="text-xsmall text-muted-foreground line-through">{cart.format(p.compareAt!)}</span>}
+                          <span className="font-medium text-foreground">{cart.format(cart.price(p.price))}</span>
+                          {off > 0 && <span className="text-xsmall text-muted-foreground line-through">{cart.format(cart.price(p.compareAt!))}</span>}
                           {off > 0 && shopShowType && <Badge variant="new">{off}% off</Badge>}
                           {p.priceMode === "min" && <span className="text-xsmall text-muted-foreground">or more</span>}
                         </span>
@@ -513,7 +513,7 @@ function ArtistProfilePage({ profile }: { profile: ArtistProfile }) {
         <div className="pb-24" />
       </div>
 
-      <ProductDialog product={openProduct} onOpenChange={o => { if (!o) setOpenProduct(null) }} />
+      <ProductDialog product={openProduct} onOpenChange={o => { if (!o) setOpenProduct(null) }} onOpenArtist={() => openTab("overview")} />
     </div>
   )
 }

@@ -228,6 +228,20 @@ export const dialogFormActionsClass =
 export const dialogListClass =
   "flex flex-col min-w-0 flex-1 min-h-0 overflow-y-auto -mx-2"
 
+// The one height of a dialog with tabs: 80% of the window, phone and desktop.
+// One that followed its content resized on every tab change — on desktop the
+// footer moved under the pointer, on a phone the whole sheet jumped and took
+// the tabs with it. The credits dialog found the value (and holds it in its own
+// classes); the release editor uses it through `fixedHeight="tabs"`.
+// The keyboard needs nothing here: the sheet's own `max-h` is
+// `100svh - var(--kb) - 8px`, so the height gives way when that is less.
+// Whole pixels, and on desktop placed at a whole 10svh rather than translated
+// by half its height: 80svh is fractional, the base centring then puts the
+// dialog on a half pixel, and anything sticky inside wobbles 1–2px as the
+// panel scrolls.
+export const dialogTabsHeightClass =
+  "h-[round(down,80svh,1px)] sm:top-[round(down,10svh,1px)] sm:translate-y-0"
+
 // `text-small` (19px): a sheet title sits on the same line as the ✕ and
 // reads as a label for the screen, not a headline — 21px crowded it.
 export const dialogTitleClass =
@@ -393,8 +407,12 @@ function DialogContent({
   /** The content sets its own height and keeps it: no grow-on-first-scroll
    *  detent. For a dialog with a fixed height and its own inner scroller
    *  (the credits dialog), where the detent read as the sheet jumping to
-   *  nearly the full screen the moment the reader scrolled. */
-  fixedHeight?: boolean
+   *  nearly the full screen the moment the reader scrolled.
+   *
+   *  `"tabs"`: the Dialog sets the height itself, 80% of the window on every
+   *  screen (`dialogTabsHeightClass`). For a dialog with tabs, whose height
+   *  must not follow the tab. */
+  fixedHeight?: boolean | "tabs"
 }) {
   /* The presentation is the ROOT's, not the content's — see `Dialog`. A
      content component cannot choose it, because by the time it renders the
@@ -402,6 +420,7 @@ function DialogContent({
   const { mobile, asDrawer } = useDialogMode()
   const Popup = pick(asDrawer, DrawerPrimitive.Popup, DialogPrimitive.Popup)
   const form = mobile === "form"
+  const sheet = useIsMobile()
 
   /* Pull-down-to-dismiss. A `Sheet` inherits this from Base UI's Drawer; a
      Dialog presented as a bottom sheet by CSS has to be given it, or the only
@@ -428,7 +447,10 @@ function DialogContent({
      interpolate from `height: auto`; `max-height` is lifted with it, or the
      sheet animates into the very cap that made the gap. */
   React.useEffect(() => {
-    if (!popupEl || form || fixedHeight) return
+    // `!sheet`: on desktop the same popup is a centred dialog, and growing it
+    // to the window on first scroll made a 680px dialog jump to full height
+    // the moment its band scrolled. The detent belongs to the bottom sheet.
+    if (!popupEl || form || fixedHeight || !sheet) return
     let grown = false
 
     /* Where the grown sheet lives once the animation is over: the same cap the
@@ -479,7 +501,7 @@ function DialogContent({
 
     popupEl.addEventListener("scroll", onScroll, { capture: true, passive: true })
     return () => popupEl.removeEventListener("scroll", onScroll, { capture: true })
-  }, [popupEl, form, fixedHeight])
+  }, [popupEl, form, fixedHeight, sheet])
 
   /* When the sheet SHRINKS, the focused field has to be found again.
      
@@ -571,6 +593,7 @@ function DialogContent({
           dialogChromeClass,
           form ? dialogFormPositionClass : dialogPositionClass,
           asDrawer ? dialogDrawerMotionClass : dialogAnimationClass,
+          fixedHeight === "tabs" && dialogTabsHeightClass,
           className,
         )}
         {...props}

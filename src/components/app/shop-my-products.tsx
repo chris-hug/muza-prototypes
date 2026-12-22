@@ -26,6 +26,7 @@ import { Input } from "@/components/ui/input"
 import { filterTriggerCls, FilterChevron, FilterCount } from "@/components/ui/filter-button"
 import { TableHead, SortHeader as TableSortHeader } from "@/components/ui/table"
 import { useShopSettings } from "@/lib/shop-settings"
+import { useReleaseLinks, type ReleaseLinks } from "@/lib/release-links"
 import { useToast } from "@/components/ui/toast"
 import { useSearchParams } from "react-router"
 
@@ -36,7 +37,7 @@ type ProductStatus = "public" | "private"
 type SortKey       = "title" | "lastEdited" | "stock" | "price" | "sold"
 type SortDir       = "asc" | "desc"
 
-interface Product {
+export interface Product {
   id:              string
   type:            ProductType
   status:          ProductStatus
@@ -57,7 +58,7 @@ interface Product {
 const PIC = (seed: string) =>
   `https://picsum.photos/seed/${seed}/80/80`
 
-const PRODUCTS: Product[] = [
+export const PRODUCTS: Product[] = [
   { id: "1",  type: "Vinyl",        status: "public",  title: "City Lights — LP",       image: PIC("citylights"),   price: 28, priceMode: "fixed", stock: 48,   sold: 142, shippingRegions: 3, muzaLink: "City Lights",        lastEdited: "2026-04-14" },
   { id: "2",  type: "Cassette",     status: "public",  title: "City Lights — Cassette", image: PIC("cassette12"),   price: 14, priceMode: "fixed", stock: 30,   sold: 89,  shippingRegions: 2, muzaLink: "City Lights",        lastEdited: "2026-04-14" },
   { id: "3",  type: "Compact Disc", status: "public",  title: "Echoes of Tomorrow",     image: PIC("echoes"),       price: 16, priceMode: "fixed", stock: 65,   sold: 204, shippingRegions: 3, muzaLink: "Echoes of Tomorrow", lastEdited: "2026-03-28" },
@@ -100,6 +101,16 @@ const PRODUCTS: Product[] = [
   { id: "39", type: "Other",        status: "public",  title: "Canvas Tote — City Lights",     image: PIC("canvastote"),   price: 28, priceMode: "fixed", stock: 30,   sold: 95,  shippingRegions: 2, muzaLink: null,                  lastEdited: "2026-04-09" },
 ]
 
+/** The products that carry music, so the ones a release can be linked to. */
+export const MUSIC_PRODUCTS = PRODUCTS.filter(p =>
+  p.type === "Vinyl" || p.type === "Compact Disc" || p.type === "Cassette")
+
+/** The title of the release a product is linked to: the Studio's change if
+ *  there is one, else the link the record came with. */
+export function linkedReleaseTitle(p: Product, links: ReleaseLinks): string | null {
+  return p.id in links ? links[p.id]?.title ?? null : p.muzaLink
+}
+
 // ─── Aggregated stats (consumed by parent views) ──────────────────────────────
 
 /** How many products there are of each type — what a change to a type's
@@ -134,7 +145,7 @@ const PRODUCT_TYPE_OPTIONS: ProductTypeOption[] = [
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function formatPrice(p: Product) {
-  const base = `$${p.price}`
+  const base = `US$${p.price}`
   return p.priceMode === "min" ? `from ${base}` : base
 }
 
@@ -311,6 +322,7 @@ function ProductRow({ product, isSelected, onSelect, status, onStatusChange, onE
   onEdit:         () => void
 }) {
   const [hovered, setHovered] = useState(false)
+  const muzaLink   = linkedReleaseTitle(product, useReleaseLinks())
   const isLowStock = product.stock !== null && product.stock <= LOW_STOCK_THRESHOLD
   const isDimmed   = status === "private"
 
@@ -377,7 +389,7 @@ function ProductRow({ product, isSelected, onSelect, status, onStatusChange, onE
       {/* Muza link */}
       <td className="px-4 py-0 text-xsmall text-muted-foreground max-w-0">
         <span className="block truncate">
-          {product.type !== "Apparel" && product.muzaLink ? product.muzaLink : <span className="text-muted-foreground/40">—</span>}
+          {product.type !== "Apparel" && muzaLink ? muzaLink : <span className="text-muted-foreground/40">—</span>}
         </span>
       </td>
 

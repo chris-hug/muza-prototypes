@@ -41,7 +41,6 @@ import { AlbumCardMenuItems, PlaylistCardMenuItems } from "@/components/ui/cover
 import { ShareMenuItems } from "@/components/ui/share-button"
 import { PlayFilledAlt, PauseFilledAlt } from "@/components/ui/transport-icons"
 import { CardRail } from "@/components/app/card-rail"
-import { Separator } from "@/components/ui/separator"
 import { SongRail as SongRailShell } from "./song-rail"
 import { SongListItem } from "@/components/ui/song-list-item"
 import { AlbumCard } from "@/components/ui/album-card"
@@ -651,13 +650,12 @@ function GroupSection({ kind, items, onShowAll }: { kind: SearchKind; items: Sea
   )
 }
 
-// Section shell mirroring the CardRail header (separator + title + optional
+// Section shell mirroring the CardRail header (title + optional
 // "Show all"), for the non-rail sections (song list, single card, labels).
 function ListSection({ title, onShowAll, children }: { title: string; onShowAll?: () => void; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-4 min-w-0">
-      <div className="flex flex-col gap-2 pt-6">
-        <Separator />
+      <div className="pt-8">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-base font-medium text-foreground truncate min-w-0">{title}</h2>
           {onShowAll && <Button variant="ghost" size="sm" onClick={onShowAll}>Show all</Button>}

@@ -41,7 +41,7 @@
   "src/components/app/edit-release-dialog.tsx": {
     "ds/no-restyle-dialog": {
       "<DialogContent \"p-0 gap-0 shadow-none>": 1,
-      "<DialogHeader px-3 pt-3 pb-4 sm:px-8 sm:pt-8 sm:pb-6 border-b border-border>": 1,
+      "<DialogHeader px-3 pt-3 pb-4 sm:px-8 sm:pt-8 sm:pb-6>": 1,
       "<DialogTitle sm:text-large font-semibold leading-none>": 1,
       "<DialogDescription gap-1.5 text-small text-muted-foreground font-normal>": 1,
       "<DialogFooter p-3 sm:p-8>": 1
@@ -100,8 +100,8 @@
   },
   "src/components/app/product-dialog.tsx": {
     "ds/no-restyle-dialog": {
-      "<DialogContent pt-12 sm:p-12>": 1,
-      "<DialogTitle text-2xlarge font-medium leading-none tracking-tight text-foreground>": 1
+      "<DialogContent sm:p-12>": 1,
+      "<DialogTitle text-large md:text-2xlarge font-semibold leading-[1.2] text-foreground>": 1
     }
   },
   "src/components/app/purchase-album-dialog.tsx": {
@@ -154,11 +154,6 @@
       "<DialogContent p-0 gap-0 bg-muted>": 1,
       "<DialogContent p-0 gap-0>": 1,
       "<DialogFooter border-t border-border bg-muted px-6 py-4 rounded-b-xl sm:rounded-b-2xl>": 1
-    }
-  },
-  "src/components/app/transfer-view.tsx": {
-    "ds/no-restyle": {
-      "<Input pl-8>": 2
     }
   },
   "src/components/app/upload-music-dialog.tsx": {

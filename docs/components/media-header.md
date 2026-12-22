@@ -49,6 +49,16 @@ left and the cluster on the right. The "…" is pinned right and **stays in
 every horizontal tier**; the rest of the cluster — heart / Edit, Share,
 Info — appears only from 780.
 
+## Physical formats: `formats`
+
+An album with linked shop products shows them under the meta line, one
+`secondary` `sm` button per format with its icon and price ("Vinyl $38", "from"
+when there are several pressings or the price is a minimum). Before, they were
+only a rail under the tracklist, below the fold on any long album. A format
+with one pressing opens its product; with several the button scrolls to the
+rail. These are not a second headline buy button: that stays the digital
+**Buy**, and each format only opens its product. No linked product, no row.
+
 ## One buy button
 
 The page has **one** buy action, **Buy – $x**, and it opens the

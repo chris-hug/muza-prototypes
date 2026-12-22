@@ -28,6 +28,7 @@ import { getRichAlbums, getAllAlbums } from "@/lib/album-catalog"
 import { getAllPlaylists } from "@/lib/playlist-catalog"
 import { SAVED_ARTISTS } from "@/lib/artist-data"
 import { slugify } from "@/lib/media-nav"
+import { isPrivateRelease } from "@/lib/release-visibility"
 
 export type SearchKind = "song" | "album" | "artist" | "playlist" | "label"
 
@@ -194,6 +195,9 @@ export function searchCatalog(query: string): SearchResult[] {
   if (!q) return []
   const scored: { r: SearchResult; score: number }[] = []
   for (const r of index()) {
+    // Checked per search, not in the index: the owner can change it any time.
+    if (r.kind === "album" && isPrivateRelease(r.title, r.subtitle ?? "")) continue
+    if (r.kind === "song" && r.album && isPrivateRelease(r.album, r.artist ?? "")) continue
     const title = r.title.toLowerCase()
     const hay = haystack(r)
     let score = -1

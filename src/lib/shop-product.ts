@@ -10,6 +10,9 @@
  *   · `kind`       — Apparel adds Color and Size; music formats do not.
  *   · `linkedSong` — a record whose music is on muza gets a play row, so the
  *                    buyer can listen before buying. No link, no row.
+ *   · `release`    — the title of the release this pressing is of. The same
+ *                    link read from the other side: the album page lists the
+ *                    formats it can be bought in (`productsForRelease`).
  */
 
 import type { CSSProperties } from "react"
@@ -46,6 +49,7 @@ export interface ShopProduct {
   /** Newly listed: a "New" flag on the tile. Rare by intent. */
   isNew?:      boolean
   linkedSong?: { title: string; artist: string; album: string; year: number; cover: string; duration?: string }
+  release?:    string
 }
 
 /** Swatch colours by name, for the places that only carry the name (a cart

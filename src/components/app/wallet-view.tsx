@@ -56,14 +56,14 @@ interface Transaction {
 }
 
 const TRANSACTIONS: Transaction[] = [
-  { type: "earning",  date: "Feb 18, 2026", description: "Royalties Earnings", amount: "+ $1,250.00", total: "$24,582.50" },
-  { type: "earning",  date: "Feb 18, 2026", description: "Royalties Earnings", amount: "+   $250.00", total: "$24,582.50" },
-  { type: "withdraw", date: "Feb 16, 2026", description: "Withdraw",           amount: "-   $335.00", total: "$24,248.50" },
-  { type: "earning",  date: "Feb 18, 2026", description: "Royalties Earnings", amount: "+   $125.00", total: "$24,582.50" },
-  { type: "withdraw", date: "Feb 16, 2026", description: "Withdraw",           amount: "-   $335.00", total: "$24,248.50" },
-  { type: "earning",  date: "Feb 18, 2026", description: "Royalties Earnings", amount: "+ $1,250.00", total: "$24,582.50" },
-  { type: "withdraw", date: "Feb 16, 2026", description: "Withdraw",           amount: "-    $35.00", total: "$24,248.50" },
-  { type: "earning",  date: "Feb 18, 2026", description: "Royalties Earnings", amount: "+    $50.00", total: "$24,582.50" },
+  { type: "earning",  date: "Feb 18, 2026", description: "Royalties Earnings", amount: "+ US$1,250.00", total: "US$24,582.50" },
+  { type: "earning",  date: "Feb 18, 2026", description: "Royalties Earnings", amount: "+   US$250.00", total: "US$24,582.50" },
+  { type: "withdraw", date: "Feb 16, 2026", description: "Withdraw",           amount: "-   US$335.00", total: "US$24,248.50" },
+  { type: "earning",  date: "Feb 18, 2026", description: "Royalties Earnings", amount: "+   US$125.00", total: "US$24,582.50" },
+  { type: "withdraw", date: "Feb 16, 2026", description: "Withdraw",           amount: "-   US$335.00", total: "US$24,248.50" },
+  { type: "earning",  date: "Feb 18, 2026", description: "Royalties Earnings", amount: "+ US$1,250.00", total: "US$24,582.50" },
+  { type: "withdraw", date: "Feb 16, 2026", description: "Withdraw",           amount: "-    US$35.00", total: "US$24,248.50" },
+  { type: "earning",  date: "Feb 18, 2026", description: "Royalties Earnings", amount: "+    US$50.00", total: "US$24,582.50" },
 ]
 
 // ─── WalletView ───────────────────────────────────────────────────────────────
@@ -80,23 +80,23 @@ export function WalletView() {
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <StatCard
           label="Total Balance"
-          value="$24,582.50"
+          value="US$24,582.50"
           icon={<Wallet className="size-4" />}
           className="col-span-2 lg:col-span-1"
         />
         <StatCard
           label="Monthly Earning"
-          value="$3,582.50"
+          value="US$3,582.50"
           icon={<ArrowDownLeft className="size-4 text-teal-600 dark:text-teal-400" />}
         />
         <StatCard
           label="Monthly Expenses"
-          value="$1,882.50"
+          value="US$1,882.50"
           icon={<ArrowUpRight className="size-4 text-red-500" />}
         />
         <StatCard
           label="Monthly Withdraws"
-          value="$2,500.50"
+          value="US$2,500.50"
           icon={<CalendarDays className="size-4" />}
         />
       </section>

@@ -24,7 +24,6 @@ import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
-import { Separator } from "@/components/ui/separator"
 import { Radio } from "lucide-react"
 import { PlayFilledAlt, PauseFilledAlt } from "@/components/ui/transport-icons"
 import { IconSwap } from "@/components/ui/icon-swap"
@@ -159,8 +158,6 @@ export function ArtistHero({ name, cover, avatar, bio, artistId, isPlaying, onPl
             <p className="text-small text-muted-foreground leading-none">Artist</p>
           </div>
         </div>
-
-        <Separator />
 
         {/* Bio — generous line-height + spacing so it's comfortable to read. */}
         <div className="px-6 py-6 sm:px-8 sm:py-7 overflow-y-auto min-h-0">

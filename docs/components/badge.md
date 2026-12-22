@@ -150,7 +150,7 @@ handler).
 
 | Prop | Value | Passed in |
 |---|---|---|
-| `variant` | `secondary` | `artist-profile-view` ×3 · `vinyl-create-listing` ×2 · `local-badge` ×2 · `design-system` · `home` · `research-credits` · +7 more |
+| `variant` | `secondary` | `artist-profile-view` ×3 · `vinyl-create-listing` ×2 · `local-badge` ×2 · `design-system` · `home` · `research-credits` · +6 more |
 | `variant` | `outline` | `home` · `product-card` |
 | `variant` | `primary` | *no call site* |
 | `variant` | `success` | *no call site* |

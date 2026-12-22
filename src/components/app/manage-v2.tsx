@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { FormItem, FormLabel, FormControl } from "@/components/ui/form"
-import { Separator } from "@/components/ui/separator"
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
   DialogDescription, DialogFooter, DialogClose,
@@ -106,7 +105,6 @@ function AccountCard({ account, expanded, onEdit, onClose }: {
         {/* Expandable edit form */}
         {expanded && (
           <>
-            <Separator />
             <div className="p-4 flex flex-col gap-4">
               <FormItem className="gap-2">
         <FormLabel>Name of card</FormLabel>

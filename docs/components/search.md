@@ -140,7 +140,7 @@ enforced in `AllResults` / `GroupSection`:
 - **Sparse query (≤ 2 results in total)** → no shelves: the hero and a short
   list.
 
-`ListSection` mirrors the rail header — separator, `text-base font-medium`
+`ListSection` mirrors the rail header — `text-base font-medium`
 title, optional ghost "Show all" — for the non-rail shelves (a ≤ 5 song list,
 a single card, labels), so every shelf reads the same.
 

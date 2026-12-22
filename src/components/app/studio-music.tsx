@@ -12,6 +12,9 @@ import { ChipDismiss } from "@/components/ui/chip"
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuLabel,
   DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import type { ReleaseMusician } from "@/components/app/musicians-field"
+import { MUSIC_PRODUCTS } from "@/components/app/shop-my-products"
+import { saveReleaseLinks, useReleaseLinks } from "@/lib/release-links"
 import { cn } from "@/lib/utils"
 import { Input } from "@/components/ui/input"
 import { TableHead, SortHeader } from "@/components/ui/table"
@@ -19,9 +22,13 @@ import { filterTriggerCls, FilterChevron } from "@/components/ui/filter-button"
 import { MultiSelect } from "@/components/ui/multi-select"
 import {
   Settings2, ChevronDown,
-  Download, Library, Pencil, Play, Search, Upload, X, Laptop, ChevronLeft } from "lucide-react"
+  Download, Eye, Library, Pencil, Play, Search, Upload, X, Laptop, ChevronLeft } from "lucide-react"
 import { UploadMusicDialog } from "@/components/app/upload-music-dialog"
 import { EditReleaseDialog } from "@/components/app/edit-release-dialog"
+import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip"
+import { getAlbumDetail, hasAlbumDetail, registerAlbums } from "@/lib/album-catalog"
+import { slugify, useMediaNav } from "@/lib/media-nav"
+import { publishVisibility } from "@/lib/release-visibility"
 import { useIsMobile } from "@/lib/use-media-query"
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
@@ -46,6 +53,105 @@ interface Release {
   /** True when the user uploaded an original work with no MusicBrainz match.
    *  Controls whether metadata fields in EditReleaseDialog are editable. */
   isNew?:  boolean
+}
+
+// ─── What a release still needs ───────────────────────────────────────────────
+//
+// Staging shows these as a column of amber tags ("No musicians", "Artist · no
+// image"), two boxes a row on every second row: the loudest thing in the table
+// for something that is not urgent, in raw Tailwind amber. The system's mark
+// for "needs you, nothing lost" is the 6px `bg-warning` dot (LocalBadge, Shop
+// settings), so a release that is missing something carries that dot after
+// its title, says what in a tooltip, and can be filtered for.
+
+type ReleaseIssue = "musicians" | "artist-image"
+
+const ISSUE_LABELS: Record<ReleaseIssue, string> = {
+  "musicians":    "No musicians",
+  "artist-image": "Artist without image",
+}
+
+// Mock: which artists have no picture yet.
+const ARTISTS_WITHOUT_IMAGE = new Set(["Lee Morgan", "Max Roach"])
+
+// The instrument each leader is credited with, for releases that have no
+// page in the album catalogue to take the line-up from.
+const LEADER_INSTRUMENT: Record<string, string> = {
+  "Miles Davis": "Trumpet", "John Coltrane": "Tenor saxophone", "Bill Evans": "Piano",
+  "Herbie Hancock": "Piano", "Stan Getz": "Tenor saxophone", "Sonny Rollins": "Tenor saxophone",
+  "Charles Mingus": "Double bass", "Wayne Shorter": "Tenor saxophone", "Thelonious Monk": "Piano",
+  "Ornette Coleman": "Alto saxophone", "Lee Morgan": "Trumpet", "Oscar Peterson": "Piano",
+  "Max Roach": "Drums", "Dave Brubeck": "Piano", "Cannonball Adderley": "Alto saxophone",
+  "Art Blakey": "Drums",
+}
+
+/** Who plays on a release, before anyone edited it here: the album
+ *  catalogue's line-up where the release has a page there, otherwise its
+ *  leader — and nobody on every sixth one, so the list has releases that
+ *  still need their musicians. */
+export function seedMusicians(r: Release): ReleaseMusician[] {
+  const album = CATALOGUED.has(r.id) ? getAlbumDetail(slugify(r.title)) : null
+  if (album) return album.artistsOnAlbum.filter(p => p.role).map(p => ({ name: p.name, instrument: p.role! }))
+  if (Number(r.id) % 6 === 0 || !LEADER_INSTRUMENT[r.artist]) return []
+  return [{ name: r.artist, instrument: LEADER_INSTRUMENT[r.artist] }]
+}
+
+function releaseIssues(r: Release, musicians: ReleaseMusician[]): ReleaseIssue[] {
+  const issues: ReleaseIssue[] = []
+  if (musicians.length === 0) issues.push("musicians")
+  if (ARTISTS_WITHOUT_IMAGE.has(r.artist)) issues.push("artist-image")
+  return issues
+}
+
+/** One sentence per open point: what is missing, what that costs, where to
+ *  fix it. The costs are staging's own wording for these two states. */
+function issueText(issue: ReleaseIssue, r: Release): string {
+  return issue === "musicians"
+    ? "Nobody on this release is credited with an instrument or voice. Add them under Edit, then Musicians."
+    : `${r.artist} has no image, so search and Explore leave it out. Add one in Studio, under Pages.`
+}
+
+/** The dot, with what it stands for. `inline` (the phone card) writes the
+ *  labels out next to it: there is no hover on a touch screen. */
+function IssueMark({ release, issues, inline }: { release: Release; issues: ReleaseIssue[]; inline?: boolean }) {
+  if (issues.length === 0) return null
+  const dot = <span className="size-1.5 shrink-0 rounded-full bg-warning" aria-hidden="true" />
+  if (inline) {
+    return (
+      <p className="flex items-center gap-1.5 text-xsmall font-normal text-warning-ink">
+        {dot}
+        <span className="truncate">{issues.map(i => ISSUE_LABELS[i]).join(" · ")}</span>
+      </p>
+    )
+  }
+  return (
+    <TooltipProvider delay={200}>
+      <Tooltip>
+        <TooltipTrigger
+          render={<span role="img" aria-label={`Needs attention: ${issues.map(i => ISSUE_LABELS[i]).join(", ")}`} className="touch-target relative inline-flex shrink-0 items-center" />}
+        >
+          {dot}
+        </TooltipTrigger>
+        <TooltipContent side="bottom">
+          {issues.map(i => <span key={i} className="block">{issueText(i, release)}</span>)}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  )
+}
+
+function IssueMultiSelect({ selected, onChange }: {
+  selected: Set<ReleaseIssue>
+  onChange: (next: Set<ReleaseIssue>) => void
+}) {
+  return (
+    <MultiSelect
+      label="Needs attention"
+      options={(Object.keys(ISSUE_LABELS) as ReleaseIssue[]).map(i => ({ value: i, label: ISSUE_LABELS[i] }))}
+      selected={selected as Set<string>}
+      onChange={next => onChange(next as Set<ReleaseIssue>)}
+    />
+  )
 }
 
 // ─── Column configuration ──────────────────────────────────────────────────────
@@ -83,8 +189,10 @@ const COL_DEFS: { key: ColKey; label: string; required?: boolean }[] = [
 // column drops — derived from cumulative column widths so a column only goes
 // when it would otherwise stop fitting.
 const COL_HIDE_THRESHOLD: Partial<Record<ColKey, number>> = {
+  // Label goes first: with it on a 1040px list the titles were cut to four
+  // letters ("Nigh…"), and the title is what the row is found by.
+  label:        1160,
   cover:        940,
-  label:        890,
   uploaded:     800,
   type:         710,
   monetisation: 640,
@@ -102,7 +210,7 @@ function mockUploadDate(id: string): string {
 }
 
 /** Derive record label name from catalog prefix */
-function mockLabel(catalog: string): string {
+export function mockLabel(catalog: string): string {
   if (catalog.startsWith("COL")) return "Columbia"
   if (catalog.startsWith("BN"))  return "Blue Note"
   if (catalog.startsWith("IMP")) return "Impulse!"
@@ -140,7 +248,7 @@ function PriceTag({ point, icon }: { point: PricePoint; icon?: React.ReactNode }
   return (
     <span className="flex items-center gap-0.5 tabular-nums">
       {point.priceType === "min" && <span className="opacity-50">≥</span>}
-      <span>${point.price.toFixed(2)}</span>
+      <span>US${point.price.toFixed(2)}</span>
       {icon && <span className="opacity-40">{icon}</span>}
     </span>
   )
@@ -192,13 +300,13 @@ const COL_SORT_KEY: Partial<Record<ColKey, SortKey>> = {
 
 // ─── Jazz mock data (30 releases) ─────────────────────────────────────────────
 
-const RELEASES: Release[] = [
+export const RELEASES: Release[] = [
   { id: "1",  catalog: "COL8163",  cover: "https://picsum.photos/seed/kob59/44/44",     title: "Kind of Blue",                        artist: "Miles Davis",         band: "Miles Davis Quintet",    year: 1959, tracks: 5,  type: "album",  status: "public", isNew: true  },
   { id: "2",  catalog: "IMP77",    cover: "https://picsum.photos/seed/als64/44/44",     title: "A Love Supreme",                      artist: "John Coltrane",       band: "Coltrane Quartet",       year: 1964, tracks: 4,  type: "album",  status: "public"  },
   { id: "3",  catalog: "COL1397",  cover: "https://picsum.photos/seed/brub59/44/44",    title: "Time Out",                            artist: "Dave Brubeck",        band: "Brubeck Quartet",        year: 1959, tracks: 6,  type: "album",  status: "public"  },
   { id: "4",  catalog: "ATL1311",  cover: "https://picsum.photos/seed/gsteps60/44/44",  title: "Giant Steps",                         artist: "John Coltrane",                                       year: 1960, tracks: 8,  type: "album",  status: "public"  },
   { id: "5",  catalog: "COL32731", cover: "https://picsum.photos/seed/hh73/44/44",      title: "Head Hunters",                        artist: "Herbie Hancock",                                      year: 1973, tracks: 4,  type: "ep",     status: "public"  },
-  { id: "6",  catalog: "BN4195",   cover: "https://picsum.photos/seed/mv65/44/44",      title: "Maiden Voyage",                       artist: "Herbie Hancock",      band: "Hancock Quintet",        year: 1965, tracks: 6,  type: "album",  status: "private", isNew: true },
+  { id: "6",  catalog: "BN4195",   cover: "https://picsum.photos/seed/mv65/44/44",      title: "Maiden Voyage",                       artist: "Herbie Hancock",      band: "Hancock Quintet",        year: 1965, tracks: 6,  type: "album",  status: "public", isNew: true },
   { id: "7",  catalog: "RVG12291", cover: "https://picsum.photos/seed/wfd61/44/44",     title: "Waltz for Debby",                     artist: "Bill Evans",          band: "Bill Evans Trio",        year: 1961, tracks: 11, type: "album",  status: "public"  },
   { id: "8",  catalog: "PR7079",   cover: "https://picsum.photos/seed/saxroll56/44/44", title: "Saxophone Colossus",                  artist: "Sonny Rollins",                                       year: 1956, tracks: 5,  type: "album",  status: "public"  },
   { id: "9",  catalog: "BN4003",   cover: "https://picsum.photos/seed/blakey58/44/44",  title: "Moanin'",                             artist: "Art Blakey",          band: "Jazz Messengers",        year: 1958, tracks: 8,  type: "album",  status: "private" },
@@ -210,7 +318,7 @@ const RELEASES: Release[] = [
   { id: "15", catalog: "VER8545",  cover: "https://picsum.photos/seed/gg64/44/44",      title: "Getz/Gilberto",                       artist: "Stan Getz",           band: "Getz/Gilberto",          year: 1964, tracks: 9,  type: "album",  status: "public"  },
   { id: "16", catalog: "PR45s3",   cover: "https://picsum.photos/seed/sng33/44/44",     title: "St. Thomas",                          artist: "Sonny Rollins",                                       year: 1956, tracks: 3,  type: "single", status: "public"  },
   { id: "17", catalog: "COL1370",  cover: "https://picsum.photos/seed/mau59/44/44",     title: "Mingus Ah Um",                        artist: "Charles Mingus",                                      year: 1959, tracks: 9,  type: "album",  status: "public"  },
-  { id: "18", catalog: "IMP35",    cover: "https://picsum.photos/seed/bssl63/44/44",    title: "The Black Saint and the Sinner Lady", artist: "Charles Mingus",                                      year: 1963, tracks: 6,  type: "album",  status: "private" },
+  { id: "18", catalog: "IMP35",    cover: "https://picsum.photos/seed/bssl63/44/44",    title: "The Black Saint and the Sinner Lady", artist: "Charles Mingus",                                      year: 1963, tracks: 6,  type: "album",  status: "public" },
   { id: "19", catalog: "COL2184",  cover: "https://picsum.photos/seed/md63/44/44",      title: "Monk's Dream",                        artist: "Thelonious Monk",     band: "Monk Quartet",           year: 1963, tracks: 8,  type: "album",  status: "public"  },
   { id: "20", catalog: "BN45s4",   cover: "https://picsum.photos/seed/sng34/44/44",     title: "Watermelon Man",                      artist: "Herbie Hancock",                                      year: 1962, tracks: 4,  type: "ep",     status: "private" },
   { id: "21", catalog: "BN4157",   cover: "https://picsum.photos/seed/sw64/44/44",      title: "The Sidewinder",                      artist: "Lee Morgan",          band: "Lee Morgan Quintet",     year: 1964, tracks: 5,  type: "album",  status: "public"  },
@@ -243,6 +351,10 @@ const RELEASES: Release[] = [
 
 ]
 
+// Which releases the catalogue already knew, before the rest are registered
+// below: only those have a researched line-up to take musicians from.
+const CATALOGUED = new Set(RELEASES.filter(r => hasAlbumDetail(slugify(r.title))).map(r => r.id))
+
 const CONTENT_TYPE_LABELS: Record<ContentType, string> = {
   album: "Album", single: "Single", ep: "EP" }
 const STATUS_LABELS: Record<ReleaseStatus, string> = {
@@ -265,6 +377,26 @@ function FilterPopoverClearAll({ onClear, label = "Clear all" }: { onClear: () =
     </>
   )
 }
+
+/** The table's covers are 44px files; anything larger needs its own. */
+const largeCover = (r: Release) => r.cover.replace(/\/\d+\/\d+$/, "/600/600")
+
+// Every release gets a page. Most had none, and `?album=<unknown>` shows the
+// default album, so "View page" would have opened somebody else's record.
+registerAlbums(RELEASES.map(r => ({
+  id: `studio-${r.id}`, title: r.title, artist: r.artist, year: r.year,
+  cover: largeCover(r),
+  format: CONTENT_TYPE_LABELS[r.type], trackCount: r.tracks, lineup: seedMusicians(r),
+})))
+
+// What was saved here, kept while the app is open. "View page" leaves this
+// list, and a status or line-up saved on the way out was gone on the way back.
+const KEPT: { statuses?: Record<string, ReleaseStatus>; musicians?: Record<string, ReleaseMusician[]> } = {}
+
+/** Tells the listener's side what is private (lib/release-visibility). */
+const publishStatuses = (statuses: Record<string, ReleaseStatus>) => publishVisibility(
+  RELEASES.map(r => ({ title: r.title, artist: r.artist, isPrivate: (statuses[r.id] ?? r.status) === "private" })))
+publishStatuses({})
 
 // ─── ContentTypeMultiSelect ───────────────────────────────────────────────────
 
@@ -394,22 +526,47 @@ function MonetisationMultiSelect({
 
 // ─── MusicRow ─────────────────────────────────────────────────────────────────
 
-function MusicRow({ release, visibleCols, isSelected, onSelect, status, onStatusChange, onEdit }: {
+function MusicRow({ release, issues, visibleCols, isSelected, onSelect, status, onStatusChange, onEdit, onView }: {
   release:        Release
+  issues:         ReleaseIssue[]
   visibleCols:    Record<ColKey, boolean>
   isSelected:     boolean
   onSelect:       () => void
   status:         ReleaseStatus
   onStatusChange: (s: ReleaseStatus) => void
   onEdit:         (id: string) => void
+  onView:         (r: Release) => void
 }) {
   const [hovered, setHovered] = useState(false)
   const vis = visibleCols
 
   return (
     <tr
-      className={cn("border-b border-border transition-colors cursor-pointer", hovered || isSelected ? "bg-muted" : "bg-background")}
+      className={cn("border-b border-border transition-colors cursor-pointer outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring/20", hovered || isSelected ? "bg-muted" : "bg-background")}
       style={{ height: 56 }}
+      // The whole row opens the editor. It already showed a pointer and a
+      // hover fill, and then only the 28px Edit pill that appears in the last
+      // column did anything. A press on a control inside the row is that
+      // control's (the checkbox, the status menu) — and the menu's items too:
+      // they render in a portal, but a React click still bubbles to the row
+      // through the component tree.
+      onClick={e => {
+        if ((e.target as Element).closest("button, a, input, [role=checkbox], [role=menu], [role=menuitem], [role=menuitemradio]")) return
+        onEdit(release.id)
+      }}
+      // And by keyboard: the row is a tab stop and Enter / Space open it. The
+      // Edit pill only exists while the row is hovered, so without this a
+      // keyboard had no way into the editor at all. Only when the row itself
+      // has focus — Enter on the checkbox or the status badge is theirs.
+      // The offset is negative because an outline outside a table row is
+      // clipped by the rows above and below it.
+      tabIndex={0}
+      onKeyDown={e => {
+        if (e.target !== e.currentTarget) return
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onEdit(release.id) }
+      }}
+      onFocus={e => { if (e.target === e.currentTarget) setHovered(true) }}
+      onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setHovered(false) }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
@@ -434,7 +591,12 @@ function MusicRow({ release, visibleCols, isSelected, onSelect, status, onStatus
 
       {/* Title */}
       <td className="px-4 py-0 text-xsmall font-normal text-foreground truncate max-w-0">
-        <span className="block truncate">{release.title}</span>
+        <span className="flex items-center gap-2 min-w-0">
+          {/* After the title, not before: a leading dot indented the marked
+              titles by 14px and broke the column's left edge. */}
+          <span className="truncate">{release.title}</span>
+          <IssueMark release={release} issues={issues} />
+        </span>
       </td>
 
       {/* Artist */}
@@ -484,7 +646,7 @@ function MusicRow({ release, visibleCols, isSelected, onSelect, status, onStatus
             <MonetisationCell state={mockMonetisation(release.id)} dimmed={status === "private"} />
           </div>
           {hovered && (
-            <div className="absolute inset-0 flex items-center">
+            <div className="absolute inset-0 flex items-center gap-1">
               <Button
                 variant="outline"
                 size="sm"
@@ -493,6 +655,15 @@ function MusicRow({ release, visibleCols, isSelected, onSelect, status, onStatus
               >
                 <Pencil className="size-3" />
                 Edit
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={`${status === "public" ? "View" : "Preview"} page of ${release.title}`}
+                title={status === "public" ? "View page" : "Preview page"}
+                onClick={e => { e.stopPropagation(); onView(release) }}
+              >
+                <Eye />
               </Button>
             </div>
           )}
@@ -509,8 +680,9 @@ function MusicRow({ release, visibleCols, isSelected, onSelect, status, onStatus
 // stacks it into a tappable card. The whole card opens the edit dialog —
 // no hover-only affordances, no per-cell controls.
 function MusicCard({
-  release, status, onEdit, onStatusChange }: {
+  release, issues, status, onEdit, onStatusChange }: {
   release: Release
+  issues:  ReleaseIssue[]
   status:  ReleaseStatus
   onEdit:  (id: string) => void
   onStatusChange: (status: ReleaseStatus) => void
@@ -559,6 +731,7 @@ function MusicCard({
         <p className="text-xsmall text-muted-foreground truncate">
           {release.artist} · {release.year}
         </p>
+        <IssueMark release={release} issues={issues} inline />
         <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
           <ContentTypeBadge type={release.type} />
           {/* Changeable from the overview. It was read-only here — the badge
@@ -623,7 +796,7 @@ export function StudioMusicView({ onOpenUpload }: { onOpenUpload?: () => void })
 
   // Lifted release statuses
   const [statuses, setStatuses] = useState<Record<string, ReleaseStatus>>(
-    () => Object.fromEntries(RELEASES.map(r => [r.id, r.status]))
+    () => KEPT.statuses ?? Object.fromEntries(RELEASES.map(r => [r.id, r.status]))
   )
 
   function setReleaseStatus(id: string, s: ReleaseStatus) {
@@ -632,6 +805,20 @@ export function StudioMusicView({ onOpenUpload }: { onOpenUpload?: () => void })
 
   // Edit dialog — holds id of the release being edited (null = closed).
   const [editingId, setEditingId] = useState<string | null>(null)
+  const { openPreview } = useMediaNav()
+  const viewPage = (r: Release) => openPreview(slugify(r.title))
+  // Musicians saved in the editor, by release. What the dot and the filter
+  // read, so adding the musicians a release was missing clears its dot.
+  const [savedMusicians, setSavedMusicians] = useState<Record<string, ReleaseMusician[]>>(KEPT.musicians ?? {})
+  useEffect(() => { KEPT.statuses = statuses; KEPT.musicians = savedMusicians; publishStatuses(statuses) }, [statuses, savedMusicians])
+  const musiciansOf = (r: Release) => savedMusicians[r.id] ?? seedMusicians(r)
+  // Shop products per release. By id where the link was made here; the demo
+  // products only know a title.
+  const releaseLinks = useReleaseLinks()
+  const productIdsOf = (r: Release) => MUSIC_PRODUCTS
+    .filter(p => p.id in releaseLinks ? releaseLinks[p.id]?.id === r.id : p.muzaLink === r.title)
+    .map(p => p.id)
+  const issuesOf = (r: Release) => releaseIssues(r, musiciansOf(r))
   const editingRelease = editingId
     ? (() => {
         const r = RELEASES.find(r => r.id === editingId)
@@ -639,7 +826,19 @@ export function StudioMusicView({ onOpenUpload }: { onOpenUpload?: () => void })
         // the badge, the bulk actions and the sheet's own Save all write to,
         // so seeding the sheet from the static row would open it showing the
         // visibility the release had before anything was changed.
-        return r ? { ...r, status: statuses[r.id] ?? r.status, label: mockLabel(r.catalog) } : null
+        if (!r) return null
+        // Songs come from the album catalogue where the release has a page
+        // there. The table itself only knows how many tracks a release has,
+        // so the rest get that many untitled rows.
+        const album = hasAlbumDetail(slugify(r.title)) ? getAlbumDetail(slugify(r.title)) : null
+        return {
+          ...r, cover: largeCover(r), status: statuses[r.id] ?? r.status, label: mockLabel(r.catalog),
+          trackList: album
+            ? album.tracks.map(t => ({ title: t.title, duration: t.duration }))
+            : Array.from({ length: r.tracks }, () => ({ title: "", duration: "" })),
+          musicians: musiciansOf(r),
+          productIds: productIdsOf(r),
+        }
       })()
     : null
 
@@ -658,6 +857,7 @@ export function StudioMusicView({ onOpenUpload }: { onOpenUpload?: () => void })
   // Multi-select filters
   const [typeFilters,         setTypeFilters]         = useState<Set<ContentType>>(new Set())
   const [statusFilter,        setStatusFilter]        = useState<ReleaseStatus | "all">("all")
+  const [issueFilters,        setIssueFilters]        = useState<Set<ReleaseIssue>>(new Set())
   const [artistFilters,       setArtistFilters]       = useState<Set<string>>(new Set())
   const [labelFilters,        setLabelFilters]        = useState<Set<string>>(new Set())
   const [monetisationFilters, setMonetisationFilters] = useState<Set<MonetisationKind>>(new Set())
@@ -722,6 +922,7 @@ export function StudioMusicView({ onOpenUpload }: { onOpenUpload?: () => void })
       if (artistFilters.size > 0       && !artistFilters.has(r.artist))                        return false
       if (labelFilters.size > 0        && !labelFilters.has(mockLabel(r.catalog)))             return false
       if (monetisationFilters.size > 0 && !monetisationFilters.has(mockMonetisation(r.id).kind as MonetisationKind)) return false
+      if (issueFilters.size > 0        && !issuesOf(r).some(i => issueFilters.has(i)))          return false
       if (q && !`${r.title} ${r.artist} ${r.band ?? ""}`.toLowerCase().includes(q))           return false
       return true
     }),
@@ -731,7 +932,7 @@ export function StudioMusicView({ onOpenUpload }: { onOpenUpload?: () => void })
 
   const anyFilter =
     typeFilters.size > 0 || statusFilter !== "all" || artistFilters.size > 0 ||
-    labelFilters.size > 0 || monetisationFilters.size > 0 || q.length > 0
+    labelFilters.size > 0 || monetisationFilters.size > 0 || issueFilters.size > 0 || q.length > 0
 
   const allSelected = filtered.length > 0 && filtered.every(r => selectedIds.has(r.id))
   const someSelected = filtered.some(r => selectedIds.has(r.id))
@@ -775,13 +976,16 @@ export function StudioMusicView({ onOpenUpload }: { onOpenUpload?: () => void })
     <div ref={tableWrapRef} className="relative flex flex-col h-full">
 
       {/* ── Page header ──────────────────────────────────────────────── */}
-      <div className="shrink-0 flex items-center justify-between gap-3 px-page pt-6 md:pt-8 pb-4 md:pb-6">
-        <div className="min-w-0">
+      <div className="shrink-0 flex items-center justify-between gap-3 px-page pt-4 sm:pt-8 pb-6">
+        <div className="flex min-w-0 items-baseline gap-3">
           {/* Hidden on mobile — the frosted MobileAppHeader already shows
                the "Music" page title, so this would be a redundant second
                title. The release count stays for context. */}
           <h1 className="hidden sm:block text-2xlarge font-medium tracking-tight text-balance">My Music</h1>
-          <p className="text-small font-normal text-muted-foreground sm:mt-1">
+          {/* Beside the title, not a line under it: a line of its own pushed
+               the button off the title's axis and left the page with five
+               stacked rows before the first release. */}
+          <p className="text-small font-normal text-muted-foreground">
             {RELEASES.length} releases
           </p>
         </div>
@@ -810,7 +1014,34 @@ export function StudioMusicView({ onOpenUpload }: { onOpenUpload?: () => void })
       </div>
 
       {/* ── Toolbar ──────────────────────────────────────────────────── */}
-      <div className="shrink-0 flex items-start gap-3 px-page pb-6 md:pb-8">
+      <div className="shrink-0 flex flex-col gap-3 px-page pb-4">
+      {/* Keyword search */}
+      {/* The catalogue's `Input`, not a hand-built pill: it already owns the
+           leading glyph (`startIcon`), the ✕ (`onClear`), the border and focus
+           states and the size ladder. Orders, Shop and this view each
+           carried their own copy of the same field, which is how one of them
+           ends up a step behind the other two.
+
+           Above the filters, and as tall as they are (40px): search the list,
+           then narrow it. Under them it sat 48 beside 40, and "Set columns"
+           ended up two rows away from the columns it sets.
+
+           A row of its own, the toolbar's full width. The Input's wrapper is
+           `w-full`, so inside the filter group it always wrapped onto a second
+           line — and sat there as a 192px pill that cut its own placeholder
+           ("Search your musi"). Widened in place it stopped where the filter
+           group stops, short of "Set columns" and of the table's right edge;
+           out here it lines up with both edges of the table. */}
+      <Input
+        size="default"
+        value={searchQuery}
+        onChange={e => setSearchQuery(e.target.value)}
+        onClear={() => setSearchQuery("")}
+        placeholder="Search your music"
+        startIcon={<Search />}
+        className={cn("w-full", searchQuery && "bg-muted border-foreground/40")}
+      />
+      <div className="flex items-start gap-3">
 
         {/* LEFT — filters */}
         <div className="flex items-start gap-2 flex-1 flex-wrap">
@@ -861,24 +1092,8 @@ export function StudioMusicView({ onOpenUpload }: { onOpenUpload?: () => void })
             onChange={setTypeFilters}
           />
 
-          {/* Keyword search */}
-          {/* The catalogue's `Input`, not a hand-built pill: it already owns the
-               leading glyph (`startIcon`), the ✕ (`onClear`), the border and focus
-               states and the size ladder. What stays here is the only local part
-               — the width that grows while the filter is in use. Orders, Shop and
-               this view each carried their own copy of the same field, which is
-               how one of them ends up a step behind the other two. */}
-          <Input
-            value={searchQuery}
-            onChange={e => setSearchQuery(e.target.value)}
-            onClear={() => setSearchQuery("")}
-            placeholder="Search your music"
-            startIcon={<Search />}
-            className={cn(
-              "transition-[width,background-color,border-color]",
-              searchQuery ? "w-56 bg-muted border-foreground/40" : "w-48 focus:w-56",
-            )}
-          />
+          {/* What still needs the uploader — see `ReleaseIssue` */}
+          <IssueMultiSelect selected={issueFilters} onChange={setIssueFilters} />
         </div>
 
 
@@ -935,11 +1150,13 @@ export function StudioMusicView({ onOpenUpload }: { onOpenUpload?: () => void })
         </div>
       </div>
 
+      </div>
+
       {/* ── Active filter chips ──────────────────────────────────────── */}
       {anyFilter && (
         <div className="shrink-0 flex items-center gap-1.5 px-page pb-3 flex-wrap">
           <button
-            onClick={() => { setTypeFilters(new Set()); setStatusFilter("all"); setArtistFilters(new Set()); setLabelFilters(new Set()); setMonetisationFilters(new Set()); setSearchQuery("") }}
+            onClick={() => { setTypeFilters(new Set()); setStatusFilter("all"); setArtistFilters(new Set()); setLabelFilters(new Set()); setMonetisationFilters(new Set()); setIssueFilters(new Set()); setSearchQuery("") }}
             className="text-xsmall font-normal text-muted-foreground hover:text-foreground transition-colors mr-1 shrink-0"
           >
             Clear all
@@ -961,6 +1178,18 @@ export function StudioMusicView({ onOpenUpload }: { onOpenUpload?: () => void })
               {STATUS_LABELS[statusFilter]}
             </ChipDismiss>
           )}
+          {[...issueFilters].map(i => (
+            <ChipDismiss
+              key={i}
+              onDismiss={() => {
+                const next = new Set(issueFilters)
+                next.delete(i)
+                setIssueFilters(next)
+              }}
+            >
+              {ISSUE_LABELS[i]}
+            </ChipDismiss>
+          ))}
           {[...artistFilters].map(a => (
             <ChipDismiss
               key={a}
@@ -1013,7 +1242,7 @@ export function StudioMusicView({ onOpenUpload }: { onOpenUpload?: () => void })
               <p className="text-small font-normal text-muted-foreground">No releases match the current filters.</p>
               {anyFilter && (
                 <button
-                  onClick={() => { setTypeFilters(new Set()); setStatusFilter("all"); setArtistFilters(new Set()); setLabelFilters(new Set()); setMonetisationFilters(new Set()); setSearchQuery("") }}
+                  onClick={() => { setTypeFilters(new Set()); setStatusFilter("all"); setArtistFilters(new Set()); setLabelFilters(new Set()); setMonetisationFilters(new Set()); setIssueFilters(new Set()); setSearchQuery("") }}
                   className="text-xsmall font-normal text-muted-foreground hover:text-foreground underline underline-offset-2 transition-colors"
                 >
                   Clear filters
@@ -1029,6 +1258,7 @@ export function StudioMusicView({ onOpenUpload }: { onOpenUpload?: () => void })
                 <MusicCard
                   key={r.id}
                   release={r}
+                  issues={issuesOf(r)}
                   status={statuses[r.id] ?? r.status}
                   onEdit={setEditingId}
                   onStatusChange={next => setReleaseStatus(r.id, next)}
@@ -1051,7 +1281,7 @@ export function StudioMusicView({ onOpenUpload }: { onOpenUpload?: () => void })
               </TableHead>
               <TableHead className={cn(!effectiveVis.id && "hidden")} style={{ width: DEFAULT_WIDTHS.id }} minWidth={MIN_WIDTHS.id}>ID</TableHead>
               <TableHead resizable={false} className={cn("px-2", !effectiveVis.cover && "hidden")} style={{ width: DEFAULT_WIDTHS.cover }} />
-              <TableHead style={{ width: DEFAULT_WIDTHS.title }} minWidth={MIN_WIDTHS.title}>
+              <TableHead style={{ width: DEFAULT_WIDTHS.title, minWidth: MIN_WIDTHS.title }} minWidth={MIN_WIDTHS.title}>
                 {(() => { const sk = COL_SORT_KEY["title"]!; const isActive = sk === sortKey; return (
                   <SortHeader
                     label="Title"
@@ -1097,7 +1327,7 @@ export function StudioMusicView({ onOpenUpload }: { onOpenUpload?: () => void })
                     <p className="text-small font-normal text-muted-foreground">No releases match the current filters.</p>
                     {anyFilter && (
                       <button
-                        onClick={() => { setTypeFilters(new Set()); setStatusFilter("all"); setArtistFilters(new Set()); setLabelFilters(new Set()); setMonetisationFilters(new Set()); setSearchQuery("") }}
+                        onClick={() => { setTypeFilters(new Set()); setStatusFilter("all"); setArtistFilters(new Set()); setLabelFilters(new Set()); setMonetisationFilters(new Set()); setIssueFilters(new Set()); setSearchQuery("") }}
                         className="text-xsmall font-normal text-muted-foreground hover:text-foreground underline underline-offset-2 transition-colors"
                       >
                         Clear filters
@@ -1109,30 +1339,18 @@ export function StudioMusicView({ onOpenUpload }: { onOpenUpload?: () => void })
             </tbody>
           ) : (
             <tbody className="[&_tr:last-child]:border-0">
-              {/* Upload row — empty cells for checkbox/id/cover so the icon
-                   + label start aligned with the Title column, then a single
-                   spanning cell for the remaining columns. */}
-              <tr onClick={requestUpload} className="border-b border-border hover:bg-muted transition-colors cursor-pointer group" style={{ height: 56 }}>
-                <td className="w-10 px-2 py-0" />
-                <td className={cn("px-4 py-0", !effectiveVis.id    && "hidden")} />
-                <td className={cn("px-2 py-0", !effectiveVis.cover && "hidden")} />
-                <td colSpan={10} className="px-4 py-0">
-                  <div className="flex items-center gap-2.5">
-                    <Upload className="size-4 text-muted-foreground group-hover:text-foreground transition-colors" />
-                    <span className="text-small font-normal text-muted-foreground group-hover:text-foreground transition-colors">Upload music</span>
-                  </div>
-                </td>
-              </tr>
               {filtered.map(r => (
                 <MusicRow
                   key={r.id}
                   release={r}
+                  issues={issuesOf(r)}
                   visibleCols={effectiveVis}
                   isSelected={selectedIds.has(r.id)}
                   onSelect={() => toggleSelect(r.id)}
                   status={statuses[r.id] ?? r.status}
                   onStatusChange={s => setReleaseStatus(r.id, s)}
                   onEdit={setEditingId}
+                  onView={viewPage}
                 />
               ))}
             </tbody>
@@ -1155,8 +1373,22 @@ export function StudioMusicView({ onOpenUpload }: { onOpenUpload?: () => void })
       <EditReleaseDialog
         release={editingRelease}
         open={editingRelease !== null}
+        // A release with nobody on it opens where that is fixed; every other
+        // one opens on Pricing, what this list is edited for.
+        initialTab={editingRelease && editingRelease.musicians.length === 0 ? "musicians" : "pricing"}
         onOpenChange={open => { if (!open) setEditingId(null) }}
+        onViewPage={() => { const r = RELEASES.find(r => r.id === editingId); if (r) viewPage(r) }}
         onSave={patch => {
+          const edited = RELEASES.find(r => r.id === editingId)
+          if (edited) {
+            const before = productIdsOf(edited)
+            const link = { id: edited.id, title: edited.title }
+            saveReleaseLinks({
+              ...Object.fromEntries(before.filter(id => !patch.productIds.includes(id)).map(id => [id, null])),
+              ...Object.fromEntries(patch.productIds.filter(id => !before.includes(id)).map(id => [id, link])),
+            })
+          }
+          if (editingId) setSavedMusicians(m => ({ ...m, [editingId]: patch.musicians }))
           // Persist privacy change via the same lifted status store; the
           // other fields are mock-demo and logged.
           if (editingId) setReleaseStatus(editingId, patch.status)

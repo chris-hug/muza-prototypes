@@ -37,7 +37,7 @@ interface InputProps extends Omit<React.ComponentProps<"input">, "size"> {
   startIcon?: React.ReactNode
   /** Leading TEXT inside the field — a currency symbol. Sits on the value's
    *  own line, not the box's centre; see `TEXT_ADORNMENT_CLS`. */
-  startText?: React.ReactNode
+  startText?: string
   /** Trailing TEXT inside the field — a unit ("per item") or a currency
    *  symbol that follows the amount. The field does not know how wide it is:
    *  reserve room with a `pr-*` on `className`. */
@@ -118,8 +118,11 @@ function Input({
         SIZE_CLS[size],
         // Reserve room for the affordances that overlay the field.
         startIcon && "pl-10",
-        // A one-character prefix ("$") plus the gap the value keeps from it.
-        startText && (size === "sm" ? "pl-6" : size === "default" ? "pl-8" : "pl-9"),
+        // The prefix plus the gap the value keeps from it: one character
+        // ("€"), or up to three ("US$", "C$").
+        startText && (startText.length > 1
+          ? (size === "sm" ? "pl-10" : size === "default" ? "pl-13" : "pl-14")
+          : (size === "sm" ? "pl-6" : size === "default" ? "pl-8" : "pl-9")),
         showClear && "pr-10",
         className,
       )}

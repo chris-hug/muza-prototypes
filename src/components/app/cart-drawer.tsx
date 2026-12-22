@@ -1,32 +1,45 @@
 "use client"
 
 /*
- * CartDrawer — right-side drawer listing every line currently in the cart,
- * grouped by shop. Builds on the Figma design (node 7405:108223) and adds
- * the missing operational details that turn it into a usable wallet-pay
- * cart:
- *   - Wallet balance + coverage in the footer (with top-up shortfall copy)
- *   - Per-line totals so buyers don't do mental arithmetic
- *   - Stock pills ("Last 2", "Pre-order — ships 14 Jun")
- *   - Per-shop "Ships from X · 3–5 days" ETA strip
- *   - Digital lines suppress shipping (and shop-only-digital shops hide the
- *     shipping line entirely; tax doesn't apply to them either)
- *   - Promo code input (single global)
- *   - Cart-wide currency picker — all values displayed via cart.format(usd)
- *   - Destination-based tax (VAT/GST) derived from the shipping address
- *   - "Top up wallet" inline flow when the wallet doesn't cover the order
- *   - Footer trust microcopy (Square, refund window)
+ * CartDrawer — the cart and its checkout in one right-side drawer.
  *
- * The price field stays name-your-price (Bandcamp model). It shows and edits
- * in the active currency; the store keeps USD canonical via inverse rate
- * conversion on save.
+ * Read from top to bottom it answers four questions: where does it go, what
+ * am I buying, how do I pay, what does it cost.
+ *
+ *   Ship to    one address for every shop, at the top, because it decides what
+ *              can be bought at all, the shipping and the tax. Absent when
+ *              everything is digital.
+ *   Shops      one card per shop, since shipping is per shop. A card carries
+ *              its items and its own shipping line, and no subtotal.
+ *   Payment    the saved card or a new one, the same picker as the Buy dialog.
+ *   Summary    every amount once: subtotal, what comes off, shipping.
+ *   Footer     total, the tax and fee contained in it, Pay. Always in view.
+ *
+ * NOTHING IS ADDED BUT SHIPPING. Every price here is the one on the product's
+ * card, tax and service fee included (`buyerPrice` in lib/cart, and the law
+ * behind it). Rows for VAT and fee used to come on top, so a $32 record cost
+ * $40 at the end. In the US and Canada tax is added, as is usual there.
+ *
+ * EVERY AMOUNT APPEARS ONCE. Each shop used to add up items, tax and a shop
+ * total, and the footer added the same figures up again; with one shop the
+ * buyer read two bills that differed by the fee. The footer held the whole
+ * breakdown too, a third of the drawer's height, over a list that had to
+ * scroll. The breakdown scrolls now and the footer keeps the result.
+ *
+ * WHAT DOES NOT SHIP DOES NOT BLOCK. A line the seller won't send to the
+ * address says so, is left out of every sum, and stays in the cart; the rest
+ * can be paid. Counting it and disabling Pay leaves a dead button and a total
+ * nobody can pay.
+ *
+ * No wallet and no currency picker: the card is charged in US dollars, so
+ * that is what every price says, with one estimate in the buyer's own
+ * currency under the total.
  */
 
 import * as React from "react"
 import { useState } from "react"
 import {
-  Trash2, MapPin, Truck, Download, Tag, Wallet,
-  Lock, ShieldCheck, Clock, Globe, Check, CreditCard,
+  Trash2, MapPin, Truck, Download, Tag, Lock, ShieldCheck, Clock,
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -34,7 +47,7 @@ import { Input } from "@/components/ui/input"
 import { QtyStepper } from "@/components/ui/qty-stepper"
 import { cn } from "@/lib/utils"
 import {
-  Sheet, SheetContent, SheetHeader, SheetTitle, SheetClose, SheetFooter,
+  Sheet, SheetContent, SheetHeader, SheetTitle, SheetFooter,
 } from "@/components/ui/sheet"
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
@@ -48,17 +61,15 @@ import {
   Dialog, DialogContent, DialogDescription, DialogFooter,
   DialogHeader, DialogTitle, DialogClose,
 } from "@/components/ui/dialog"
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import { Label } from "@/components/ui/label"
-import { FormItem, FormLabel, FormControl } from "@/components/ui/form"
 import {
-  useCart, formatShortDate, CURRENCIES, formatAddress,
+  useCart, formatShortDate, formatAddress, shipsToCountry,
   type CartLine, type ShopGroup, type ShippingAddress,
+  FLAT_FEE_IN_PRICE,
 } from "@/lib/cart"
 import { useToast } from "@/components/ui/toast"
 import { ColorDot } from "@/components/app/color-dot"
+import { PaymentMethodPicker, type PayMethod } from "@/components/app/purchase-album-dialog"
 
 // ─── Drawer root ─────────────────────────────────────────────────────────────
 
@@ -70,8 +81,19 @@ export function CartDrawer({
 }) {
   const cart = useCart()
   const { add: toast } = useToast()
-  const [topUpOpen, setTopUpOpen] = useState(false)
+  const [method, setMethod] = useState<PayMethod>("saved")
   const empty = cart.groups.length === 0
+  const hasPhysical = cart.lines.some(l => l.kind === "physical")
+
+  const pay = () => {
+    toast({
+      type: "success",
+      title: "Order placed",
+      description: `${cart.format(cart.grandTotal)} charged to ${method === "saved" ? "VISA •••• 1111" : "your new card"}`,
+    })
+    cart.clearPaid()
+    onOpenChange(false)
+  }
 
   return (
     /* `swipeDirection` pairs with the content's `side`: a right-anchored
@@ -79,15 +101,10 @@ export function CartDrawer({
        which serves the bottom sheets). */
     <Sheet open={open} onOpenChange={onOpenChange} swipeDirection="right">
       <SheetContent side="right" className="w-full max-w-[640px] p-0 gap-0">
-        {/* Explicit `pl-6 pr-14` (not `px-6 pr-14`) so tailwind-merge fully
-             replaces the default `px-6` — otherwise it sees a conflict and
-             keeps `px-6`, dropping the right-side reservation we need to
-             clear the absolute-positioned close button. */}
-        <SheetHeader className="pl-8 pr-14">
-          <div className="flex items-center justify-between gap-3">
-            <SheetTitle>Your cart</SheetTitle>
-            <CurrencyPicker />
-          </div>
+        {/* Explicit `pl-* pr-14` (not `px-*`) so tailwind-merge fully replaces
+             the default `px-6` and the close button keeps its room. */}
+        <SheetHeader className="pl-4 pr-14 sm:pl-8">
+          <SheetTitle>Your cart</SheetTitle>
           {!empty && (
             <p className="text-small text-muted-foreground">
               {cart.count} {cart.count === 1 ? "item" : "items"} · {cart.groups.length} {cart.groups.length === 1 ? "shop" : "shops"}
@@ -95,54 +112,58 @@ export function CartDrawer({
           )}
         </SheetHeader>
 
-        {/* ── Body — scrollable list of shop cards + promo ────────── */}
-        <div className="flex-1 overflow-y-auto px-8 pt-7 pb-8">
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-8">
           {empty ? (
             <EmptyState onClose={() => onOpenChange(false)} />
           ) : (
-            <div className="flex flex-col gap-5">
-              {cart.groups.map(group => (
-                <ShopCard key={group.shopId} group={group} />
-              ))}
-              <PromoCard />
+            /* 32px between the four questions, 16 between the shops: shops
+               are one group. */
+            <div className="flex flex-col gap-8">
+              <div className="flex flex-col gap-4">
+                {hasPhysical && <ShipTo />}
+                {cart.groups.map(group => (
+                  <ShopCard key={group.shopId} group={group} />
+                ))}
+              </div>
+              {cart.payableLines.length > 0 && (
+                <>
+                  <section className="flex flex-col gap-3">
+                    <h3 className="text-base font-medium text-foreground">Payment</h3>
+                    <PaymentMethodPicker value={method} onChange={setMethod} />
+                    <TrustLine />
+                    <PromoCode />
+                  </section>
+                  <section className="flex flex-col gap-3">
+                    <h3 className="text-base font-medium text-foreground">Summary</h3>
+                    <CheckoutSummary />
+                  </section>
+                </>
+              )}
             </div>
           )}
         </div>
 
-        {/* ── Sticky footer — wallet + pay + trust microcopy ────── */}
         {!empty && (
-          <SheetFooter className="gap-4 px-8 py-5">
-            <CheckoutSummary />
-            <WalletCoverage onTopUp={() => setTopUpOpen(true)} />
+          <SheetFooter className="gap-4 px-4 py-5 sm:px-8">
+            {cart.payableLines.length > 0 ? (
+              <CheckoutTotal />
+            ) : (
+              <p className="text-small text-foreground">
+                Nothing in your cart ships to {countryName(cart.shippingAddress.country)}.
+                Change the address to continue.
+              </p>
+            )}
             <Button
               size="lg"
               className="w-full"
-              onClick={() => {
-                if (cart.walletShortfall > 0) {
-                  setTopUpOpen(true)
-                  return
-                }
-                toast({
-                  type: "success",
-                  title: "Payment processing",
-                  description: `${cart.format(cart.grandTotal)} via your Muza wallet`,
-                })
-                onOpenChange(false)
-              }}
+              disabled={cart.payableLines.length === 0}
+              onClick={pay}
             >
-              <Wallet className="size-4" />
-              {cart.walletShortfall > 0
-                ? `Top up ${cart.format(cart.walletShortfall)} to pay`
-                : `Pay ${cart.format(cart.grandTotal)} by wallet`}
+              {cart.payableLines.length > 0 ? `Pay ${cart.format(cart.grandTotal)}` : "Pay"}
             </Button>
-            <FooterTrustLine />
           </SheetFooter>
         )}
       </SheetContent>
-
-      {/* Top-up dialog — rendered at the Sheet root so it persists across
-           drawer state changes. */}
-      <TopUpWalletDialog open={topUpOpen} onOpenChange={setTopUpOpen} />
     </Sheet>
   )
 }
@@ -163,74 +184,17 @@ function EmptyState({ onClose }: { onClose: () => void }) {
   )
 }
 
-// ─── Currency picker ─────────────────────────────────────────────────────────
-//
-// Lives in the drawer header. A small ghost button showing the active
-// currency code; opens a dropdown of supported currencies. Cart-wide
-// preference (no per-shop currency in this mock).
-
-function CurrencyPicker() {
-  const cart = useCart()
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        aria-label="Change currency"
-        className="relative touch-target inline-flex items-center gap-1 h-8 px-2 rounded-full text-xsmall text-muted-foreground hover:text-foreground hover:bg-muted transition-colors outline-none focus-ring"
-      >
-        <Globe className="size-3.5" />
-        <span className="font-medium">{cart.currency.code}</span>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" sideOffset={6} className="min-w-[160px]">
-        {Object.values(CURRENCIES).map(c => (
-          <DropdownMenuItem
-            key={c.code}
-            onClick={() => cart.setCurrency(c.code)}
-            className="justify-between"
-          >
-            <span className="flex items-center gap-2">
-              <span className="text-muted-foreground tabular-nums w-4">{c.symbol}</span>
-              {c.code}
-            </span>
-            {cart.currency.code === c.code && <Check className="size-4 text-foreground" />}
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
-}
-
 // ─── Shop card ───────────────────────────────────────────────────────────────
 
 function ShopCard({ group }: { group: ShopGroup }) {
-  const isDigital = group.kind === "digital"
+  const cart = useCart()
   return (
-    <section className="bg-background border border-border rounded-xl px-7 py-7 flex flex-col gap-5">
-      {/* Shop title + ETA caption stack vertically, both left-aligned. The
-           caption sits as a sub-line under the artist name so it reads as
-           "this shop / shipping from here" rather than competing with the
-           title for visual weight on the right side. */}
-      <div className="flex flex-col gap-0.5">
-        <h3 className="text-large font-medium text-foreground leading-snug truncate">
-          {group.shopName}
-        </h3>
-        <span className="text-2xsmall text-muted-foreground inline-flex items-center gap-1">
-          {isDigital ? (
-            <>
-              <Download className="size-3" />
-              Instant download
-            </>
-          ) : (
-            <>
-              <Truck className="size-3" />
-              Ships from {group.shipsFromCity} · {group.estDeliveryDays[0]}–{group.estDeliveryDays[1]} days
-            </>
-          )}
-        </span>
-      </div>
+    <section className="flex flex-col gap-5 rounded-xl border border-border bg-background p-4 sm:p-6">
+      <h3 className="truncate text-large font-medium leading-snug text-foreground">
+        {group.shopName}
+      </h3>
 
-      {/* Hairline dividers between items so the four-input grid + image
-           of each row read as discrete units. Items get vertical padding
-           in place of gap; first/last collapse the edge so the divider
+      {/* Hairlines between items; first/last collapse the edge so the divider
            pattern is purely interior. */}
       <div className="flex flex-col divide-y divide-border/60">
         {group.lines.map(line => (
@@ -238,9 +202,27 @@ function ShopCard({ group }: { group: ShopGroup }) {
         ))}
       </div>
 
-      <Separator className="mt-2" />
-
-      <ShopMoneyBreakdown group={group} />
+      {/* The one cost that belongs to the shop and not to an item. Hidden
+           when nothing from here ships: "Free" beside an item that cannot be
+           sent is a promise nobody keeps. */}
+      {(group.ships || group.kind === "digital") && (
+        <>
+          <Separator />
+          <div className="flex items-center justify-between gap-3 text-xsmall">
+            <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
+              {group.ships ? <Truck className="size-4 shrink-0" /> : <Download className="size-4 shrink-0" />}
+              {group.ships
+                ? `${group.shipsFromCity ? `Ships from ${group.shipsFromCity},` : "Ships in"} ${group.estDeliveryDays[0]}–${group.estDeliveryDays[1]} days`
+                : "Instant download"}
+            </span>
+            {group.ships && (
+              <span className="shrink-0 tabular-nums text-foreground">
+                {group.shippingFee === 0 ? "Free shipping" : cart.format(group.shippingFee)}
+              </span>
+            )}
+          </div>
+        </>
+      )}
     </section>
   )
 }
@@ -251,33 +233,38 @@ function LineRow({ line }: { line: CartLine }) {
   const cart = useCart()
   const hasColor = (line.variants?.colors?.length ?? 0) > 0
   const hasSize  = (line.variants?.sizes?.length  ?? 0) > 0
-  const lineTotal = line.unitPrice * line.qty
+  const blocked = !shipsToCountry(line, cart.shippingAddress.country)
 
   return (
-    // Two-column layout: image left, all inputs stacked on the right. Image
-    // is large + aligned-top so the eye locks on the product, while the
-    // editable column reads as one tight chunk of controls.
+    // Image left, title and controls right. On a phone the controls take the
+    // full width under both: beside the image each was 110px, and a color
+    // read "Gre".
     // py-6 lifts the row off the divider; first/last collapse so the
     // boundaries hug the card's inner edges instead of leaving extra air.
-    <div className="flex items-start gap-4 py-6 first:pt-0 last:pb-0">
+    <div className="grid grid-cols-[auto_minmax(0,1fr)] grid-rows-[auto_1fr] items-start gap-x-4 gap-y-3 py-6 first:pt-0 last:pb-0">
       {/* `rounded-xs` (2px), the radius of product and release artwork
-           everywhere else (shop table, Studio, Orders). Kept at 80px: the
-           line is a card of controls, and the picture anchors it. */}
+           everywhere else (shop table, Studio, Orders). 80px, 64 on a phone:
+           the line is a card of controls, and the picture anchors it. */}
       <img
         src={line.image}
         alt=""
-        className="size-20 rounded-xs object-cover shrink-0 art-edge"
+        className={cn("size-16 rounded-xs object-cover shrink-0 art-edge sm:row-span-2 sm:size-20", blocked && "opacity-50")}
         draggable={false}
       />
 
-      <div className="flex-1 min-w-0 flex flex-col gap-2.5">
         {/* Title row + trash on the right end */}
         <div className="flex items-start gap-2">
           <div className="flex-1 min-w-0 flex flex-col gap-1">
             <p className="text-small text-foreground leading-snug">
               {line.productTitle}
             </p>
-            <StockPill line={line} />
+            {blocked ? (
+              <span className="text-2xsmall font-medium text-destructive">
+                Doesn’t ship to {countryName(cart.shippingAddress.country)}. Not included in the total.
+              </span>
+            ) : (
+              <StockPill line={line} />
+            )}
           </div>
           <Button
             variant="ghost"
@@ -289,6 +276,10 @@ function LineRow({ line }: { line: CartLine }) {
           </Button>
         </div>
 
+        {/* No controls on a line that cannot be bought: there is nothing to
+             choose until the address changes. */}
+        {!blocked && (
+        <div className="col-span-2 flex min-w-0 flex-col gap-2.5 sm:col-span-1 sm:col-start-2">
         {/* Variant axes — only render if the product has them. Two
              equal-width columns so Color and Size line up as a grid with
              the price/qty row below. */}
@@ -334,26 +325,27 @@ function LineRow({ line }: { line: CartLine }) {
              `block` to stretch across its grid cell, matching price width,
              and `lg` to match its height: the price field is an `lg` Input,
              and two controls in one row are one height. */}
-        <div className="grid grid-cols-2 gap-2 items-start">
-          <PriceInput line={line} />
-          <QtyStepper
-            value={line.qty}
-            onChange={n => cart.setQty(line.id, n)}
-            max={line.stock ?? Number.POSITIVE_INFINITY}
-            ariaLabel={`quantity for ${line.productTitle}`}
-            size="lg"
-            block
-          />
-        </div>
+          <div className="grid grid-cols-2 gap-2 items-start">
+            <PriceInput line={line} />
+            <QtyStepper
+              value={line.qty}
+              onChange={n => cart.setQty(line.id, n)}
+              max={line.stock ?? Number.POSITIVE_INFINITY}
+              ariaLabel={`quantity for ${line.productTitle}`}
+              size="lg"
+              block
+            />
+          </div>
 
-        {/* Line total — always rendered. Right-aligned, foreground-weight,
-             no label. Anchors the eye scanning down the cart as the
-             per-item answer to "what does this cost me?" — matches the
-             pattern used across Shopify / Bandcamp / Etsy / Amazon. */}
-        <p className="text-small text-foreground tabular-nums text-right">
-          {cart.format(lineTotal)}
-        </p>
-      </div>
+        {/* Only from two up: at one, it repeats the price right above it. */}
+        {line.qty > 1 && (
+          <p className="text-xsmall text-muted-foreground tabular-nums text-right">
+            {line.qty} × {cart.format(cart.price(line.unitPrice))} ={" "}
+            <span className="text-foreground">{cart.format(cart.price(line.unitPrice) * line.qty)}</span>
+          </p>
+        )}
+        </div>
+        )}
     </div>
   )
 }
@@ -386,126 +378,50 @@ function StockPill({ line }: { line: CartLine }) {
   return null
 }
 
-// ─── Price input (name-your-price, currency-aware) ───────────────────────────
-//
-// Display + edit happen in the active currency. The store stays USD-canonical
-// — we convert on the way in (display) and on the way out (commit on blur),
-// then clamp ≥ minPrice (USD) so the floor still holds across currency
-// switches.
+// ─── Price input (name-your-price) ───────────────────────────────────────────
 
 function PriceInput({ line }: { line: CartLine }) {
   const cart = useCart()
-  const displayValue = (line.unitPrice * cart.currency.rate).toFixed(cart.currency.decimals)
+  const minimum = cart.price(line.minPrice)
+  const displayValue = cart.price(line.unitPrice).toFixed(2)
   const [draft, setDraft] = useState(displayValue)
 
-  // Re-sync when currency or stored price changes externally.
+  // Re-sync when the stored price changes externally.
   React.useEffect(() => { setDraft(displayValue) }, [displayValue])
 
-  // Fixed-price items render as a static "field" matching the Input's
-  // height/shape (h-10, rounded-full, border) so the row stays uniform —
-  // but with no symbol-overlap and no editable affordance. The trailing
-  // small "Fixed" label tells the buyer why they can't edit it.
+  // A fixed price is text, not a field: it stood in a filled pill the shape
+  // of the input beside it and read as a control that was switched off. `h-12`
+  // keeps it on the stepper's line.
   if (line.fixedPrice) {
     return (
-      <div className="flex-1 min-w-0 h-10 px-4 rounded-full bg-muted flex items-center justify-between gap-2">
-        <span className="text-base text-foreground tabular-nums truncate">
-          {cart.format(line.unitPrice)}
-        </span>
-        <span className="text-2xsmall text-muted-foreground shrink-0">Fixed</span>
-      </div>
+      <p className="flex h-12 min-w-0 items-center text-base tabular-nums text-foreground">
+        {cart.format(cart.price(line.unitPrice))}
+      </p>
     )
   }
 
-  // The symbol goes through Input's text adornments, which sit on the
-  // value's own line. It used to be a span pinned at `top-5` — half of a
-  // 40px field, written when this field was 40px; at 48 it sat 4px off.
-  const symbol = <span className="tabular-nums">{cart.currency.symbol}</span>
   return (
-    <div className="flex-1 min-w-0">
-      <Input
-        inputMode="decimal"
-        value={draft}
-        onChange={e => setDraft(e.target.value)}
-        onBlur={() => {
-          const parsed = parseFloat(draft.replace(/[^\d.]/g, "")) || 0
-          // Convert active currency back to USD for storage.
-          const usd = parsed / cart.currency.rate
-          const clampedUsd = Math.max(line.minPrice, usd)
-          cart.setPrice(line.id, clampedUsd)
-          setDraft((clampedUsd * cart.currency.rate).toFixed(cart.currency.decimals))
-        }}
-        startText={cart.currency.side === "prefix" ? symbol : undefined}
-        endText={cart.currency.side === "suffix" ? symbol : undefined}
-        className={cn("tabular-nums", cart.currency.side === "suffix" && "pr-10")}
-        aria-label={`Price for ${line.productTitle}`}
-        hint={`${cart.format(line.minPrice)} or more`}
-      />
-    </div>
-  )
-}
-
-// ─── Per-shop money breakdown ────────────────────────────────────────────────
-
-function ShopMoneyBreakdown({ group }: { group: ShopGroup }) {
-  const cart = useCart()
-  const isDigital = group.kind === "digital"
-  return (
-    <div className="flex flex-col gap-1 text-xsmall">
-      <Row label="Items">{cart.format(group.subtotal)}</Row>
-      {group.discount > 0 && (
-        <Row label="Discount" valueClass="text-foreground">
-          −{cart.format(group.discount)}
-        </Row>
-      )}
-      {!isDigital && (
-        <Row
-          label="Shipping"
-          valueRight={
-            <span className="tabular-nums text-foreground">
-              {group.shippingFee === 0 ? "Free" : cart.format(group.shippingFee)}
-            </span>
-          }
-        >
-          <ShippingAddressLink />
-        </Row>
-      )}
-      {group.tax > 0 && (
-        <Row label={cart.taxLabel}>{cart.format(group.tax)}</Row>
-      )}
-      <div className="flex items-baseline justify-between gap-3 pt-2 mt-1 border-t border-border/60">
-        <span className="text-small font-medium text-foreground">Shop total</span>
-        <span className="text-small font-medium text-foreground tabular-nums">
-          {cart.format(group.total)}
-        </span>
-      </div>
-    </div>
-  )
-}
-
-function Row({
-  label, children, valueRight, valueClass,
-}: {
-  label: string
-  children: React.ReactNode
-  valueRight?: React.ReactNode
-  valueClass?: string
-}) {
-  return (
-    <div className="flex items-baseline justify-between gap-3">
-      <span className="text-muted-foreground shrink-0">{label}</span>
-      <div className="flex items-baseline gap-3 min-w-0">
-        <span className={cn("truncate tabular-nums text-right text-foreground", valueClass)}>
-          {children}
-        </span>
-        {valueRight}
-      </div>
-    </div>
+    <Input
+      inputMode="decimal"
+      value={draft}
+      onChange={e => setDraft(e.target.value)}
+      onBlur={() => {
+        const parsed = parseFloat(draft.replace(/[^\d.]/g, "")) || 0
+        const clamped = Math.max(minimum, parsed)
+        cart.setPrice(line.id, cart.toSeller(clamped))
+        setDraft(clamped.toFixed(2))
+      }}
+      startText={cart.currency.symbol}
+      className="tabular-nums"
+      aria-label={`Price for ${line.productTitle}`}
+      hint={`${cart.format(minimum)} or more`}
+    />
   )
 }
 
 // ─── Shipping address (single global) ───────────────────────────────────────
 
-function ShippingAddressLink() {
+function ShipTo() {
   const cart = useCart()
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState<ShippingAddress>(cart.shippingAddress)
@@ -528,14 +444,16 @@ function ShippingAddressLink() {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={openDialog}
-        className="relative touch-target inline-flex items-center gap-1 text-foreground underline underline-offset-3 decoration-border hover:decoration-foreground transition-colors truncate text-left"
-      >
-        <MapPin className="size-3 shrink-0" />
-        <span className="truncate">{formatAddress(cart.shippingAddress)}</span>
-      </button>
+      <div className="flex items-center gap-3 rounded-xl border border-border px-4 py-3 sm:px-6">
+        <MapPin className="size-4 shrink-0 text-muted-foreground" />
+        <div className="min-w-0 flex-1">
+          <p className="text-2xsmall text-muted-foreground">Ship to</p>
+          <p className="text-small text-foreground">{formatAddress(cart.shippingAddress)}</p>
+        </div>
+        <Button variant="ghost" size="sm" aria-label="Change shipping address" onClick={openDialog}>
+          Change
+        </Button>
+      </div>
       <Dialog open={open} onOpenChange={setOpen}>
         {/* Narrower than default — address forms read better in a
              tight single column. `sm:max-w-sm` (384px) gives room for
@@ -544,8 +462,8 @@ function ShippingAddressLink() {
           <DialogHeader>
             <DialogTitle>Shipping address</DialogTitle>
             <DialogDescription>
-              Used for every shop in your cart. Changing the country also
-              re-computes tax at checkout.
+              Used for every shop in your cart. The country decides what can
+              be shipped, the shipping cost and the tax.
             </DialogDescription>
           </DialogHeader>
 
@@ -648,10 +566,12 @@ function ShippingAddressLink() {
 
 // ─── Promo code ──────────────────────────────────────────────────────────────
 
-function PromoCard() {
+function PromoCode() {
   const cart = useCart()
   const [draft, setDraft] = useState("")
   const [error, setError] = useState<string | null>(null)
+  // Most buyers have no code. An open field asks them where theirs is.
+  const [asked, setAsked] = useState(false)
 
   if (cart.promoApplied) {
     return (
@@ -660,7 +580,7 @@ function PromoCard() {
           <Tag className="size-4 text-muted-foreground shrink-0" />
           <span className="text-small text-foreground truncate">
             <span className="font-medium">{cart.promoCode.toUpperCase()}</span>
-            <span className="text-muted-foreground"> applied · saved {cart.format(cart.promoDiscount)}</span>
+            <span className="text-muted-foreground"> applied</span>
           </span>
         </div>
         <Button variant="ghost" size="sm" onClick={() => { cart.clearPromo(); setDraft("") }}>
@@ -670,10 +590,20 @@ function PromoCard() {
     )
   }
 
+  if (!asked) {
+    return (
+      <Button variant="ghost" size="sm" className="self-start" onClick={() => setAsked(true)}>
+        <Tag className="size-4" />
+        Add promo code
+      </Button>
+    )
+  }
+
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center gap-2">
         <Input
+          autoFocus
           value={draft}
           onChange={e => { setDraft(e.target.value); setError(null) }}
           placeholder="Promo code"
@@ -698,258 +628,102 @@ function PromoCard() {
   )
 }
 
-// ─── Footer: checkout summary ────────────────────────────────────────────────
+// ─── Summary: every amount, once ─────────────────────────────────────────────
+//
+// One bill for the whole cart, the logic of the Style Republic summary: start
+// from the subtotal before any discount, take each discount off in a row of
+// its own that names it, add shipping, end in the total. A row's reason
+// stands under its label. It is the last thing in the body, so scrolled to the
+// end its rows stand right above the footer's Total and read as one column.
 
 function CheckoutSummary() {
   const cart = useCart()
+  const ships = cart.groups.some(g => g.ships)
   return (
-    <div className="flex flex-col gap-1 text-xsmall">
-      <Row label="Items">{cart.format(cart.itemsSubtotal)}</Row>
+    <dl className="flex flex-col gap-2 text-small">
+      <Row label="Subtotal" note={cart.promoDiscount > 0 ? "Before discount" : undefined}>
+        {cart.format(cart.itemsSubtotal)}
+      </Row>
       {cart.promoDiscount > 0 && (
-        <Row label="Promo">−{cart.format(cart.promoDiscount)}</Row>
+        <Row label="Promo code" note={cart.promoCode.toUpperCase()}>−{cart.format(cart.promoDiscount)}</Row>
       )}
-      {cart.shippingTotal > 0 && (
-        <Row label="Shipping">{cart.format(cart.shippingTotal)}</Row>
-      )}
-      {cart.taxTotal > 0 && (
-        <Row label={cart.taxLabel}>{cart.format(cart.taxTotal)}</Row>
-      )}
-      {/* One service fee for the whole cart (5% + $0.30, the $0.30 once).
-          See `serviceFee` in lib/cart. */}
-      <Row label="Service fee">{cart.format(cart.serviceFee)}</Row>
-      <div className="flex items-baseline justify-between gap-3 pt-2 mt-1 border-t border-border/60">
-        <span className="text-base font-medium text-foreground">Total</span>
-        <span className="text-base font-medium text-foreground tabular-nums">
-          {cart.format(cart.grandTotal)}
-        </span>
-      </div>
-      {/* The cart is cheaper than the prices on the tiles added up: each of
-          those includes the $0.30 a payment costs, and the cart pays it
-          once. Said in money, because that is the reason to use it. */}
+      {/* The flat fee is in every price and is due once per payment. Always a
+          "service fee", not a "payment fee": charging extra for a card is not
+          allowed in the EU. */}
       {cart.feeSaving > 0 && (
-        <p className="text-2xsmall text-muted-foreground text-right">
-          You save {cart.format(cart.feeSaving)} by paying for {cart.lines.length} items at once.
-        </p>
-      )}
-    </div>
-  )
-}
-
-// ─── Footer: wallet coverage ─────────────────────────────────────────────────
-
-function WalletCoverage({ onTopUp }: { onTopUp: () => void }) {
-  const cart = useCart()
-  const insufficient = cart.walletShortfall > 0
-  return (
-    <div className="rounded-lg bg-background border border-border px-4 py-3 flex items-center gap-2.5 text-small">
-      <Wallet className="size-4 shrink-0 text-foreground" />
-      <span className="text-foreground flex-1">
-        Wallet balance{" "}
-        <span className="tabular-nums">
-          {cart.format(cart.walletBalance)}
-        </span>
-      </span>
-      {insufficient ? (
-        <button
-          type="button"
-          onClick={onTopUp}
-          className="relative touch-target text-destructive tabular-nums link-underline"
+        <Row
+          label="Paid together"
+          note={`Each price includes ${cart.format(FLAT_FEE_IN_PRICE)} of service fee that you pay once per order.`}
         >
-          short {cart.format(cart.walletShortfall)} · top up
-        </button>
-      ) : (
-        <span className="text-foreground tabular-nums">
-          covers your order
-        </span>
+          −{cart.format(cart.feeSaving)}
+        </Row>
       )}
+      {ships && (
+        <Row label="Shipping">
+          {cart.shippingTotal === 0 ? "Free" : cart.format(cart.shippingTotal)}
+        </Row>
+      )}
+      {cart.addedTax > 0 && <Row label={cart.taxLabel}>{cart.format(cart.addedTax)}</Row>}
+    </dl>
+  )
+}
+
+function Row({
+  label, note, children,
+}: {
+  label: string
+  note?: string
+  children: React.ReactNode
+}) {
+  return (
+    <div className="flex items-baseline justify-between gap-6">
+      <dt className="text-muted-foreground">
+        {label}
+        {note && <span className="block max-w-[44ch] text-2xsmall">{note}</span>}
+      </dt>
+      <dd className="shrink-0 tabular-nums text-foreground">{children}</dd>
     </div>
   )
 }
 
-// ─── Footer: trust microcopy ────────────────────────────────────────────────
+// ─── Footer: the total and what is in it ─────────────────────────────────────
 
-function FooterTrustLine() {
+function CheckoutTotal() {
+  const cart = useCart()
+  const chargeNote = cart.chargeNote(cart.grandTotal)
+  // Amounts, not just names: VAT and fee stay checkable without being rows
+  // that look as if they were added.
+  const included = [
+    cart.includedTax > 0 && `${cart.taxLabel} (${cart.format(cart.includedTax)})`,
+    `service fee (${cart.format(cart.includedFee)})`,
+  ].filter(Boolean).join(" and ")
   return (
-    <div className="flex items-center justify-between gap-3 text-2xsmall text-muted-foreground pt-1">
+    <div className="flex flex-col gap-1">
+      <div className="flex items-baseline justify-between gap-3 text-large font-medium text-foreground">
+        <span>Total</span>
+        <span className="tabular-nums">{cart.format(cart.grandTotal)}</span>
+      </div>
+      <div className="flex flex-col gap-0.5 text-2xsmall text-muted-foreground tabular-nums">
+        {chargeNote && <span>{chargeNote}</span>}
+        <span>Includes {included}</span>
+      </div>
+    </div>
+  )
+}
+
+// ─── Trust line, under the payment method it is about ───────────────────────
+
+function TrustLine() {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-2xsmall text-muted-foreground">
       <span className="inline-flex items-center gap-1">
         <Lock className="size-3" />
-        Secure checkout · Square
+        Secure checkout with Square
       </span>
       <span className="inline-flex items-center gap-1">
         <ShieldCheck className="size-3" />
-        14-day refunds
+        Refund requests within 14 days
       </span>
-      <SheetClose
-        render={
-          <button
-            type="button"
-            className="relative touch-target hover:text-foreground transition-colors underline underline-offset-3"
-          />
-        }
-      >
-        Continue shopping
-      </SheetClose>
     </div>
-  )
-}
-
-// ─── Top-up wallet dialog ────────────────────────────────────────────────────
-//
-// Pre-fills the suggested amount as the shortfall rounded up to the next 10
-// (most people don't top up exact pennies). Buyer can edit; on submit we
-// add to balance via `cart.topUpWallet` and toast.
-
-function TopUpWalletDialog({
-  open, onOpenChange,
-}: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-}) {
-  const cart = useCart()
-  const { add: toast } = useToast()
-  const suggestedUsd = Math.max(10, Math.ceil(cart.walletShortfall / 10) * 10)
-  const [draft, setDraft] = useState(
-    (suggestedUsd * cart.currency.rate).toFixed(cart.currency.decimals),
-  )
-
-  // When the dialog opens fresh, recompute the suggestion against the live
-  // shortfall + currency.
-  React.useEffect(() => {
-    if (!open) return
-    const fresh = Math.max(10, Math.ceil(cart.walletShortfall / 10) * 10)
-    setDraft((fresh * cart.currency.rate).toFixed(cart.currency.decimals))
-  }, [open, cart.walletShortfall, cart.currency])
-
-  const parsed = parseFloat(draft.replace(/[^\d.]/g, "")) || 0
-  const usdAmount = parsed / cart.currency.rate
-  const newBalanceUsd = cart.walletBalance + usdAmount
-  const stillShort = newBalanceUsd < cart.grandTotal
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      {/* Wider than the base `sm:max-w-sm` (384): its footer holds two `lg`
-           buttons, and "Add $160.00 to wallet" beside "Cancel" needs ~400px
-           of content. At 384 the grid column grew past the dialog and every
-           row was cut off on the right. */}
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>Top up wallet</DialogTitle>
-          <DialogDescription>
-            Your wallet is short {cart.format(cart.walletShortfall)} for this order.
-            Add funds to keep going.
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="flex flex-col gap-4">
-          {/* Amount */}
-          <FormItem className="gap-2">
-            <FormLabel>Amount</FormLabel>
-            <div className="relative">
-              {cart.currency.side === "prefix" && (
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-small text-muted-foreground pointer-events-none tabular-nums">
-                  {cart.currency.symbol}
-                </span>
-              )}
-              <FormControl><Input
-                inputMode="decimal"
-                value={draft}
-                onChange={e => setDraft(e.target.value)}
-                className={cn(
-                  "tabular-nums",
-                  cart.currency.side === "prefix" ? "pl-7" : "pr-9",
-                )}
-                autoFocus
-              /></FormControl>
-              {cart.currency.side === "suffix" && (
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-small text-muted-foreground pointer-events-none tabular-nums">
-                  {cart.currency.symbol}
-                </span>
-              )}
-            </div>
-            {/* Quick chips — common round-up amounts above the suggestion */}
-            <div className="flex items-center gap-2 mt-1">
-              {[suggestedUsd, suggestedUsd + 20, suggestedUsd + 50].map(usd => (
-                <button
-                  key={usd}
-                  type="button"
-                  onClick={() => setDraft((usd * cart.currency.rate).toFixed(cart.currency.decimals))}
-                  className="relative touch-target text-2xsmall px-2 py-1 rounded-full border border-border text-muted-foreground hover:text-foreground hover:border-foreground/30 transition-colors tabular-nums"
-                >
-                  {cart.format(usd)}
-                </button>
-              ))}
-            </div>
-          </FormItem>
-
-          {/* Payment method (mock — single saved card). "Pay with" is NOT a
-              field label: what follows is a static card summary, not a
-              control. A `<label>` with nothing to label is the defect, so this
-              is a plain caption. */}
-          <div className="flex flex-col gap-2">
-            <p className="text-small leading-none font-normal text-foreground">Pay with</p>
-            <div className="flex items-center gap-3 px-3 py-2.5 rounded-lg border border-border">
-              <CreditCard className="size-4 text-muted-foreground shrink-0" />
-              <div className="flex-1 min-w-0">
-                <p className="text-small text-foreground">Visa</p>
-                <p className="text-2xsmall text-muted-foreground tabular-nums">**** **** **** 2345</p>
-              </div>
-              <button
-                type="button"
-                className="relative touch-target text-2xsmall text-muted-foreground hover:text-foreground transition-colors underline underline-offset-3"
-              >
-                Change
-              </button>
-            </div>
-          </div>
-
-          {/* Summary */}
-          <div className="bg-muted rounded-lg px-3 py-2.5 flex flex-col gap-1 text-xsmall">
-            <div className="flex items-baseline justify-between">
-              <span className="text-muted-foreground">Current balance</span>
-              <span className="text-foreground tabular-nums">{cart.format(cart.walletBalance)}</span>
-            </div>
-            <div className="flex items-baseline justify-between">
-              <span className="text-muted-foreground">Adding</span>
-              <span className="text-foreground tabular-nums">+ {cart.format(usdAmount)}</span>
-            </div>
-            <div className="flex items-baseline justify-between pt-1.5 mt-0.5 border-t border-border/60">
-              <span className="text-foreground font-medium">New balance</span>
-              <span className={cn(
-                "tabular-nums font-medium",
-                stillShort ? "text-destructive" : "text-foreground",
-              )}>
-                {cart.format(newBalanceUsd)}
-              </span>
-            </div>
-            {stillShort && (
-              <p className="text-2xsmall text-destructive">
-                Still {cart.format(cart.grandTotal - newBalanceUsd)} short of the order total.
-              </p>
-            )}
-          </div>
-        </div>
-
-        <DialogFooter>
-          <DialogClose render={<Button variant="outline" size="lg" />}>
-            Cancel
-          </DialogClose>
-          <Button
-            size="lg"
-            disabled={usdAmount <= 0}
-            onClick={() => {
-              cart.topUpWallet(usdAmount)
-              toast({
-                type: "success",
-                title: `Added ${cart.format(usdAmount)} to your wallet`,
-                description: `New balance: ${cart.format(newBalanceUsd)}`,
-              })
-              onOpenChange(false)
-            }}
-          >
-            Add {cart.format(usdAmount)} to wallet
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   )
 }

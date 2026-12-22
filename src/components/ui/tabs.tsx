@@ -63,7 +63,14 @@ const tabsListVariants = cva(
            out). One pixel is enough to make the whole tab bar draggable up and
            down, which is what it was doing on the artist page. */
         line:
-          "rounded-none bg-transparent gap-3 text-muted-foreground max-w-full overflow-x-auto overflow-y-hidden [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden " +
+          /* `w-full justify-start`: the strip spans its row, so the hairline
+             it owns IS the rule under the tabs. At `w-fit` the hairline ended
+             with the last tab, every call site wanted a rule across the row,
+             and each added a `border-b` on a wrapper — one pixel below the
+             strip's own. That was two lines stacked under the tabs and a
+             third, the active mark, on top (Settings, the page headers, the
+             release editor). One strip, one line, and the mark travels on it. */
+          "w-full justify-start rounded-none bg-transparent gap-3 text-muted-foreground max-w-full overflow-x-auto overflow-y-hidden [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden " +
           /* The strip's hairline, as a BACKGROUND rather than a border.
              A border sits outside the content box, where the indicator —
              clipped to the scroll box — cannot reach it: the travelling mark
@@ -96,6 +103,17 @@ const tabsListVariants = cva(
     },
   }
 )
+
+/* "There is more this way." The strip scrolls with its scrollbar hidden, so a
+   cut label was the only hint, and a cut that falls between two labels is no
+   hint at all. The end that has more dissolves over 48px; an end with nothing
+   past it stays sharp, so the fade is information and not decoration.
+   A mask, not a gradient laid on top: it needs no colour to match, so it works
+   on a page, a card and a sheet. The second layer keeps the last pixel row
+   opaque — that is the `line` hairline, which runs the full width. */
+const tabsFadeClass =
+  "[--fade-start:0px] [--fade-end:0px] data-[more-start]:[--fade-start:48px] data-[more-end]:[--fade-end:48px] " +
+  "[mask-image:linear-gradient(to_right,transparent,#000_var(--fade-start),#000_calc(100%-var(--fade-end)),transparent),linear-gradient(to_top,#000_1px,transparent_1px)]"
 
 function TabsList({
   className,
@@ -136,15 +154,59 @@ function TabsList({
       list.scrollTo({ left: Math.max(0, target), behavior: "smooth" })
     }
 
-    recenter()
-    const observer = new MutationObserver(recenter)
+    /* One frame late, on purpose. Base UI scrolls the active tab into view
+       itself, by the MINIMUM distance, and does it a few ms after our effect:
+       measured on the release editor at 375, ours asked for 130 and Base UI's
+       13 landed on top of it. The active tab ended flush against the edge and
+       the one after it was off screen with nothing pointing at it. */
+    let frame = 0
+    const schedule = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(recenter)
+    }
+
+    schedule()
+    const observer = new MutationObserver(schedule)
     observer.observe(list, {
       subtree: true,
       attributes: true,
       attributeFilter: ["data-active", "aria-selected"],
     })
-    return () => observer.disconnect()
-  }, [])
+    return () => { cancelAnimationFrame(frame); observer.disconnect() }
+  }, [autoCenter])
+
+  /* Which ends have more tabs past them, as `data-more-start` / `-end`; the
+     fade in `tabsFadeClass` reads them. Attributes set directly rather than
+     state: this runs on every scroll event. */
+  React.useEffect(() => {
+    const list = ref.current
+    if (!list || variant === "default") return
+    const update = () => {
+      const max = list.scrollWidth - list.clientWidth
+      // 1px of slack: scrollLeft is fractional on a scaled display.
+      list.toggleAttribute("data-more-start", list.scrollLeft > 1)
+      list.toggleAttribute("data-more-end", list.scrollLeft < max - 1)
+    }
+    update()
+    list.addEventListener("scroll", update, { passive: true })
+    // The strip AND its tabs: a tab added, or a label that grows when the
+    // font arrives, changes the overflow without resizing the strip.
+    const resize = new ResizeObserver(update)
+    const watch = () => {
+      resize.disconnect()
+      resize.observe(list)
+      list.querySelectorAll('[role="tab"]').forEach(t => resize.observe(t))
+      update()
+    }
+    watch()
+    const children = new MutationObserver(watch)
+    children.observe(list, { childList: true })
+    return () => {
+      list.removeEventListener("scroll", update)
+      resize.disconnect()
+      children.disconnect()
+    }
+  }, [variant])
 
   return (
     <TabsPrimitive.List
@@ -152,7 +214,7 @@ function TabsList({
       data-slot="tabs-list"
       data-variant={variant}
       data-size={variant === "default" ? size : undefined}
-      className={cn("relative", tabsListVariants({ variant, size }), className)}
+      className={cn("relative", tabsListVariants({ variant, size }), variant !== "default" && tabsFadeClass, className)}
       {...props}
     >
       {props.children}

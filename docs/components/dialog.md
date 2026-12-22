@@ -376,7 +376,17 @@ between by the reader's own gesture rather than by a handle. It lives in
 `DialogContent`, so every bottom sheet has it — unless the content passes
 **`fixedHeight`**: a dialog that sets one height of its own and scrolls
 inside it (the credits dialog, `h-[80svh]`) read the detent as the sheet
-jumping to nearly full screen the moment it was scrolled.
+jumping to nearly full screen the moment it was scrolled. The detent is the
+bottom sheet's alone: from `sm` the same popup is a centred dialog, and growing
+it on the first scroll made a desktop dialog jump to the window's height.
+
+**`fixedHeight="tabs"`** is the height for a dialog with tabs: the Dialog sets
+`h-[80svh]` itself, on every screen, so it does not resize per tab. On desktop
+that moved the footer under the pointer; on a phone the whole sheet jumped. The
+detent is off, since the height is meant to stay. The keyboard is still handled:
+the sheet's own cap (`100svh - var(--kb) - 8px`) is lower than the fixed height
+once a keyboard is up, and wins. The release editor uses it; the credits dialog
+holds the same 80svh in its own classes.
 
 The growth animates from a MEASURED pixel height (CSS cannot interpolate from
 `height: auto`) and lifts `max-height` with it — the cap is what made the gap,

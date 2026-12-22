@@ -26,7 +26,7 @@ export default function TabsBasicExample() {
       </Tabs>
 
       <Tabs defaultValue="overview">
-        <TabsList variant="line" className="w-full justify-start">
+        <TabsList variant="line">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="discography">Discography</TabsTrigger>
           <TabsTrigger value="shop">Shop</TabsTrigger>

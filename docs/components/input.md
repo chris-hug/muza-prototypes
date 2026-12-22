@@ -48,7 +48,8 @@ is not centred in the box: the ladder lifts it with uneven padding
 (`pt-[10px] pb-[14px]` at `lg`), so a "$" in the icon slot sat 2px under the
 number beside it. The text slots take the field's full height with the same
 padding and type size as the value, and land on its line by construction.
-`startText` reserves room for one character; `endText` cannot know its own
+`startText` is a string and reserves room by its length: one character ("€") or
+up to three ("US$"); `endText` cannot know its own
 width, so the call site adds a `pr-*` (`pr-24` for "per item"). Used by the
 cart's price field and the product dialog's.
 

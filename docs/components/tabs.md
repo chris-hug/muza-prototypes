@@ -74,7 +74,15 @@ line tab.
 | Underline | `after:absolute after:inset-x-0 after:h-px after:bg-foreground after:opacity-0`, active `after:opacity-100` | a 1px ink line under the label, faded in rather than mounted. Pinned `after:bottom-0` here (the base is `-bottom-px`) because the scrolling list clips `overflow-y` and would cut a line 1px outside |
 | Active | `data-active:text-foreground` | ink text plus the line, nothing else |
 
-The hairline is the list's own background, so call sites add no `border-b`.
+The hairline is the list's own background, and the list spans its row (`w-full justify-start`), so that hairline is the rule under the tabs. Call sites add no `border-b`, on the list or on a wrapper around it: a wrapper's border lands one pixel under the strip's own, and with the active mark that made three lines where there is one.
+
+**More this way.** A `line` or `pill` strip that overflows fades out at the end
+that has more tabs, and only there: at rest on the first tab the right end
+fades, scrolled to the last one the left does, and a strip that fits has no
+fade. The scrollbar is hidden, so without it the only hint was a label that
+happened to be cut. It is a mask (`data-more-start` / `data-more-end`, set by
+`TabsList` from the scroll position), so it needs no colour to match the
+surface; the hairline is left out of it and runs the full width.
 
 ### `pill` — standalone pills
 
@@ -225,7 +233,7 @@ eases.
 | Prop | Value | Passed in |
 |---|---|---|
 | `variant` | `default` | `transfer-view` |
-| `variant` | `line` | `design-system` · `home` · `artist-profile-view` · `settings-view` |
+| `variant` | `line` | `design-system` · `home` · `artist-profile-view` · `edit-release-dialog` · `settings-view` |
 | `variant` | `pill` | `report-view` · `shop-view` · `player-overlay` |
 | `size` | `sm` | `credits-dialog` |
 | `size` | `default` | *no call site* |

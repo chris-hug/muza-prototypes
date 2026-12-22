@@ -10,6 +10,11 @@ const twMerge = extendTailwindMerge({
       "font-size": [
         { text: ["xxs", "2xsmall", "xsmall", "small", "large", "xlarge", "2xlarge", "3xlarge", "4xlarge"] },
       ],
+      // tailwind-merge 3.5 does not know `max-h-none`, so it never dropped it.
+      // The Dialog's `sm:max-h-none` stayed beside a call site's
+      // `sm:max-h-[90vh]` and won by stylesheet order: the purchase dialog was
+      // 977px tall in a 900px window, its Pay button cut off.
+      "max-h": ["max-h-none"],
     },
   },
 })

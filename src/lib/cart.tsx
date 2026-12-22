@@ -17,10 +17,11 @@
  *                     pre-order ship window instead of the standard one.
  *
  * Cart-level state adds:
- *   - `walletBalance` (mocked) — used in the footer to show coverage and
- *     compute "Top up $X" copy when the order exceeds the balance.
+ *   - `shipsTo` on a line: the countries the seller ships it to. A line that
+ *     does not ship to the buyer's address stays in the cart but is left out
+ *     of every sum (see `shipsToCountry`).
  *   - `promoCode`     — global promo input. `MUZA10` = 10% off the
- *     pre-shipping subtotal (sum across shops). Anything else = no discount.
+ *   subtotal, shipping excluded. Anything else = no discount.
  *
  * Persistence is intentionally skipped — this is a UI scaffold with mock
  * seed so the drawer is always populated. When the real commerce layer
@@ -52,7 +53,8 @@ export interface CartLine {
     color?: string
     size?:  string
   }
-  /** Per-shop "$X or more" minimum. */
+  /** The seller's "$X or more" minimum. The ARTIST's price, tax
+   *  included; the buyer sees `useCart().price(…)`. */
   minPrice:  number
   /** Current per-unit price (≥ minPrice). */
   unitPrice: number
@@ -64,25 +66,30 @@ export interface CartLine {
   stock?: number
   /** ISO date — set means line is a pre-order, ships on/after that date. */
   preorderShipDate?: string
+  /** ISO country codes the seller ships this to (undefined = everywhere).
+   *  Ignored for digital lines. */
+  shipsTo?: string[]
+}
+
+/** Can this line be delivered to that country? Digital always can. */
+export function shipsToCountry(line: CartLine, country: string): boolean {
+  return line.kind === "digital" || !line.shipsTo || line.shipsTo.includes(country)
 }
 
 export interface ShopGroup {
   shopId:        string
   shopName:      string
+  /** Empty when the shop has not said. */
   shipsFromCity: string
   /** Estimated delivery window in business days [min, max]. */
   estDeliveryDays: [number, number]
   lines:         CartLine[]
-  subtotal:      number
-  discount:      number  // promo allocated to this shop (proportional)
-  shippingFee:   number  // 0 = free or digital-only
-  /** Tax on physical-only subtotal at the destination rate. Digital lines
-   *  are exempt in this mock — close enough to reality (B2C digital VAT
-   *  rules vary by country and registration thresholds). */
-  tax:           number
-  total:         number
+  /** Tax and fee included. 0 = free or digital-only. */
+  shippingFee:   number
   /** "physical" if any line is physical; else "digital". */
   kind:          LineKind
+  /** At least one physical line reaches the buyer, so shipping applies. */
+  ships:         boolean
 }
 
 // ─── Currency ────────────────────────────────────────────────────────────────
@@ -99,7 +106,7 @@ export interface Currency {
 }
 
 export const CURRENCIES: Record<string, Currency> = {
-  USD: { code: "USD", symbol: "$",  rate: 1.00,    side: "prefix", decimals: 2 },
+  USD: { code: "USD", symbol: "US$", rate: 1.00,    side: "prefix", decimals: 2 },
   EUR: { code: "EUR", symbol: "€",  rate: 0.92,    side: "prefix", decimals: 2 },
   GBP: { code: "GBP", symbol: "£",  rate: 0.79,    side: "prefix", decimals: 2 },
   JPY: { code: "JPY", symbol: "¥",  rate: 152.0,   side: "prefix", decimals: 0 },
@@ -107,11 +114,22 @@ export const CURRENCIES: Record<string, Currency> = {
   AUD: { code: "AUD", symbol: "A$", rate: 1.52,    side: "prefix", decimals: 2 },
 }
 
+/** What each country pays with, for the "≈ €31.86" line under the total. The
+ *  card is always charged in US dollars (Square); this is an estimate only. */
+const LOCAL_CURRENCY: Record<string, string> = {
+  DE: "EUR", FR: "EUR", ES: "EUR", NL: "EUR", IT: "EUR", AT: "EUR", BE: "EUR",
+  IE: "EUR", PT: "EUR", FI: "EUR", GR: "EUR",
+  GB: "GBP", JP: "JPY", CA: "CAD", AU: "AUD",
+}
+
 // ─── Tax (destination-based VAT/GST mock) ────────────────────────────────────
 //
-// Realistic-feeling rates by country. Applied to physical subtotal only.
+// Realistic-feeling rates by country. Where the law wants consumer prices with
+// the tax in them (EU, UK, Japan, Australia) the rate is part of every price
+// shown. In the US and Canada (`addedAtCheckout`) prices are quoted without
+// it, and the tax is a line of its own in the cart, on physical goods only.
 
-interface TaxRule { code: string; label: string; rate: number; name: string }
+interface TaxRule { code: string; label: string; rate: number; name: string; addedAtCheckout?: boolean }
 
 const TAX_RULES: TaxRule[] = [
   { code: "DE", name: "Germany",        label: "VAT",  rate: 0.19  },
@@ -122,8 +140,8 @@ const TAX_RULES: TaxRule[] = [
   { code: "IT", name: "Italy",          label: "IVA",  rate: 0.22  },
   { code: "JP", name: "Japan",          label: "JCT",  rate: 0.10  },
   { code: "AU", name: "Australia",      label: "GST",  rate: 0.10  },
-  { code: "CA", name: "Canada",         label: "GST",  rate: 0.05  },
-  { code: "US", name: "United States",  label: "Tax",  rate: 0.0875 }, // NY-ish
+  { code: "CA", name: "Canada",         label: "GST",  rate: 0.05, addedAtCheckout: true },
+  { code: "US", name: "United States",  label: "Tax",  rate: 0.0875, addedAtCheckout: true }, // NY-ish
 ]
 
 /** Resolve the tax rule for a country code. Countries not in the
@@ -137,41 +155,110 @@ function taxRuleFor(country: string): TaxRule {
 
 // ─── Service fee ─────────────────────────────────────────────────────────────
 //
-// Muza's service fee: 5% of the amount plus a flat $0.30, charged once per
+// Muza's service fee: 5% of the TOTAL plus a flat $0.30, charged once per
 // PAYMENT, not per item (Assif, ClickUp 86ca8pmye: ".30 per transaction +
-// 5%"). The buyer always pays it.
+// 5%"). THE BUYER PAYS IT. The artist gets the price they typed, whole; that
+// price has their VAT in it, and the tax is theirs to pay, as in any shop.
 //
-// How it is shown follows the EU rule on price display (plain-English
-// summary: europe-consommateurs.eu/en/topics/shopping/prices/display/): the
-// price shown must be the full price up front, every unavoidable fee
-// included. A fee that first appears at checkout counts as misleading.
+// How it is shown follows the EU rule on price display (Price Indication
+// Directive 98/6/EC; in Germany PAngV § 3): the final price, with VAT and every
+// charge the buyer cannot avoid. This fee is on every order, so it cannot be
+// avoided, and a line that adds it at checkout is not allowed (OLG Bamberg,
+// 3 UKl 4/25 e, on a "system fee"). Only shipping may stand apart.
 //
-// So every price that invites a purchase (album tiles, the Buy button, the
-// tier cards) is `priceWithFee`: what that album costs bought on its own.
-// The checkout breaks it down (price · service fee · total) to stay
-// transparent, and the cart only ever gets CHEAPER than the sum of those
-// prices: the $0.30 is paid once for the whole cart, and the cart says how
-// much that saved. That is the reason to collect things in a cart.
+// So there is ONE conversion from the artist's price to the buyer's,
+// `buyerPrice`, and every price a buyer meets goes through it: album tiles,
+// product cards, dialogs, cart lines, shipping. The Studio shows the artist's
+// own figure, and what buyers pay for it under the field
+// (components/app/seller-share.tsx). The $0.30 is in each item's price and is
+// due once per payment, so the cart takes the rest off again.
 //
-// Prototype numbers. Whether the fee is taken at checkout or when the
-// wallet is topped up (the cart pays by wallet) is still open.
+// The 5% is of what is paid, not of the artist's price, so the price is
+// (artist + 0.30) / 0.95. Taking 5% + $0.30 off that leaves the artist exactly
+// what they typed; with 5% put on the artist's price ($1.35 for a $1.00 album)
+// they came out two cents short. The live app shows the same figures: $1.00
+// is $1.37.
+//
+// Tried before: VAT on top as well, which made a $32 record $40.28 and a
+// different price in every country; and the fee taken out of the artist's
+// price, which made the artist pay it.
 
 export const FEE_RATE        = 0.05
 export const TRANSACTION_FEE = 0.30
 
-/** The service fee on ONE payment of `amount` (USD): 5% + $0.30. Zero when
- *  there is nothing to pay, so an empty cart never shows a $0.30 line. */
-export function serviceFee(amount: number): number {
-  if (amount <= 0) return 0
-  return Math.round((amount * FEE_RATE + TRANSACTION_FEE) * 100) / 100
+const cents = (n: number) => Math.round(n * 100) / 100
+
+/** The tax that is part of the shown price in this country. */
+const includedRate = (rule: TaxRule) => rule.addedAtCheckout ? 0 : rule.rate
+
+/** The artist's price as the buyer pays it, bought on its own: with the
+ *  service fee. `usdRate`: units of the price's currency per dollar, for the
+ *  flat $0.30. */
+export function buyerPrice(artistPrice: number, usdRate = 1): number {
+  if (artistPrice <= 0) return 0
+  return cents((artistPrice + TRANSACTION_FEE * usdRate) / (1 - FEE_RATE))
 }
 
-/** A catalog price string ("$2.49") as the buyer pays it, bought on its own
- *  ("$2.91"). Every price that invites a purchase shows this figure. */
-export function priceWithFee(price: string | null | undefined): string {
-  const n = Number((price ?? "").replace(/[^0-9.]/g, ""))
-  if (!price || !Number.isFinite(n) || n <= 0) return price ?? ""
-  return `$${(n + serviceFee(n)).toFixed(2)}`
+/** What the flat $0.30 comes to inside a price, with the 5% on it: $0.32. It is
+ *  what each further item saves when paid together. */
+export const FLAT_FEE_IN_PRICE = TRANSACTION_FEE / (1 - FEE_RATE)
+
+/** The way back, for a buyer who types their own price. Not rounded, so the
+ *  typed amount comes back to the cent. */
+function artistPrice(paid: number): number {
+  return Math.max(0, paid * (1 - FEE_RATE) - TRANSACTION_FEE)
+}
+
+/** What a payment contains: the service fee, and the tax in the artist's part. */
+function contained(paid: number, rule: TaxRule): { tax: number; fee: number } {
+  if (paid <= 0) return { tax: 0, fee: 0 }
+  const artist = artistPrice(paid)
+  return {
+    tax: cents(artist - artist / (1 + includedRate(rule))),
+    fee: cents(paid - artist),
+  }
+}
+
+/** Where a visitor is assumed to be until an address says otherwise. */
+const DEFAULT_COUNTRY = "DE"
+
+function pricing(country: string) {
+  const rule = taxRuleFor(country)
+  const included = includedRate(rule) > 0
+  return {
+    /** Artist's price → what the buyer pays. */
+    price:    (artist: number) => buyerPrice(artist),
+    /** What the buyer typed → the artist's price. */
+    toSeller: (paid: number) => artistPrice(paid),
+    contained: (paid: number) => contained(paid, rule),
+    /** A catalogue price string ("$2.49") as the buyer pays it. */
+    priceText: (price: string | null | undefined): string => {
+      const n = Number((price ?? "").replace(/[^0-9.]/g, ""))
+      if (!price || !Number.isFinite(n) || n <= 0) return price ?? ""
+      return formatMoney(buyerPrice(n))
+    },
+    /** What the card is really charged, for a buyer whose money is not US
+     *  dollars: the estimate, the currency, and why the two can differ. Goes
+     *  under a total. Null where that is US dollars. */
+    chargeNote: (usd: number): string | null => {
+      const local = CURRENCIES[LOCAL_CURRENCY[country] ?? "USD"]
+      if (local.code === "USD") return null
+      return `≈ ${formatMoney(usd * local.rate, local)} · Charged in US dollars. Your bank sets the exact amount.`
+    },
+    /** "VAT 19%". */
+    taxLabel: `${rule.label} ${Math.round(rule.rate * 10000) / 100}%`,
+    /** Goes with the price of something that is shipped. */
+    priceTerms: included
+      ? `Incl. ${rule.label}, plus shipping`
+      : rule.rate > 0 ? "Plus tax and shipping" : "Plus shipping",
+  }
+}
+
+/** Prices as this buyer pays them. Works outside the cart too (a tile in the
+ *  design system); inside it, the shipping address decides the tax. */
+export function useBuyerPricing() {
+  const country = React.useContext(CartContext)?.shippingAddress.country ?? DEFAULT_COUNTRY
+  return React.useMemo(() => pricing(country), [country])
 }
 
 // ─── Shipping address ────────────────────────────────────────────────────────
@@ -202,27 +289,26 @@ export function formatAddress(a: ShippingAddress): string {
   return [streetLine, a.apt, cityLine, country].filter(Boolean).join(", ")
 }
 
-interface CartContextValue {
+interface CartContextValue extends ReturnType<typeof pricing> {
   lines:           CartLine[]
   groups:          ShopGroup[]
   count:           number
-  /** Sum of (unitPrice × qty) before discounts and shipping. */
+  /** Sum of the shown prices × qty, before discounts and shipping. */
   itemsSubtotal:   number
   /** Promo discount applied across the entire cart. */
   promoDiscount:   number
   /** Sum of per-shop shipping fees. */
   shippingTotal:   number
-  /** Sum of per-shop tax. */
-  taxTotal:        number
-  /** Tax rule resolved from the shipping address (label + rate). */
-  taxLabel:        string
-  taxRate:         number
-  /** One service fee for the whole checkout — see `serviceFee`. */
-  serviceFee:      number
-  /** What paying once saved against buying each line on its own:
-   *  (lines − 1) × $0.30. Zero for a single line. */
+  /** Tax put on top at checkout (US, Canada). 0 where prices include it. */
+  addedTax:        number
+  /** Tax contained in the total. 0 where it is added. */
+  includedTax:     number
+  /** The service fee contained in the total. */
+  includedFee:     number
+  /** What paying once takes off: every item's price holds the flat fee, and
+   *  one is due. (paid items − 1) × `FLAT_FEE_IN_PRICE`. */
   feeSaving:       number
-  /** itemsSubtotal − promoDiscount + shippingTotal + taxTotal + serviceFee. */
+  /** itemsSubtotal − promoDiscount − feeSaving + shippingTotal + addedTax. */
   grandTotal:      number
 
   /** Structured shipping address. Display strings are derived via
@@ -230,17 +316,14 @@ interface CartContextValue {
   shippingAddress: ShippingAddress
   setShippingAddress: (next: ShippingAddress) => void
 
-  walletBalance:   number
-  /** Positive when top-up is needed; 0 when wallet covers the order. */
-  walletShortfall: number
-  /** Add `amount` to the wallet (used by the top-up dialog). */
-  topUpWallet:     (amount: number) => void
+  /** Lines that ship to the address (or are digital). Every sum is over
+   *  these, and they are what paying buys. */
+  payableLines:    CartLine[]
+  /** Physical lines the seller does not ship to the address. */
+  blockedLines:    CartLine[]
 
-  /** Selected display currency. All money values are stored in USD; the
-   *  `format` helper converts on the way out. */
+  /** The currency the card is charged in. Always US dollars. */
   currency:        Currency
-  setCurrency:     (code: string) => void
-  /** Convert a USD amount to the active currency and format it. */
   format:          (usd: number) => string
 
   promoCode:       string
@@ -254,7 +337,8 @@ interface CartContextValue {
   setSize:   (lineId: string, size: string) => void
   remove:    (lineId: string) => void
   add:       (line: CartLine) => void
-  clear:     () => void
+  /** After paying: what was bought leaves, what could not ship stays. */
+  clearPaid: () => void
 }
 
 // ─── Mock seed ───────────────────────────────────────────────────────────────
@@ -271,7 +355,7 @@ const SEED: CartLine[] = [
     image: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=400&q=80",
     kind: "physical",
     variants: { colors: ["Green", "Black", "Cream"], sizes: ["XS", "S", "M", "L", "XL"] },
-    selected: { color: "Green", size: "Small" },
+    selected: { color: "Green", size: "S" },
     minPrice: 20, unitPrice: 30, qty: 1,
     stock: 8,
   },
@@ -282,7 +366,7 @@ const SEED: CartLine[] = [
     image: "https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?w=400&q=80",
     kind: "physical",
     variants: { colors: ["Cream", "Black"], sizes: ["S", "M", "L"] },
-    selected: { color: "Cream", size: "Small" },
+    selected: { color: "Cream", size: "S" },
     minPrice: 20, unitPrice: 30, qty: 1,
     stock: 2,  // exercises "Last 2"
   },
@@ -306,6 +390,8 @@ const SEED: CartLine[] = [
     // Fixed-price item — no name-your-price; the buyer sees `$45` flat.
     minPrice: 45, unitPrice: 45, fixedPrice: true, qty: 1,
     stock: 6,
+    // Exercises "Doesn't ship to Germany" (the seeded address).
+    shipsTo: ["US", "CA"],
   },
   {
     id: "pharoah-meditations",
@@ -341,27 +427,15 @@ const CartContext = React.createContext<CartContextValue | null>(null)
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [lines, setLines] = React.useState<CartLine[]>(SEED)
   const [shippingAddress, setShippingAddress] = React.useState<ShippingAddress>({
-    country:    "DE",
+    country:    DEFAULT_COUNTRY,
     postalCode: "10961",
     city:       "Berlin",
     street:     "Blücherstr.",
     number:     "37a",
   })
-  const [walletBalance, setWalletBalance] = React.useState(124.00)  // mock; would come from API
   const [promoCode, setPromoCode] = React.useState("")
-  const [currencyCode, setCurrencyCode] = React.useState("USD")
-  const currency = CURRENCIES[currencyCode] ?? CURRENCIES.USD
-  const setCurrency = React.useCallback((code: string) => {
-    if (CURRENCIES[code]) setCurrencyCode(code)
-  }, [])
-  const topUpWallet = React.useCallback((amount: number) => {
-    setWalletBalance(b => Math.round((b + Math.max(0, amount)) * 100) / 100)
-  }, [])
-
-  const format = React.useCallback(
-    (usd: number) => formatMoney(usd * currency.rate, currency),
-    [currency],
-  )
+  const currency = CURRENCIES.USD
+  const format = React.useCallback((usd: number) => formatMoney(usd, currency), [currency])
 
   // Mutators — all keep `unitPrice` ≥ `minPrice`, `qty` ≥ 1, `qty` ≤ stock.
   const setQty = React.useCallback((lineId: string, qty: number) => {
@@ -402,7 +476,16 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     })
   }, [])
 
-  const clear = React.useCallback(() => setLines([]), [])
+  const country = shippingAddress.country
+  const payableLines = React.useMemo(
+    () => lines.filter(l => shipsToCountry(l, country)), [lines, country],
+  )
+  const blockedLines = React.useMemo(
+    () => lines.filter(l => !shipsToCountry(l, country)), [lines, country],
+  )
+  const clearPaid = React.useCallback(
+    () => setLines(prev => prev.filter(l => !shipsToCountry(l, country))), [country],
+  )
 
   // Promo: only "MUZA10" works for the demo, applied to itemsSubtotal.
   const promoApplied = promoCode.trim().toUpperCase() === "MUZA10"
@@ -412,13 +495,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   // Group by shopId, compute per-shop money. Shipping is a heuristic:
   // - if every line in the shop is digital → no shipping
   // - else free over $50 physical subtotal, $8 flat otherwise
+  const buyer = React.useMemo(() => pricing(country), [country])
   const itemsSubtotal = React.useMemo(
-    () => lines.reduce((s, l) => s + l.unitPrice * l.qty, 0), [lines],
+    () => cents(payableLines.reduce((s, l) => s + buyerPrice(l.unitPrice) * l.qty, 0)), [payableLines],
   )
-  const promoDiscount = promoApplied ? Math.round(itemsSubtotal * 0.10 * 100) / 100 : 0
+  const promoDiscount = promoApplied ? cents(itemsSubtotal * 0.10) : 0
 
   // Tax rule resolved once per address change (destination-based VAT/GST).
-  const taxRule = React.useMemo(() => taxRuleFor(shippingAddress.country), [shippingAddress.country])
+  const taxRule = React.useMemo(() => taxRuleFor(country), [country])
 
   const groups: ShopGroup[] = React.useMemo(() => {
     const byShop = new Map<string, CartLine[]>()
@@ -428,60 +512,47 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       byShop.set(line.shopId, list)
     }
     return Array.from(byShop.entries()).map(([shopId, ls]) => {
-      const shopName     = ls[0].shopName
-      const meta         = SHOP_META[shopId] ?? { city: "—", eta: [5, 10] }
-      const subtotal     = ls.reduce((s, l) => s + l.unitPrice * l.qty, 0)
-      // Promo distributed proportionally across shops (so each shop's total
-      // line still sums to the grand total).
-      const discount     = itemsSubtotal > 0
-        ? Math.round((promoDiscount * subtotal / itemsSubtotal) * 100) / 100
-        : 0
-      const physicalSubtotal = ls
-        .filter(l => l.kind === "physical")
+      const meta     = SHOP_META[shopId] ?? { city: "", eta: [5, 10] }
+      const physical = ls
+        .filter(l => l.kind === "physical" && shipsToCountry(l, country))
         .reduce((s, l) => s + l.unitPrice * l.qty, 0)
-      const isAllDigital = physicalSubtotal === 0
-      const shippingFee  = isAllDigital ? 0 : (physicalSubtotal >= 50 ? 0 : 8)
-      // Tax applied to physical-only subtotal at the destination rate.
-      // Discount applies to items pre-tax, so tax base = physicalSubtotal
-      // minus the physical share of the discount.
-      const taxableBase = Math.max(
-        0,
-        physicalSubtotal -
-          (subtotal > 0 ? (discount * physicalSubtotal / subtotal) : 0),
-      )
-      const tax          = Math.round(taxableBase * taxRule.rate * 100) / 100
-      const total        = subtotal - discount + shippingFee + tax
-      const kind: LineKind = isAllDigital ? "digital" : "physical"
+      const ships    = physical > 0
+      // The seller's rate with the 5% the buyer pays on it, so shipping is a
+      // final figure too. No $0.30: that is in the items.
+      const rate     = !ships || physical >= 50 ? 0 : 8
       return {
-        shopId, shopName, lines: ls,
+        shopId, shopName: ls[0].shopName, lines: ls,
         shipsFromCity: meta.city,
         estDeliveryDays: meta.eta,
-        subtotal, discount, shippingFee, tax, total, kind,
+        shippingFee: cents(rate / (1 - FEE_RATE)),
+        kind: ls.some(l => l.kind === "physical") ? "physical" : "digital",
+        ships,
       }
     })
-  }, [lines, itemsSubtotal, promoDiscount, taxRule])
+  }, [lines, country])
 
   const count         = React.useMemo(() => lines.reduce((s, l) => s + l.qty, 0), [lines])
-  const shippingTotal = React.useMemo(() => groups.reduce((s, g) => s + g.shippingFee, 0), [groups])
-  const taxTotal      = React.useMemo(() => groups.reduce((s, g) => s + g.tax, 0), [groups])
-  // Shop totals stay fee-free: the fee belongs to the payment, and the
-  // cart is paid once, so it is added once, at the bottom.
-  const ordersTotal   = React.useMemo(() => groups.reduce((s, g) => s + g.total, 0), [groups])
-  const fee           = serviceFee(ordersTotal)
-  const feeSaving     = Math.max(0, lines.length - 1) * TRANSACTION_FEE
-  const grandTotal    = Math.round((ordersTotal + fee) * 100) / 100
-  const walletShortfall = Math.max(0, Math.round((grandTotal - walletBalance) * 100) / 100)
+  const shippingTotal = React.useMemo(() => cents(groups.reduce((s, g) => s + g.shippingFee, 0)), [groups])
+  const units         = payableLines.reduce((s, l) => s + (l.unitPrice > 0 ? l.qty : 0), 0)
+  const feeSaving     = cents(Math.max(0, units - 1) * FLAT_FEE_IN_PRICE)
+  const priced        = cents(itemsSubtotal - promoDiscount - feeSaving + shippingTotal)
+  const addedTax      = !taxRule.addedAtCheckout ? 0 : cents(
+    payableLines.filter(l => l.kind === "physical").reduce((s, l) => s + l.unitPrice * l.qty, 0)
+      * (promoApplied ? 0.9 : 1) * taxRule.rate,
+  )
+  const inside        = buyer.contained(priced)
+  const grandTotal    = cents(priced + addedTax)
 
   const value: CartContextValue = {
     lines, groups, count,
-    itemsSubtotal, promoDiscount, shippingTotal, taxTotal,
-    taxLabel: `${taxRule.label} ${taxRule.code}`, taxRate: taxRule.rate,
-    serviceFee: fee, feeSaving, grandTotal,
+    ...buyer,
+    itemsSubtotal, promoDiscount, shippingTotal, addedTax,
+    includedTax: inside.tax, includedFee: inside.fee, feeSaving, grandTotal,
     shippingAddress, setShippingAddress,
-    walletBalance, walletShortfall, topUpWallet,
-    currency, setCurrency, format,
+    payableLines, blockedLines,
+    currency, format,
     promoCode, promoApplied, applyPromo, clearPromo,
-    setQty, setPrice, setColor, setSize, remove, add, clear,
+    setQty, setPrice, setColor, setSize, remove, add, clearPaid,
   }
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>

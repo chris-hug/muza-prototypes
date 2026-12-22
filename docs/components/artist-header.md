@@ -43,7 +43,7 @@ The bio dialog is the base `DialogContent` — a bottom sheet below 640, a
 centred `sm:max-w-xl` modal above — built like the other content dialogs: a
 header row (the `avatar`, `size-20 rounded-full`, falling back to `cover`,
 beside the name as `DialogTitle` in `text-large font-medium` and "Artist" in
-`text-small text-muted-foreground`), a `Separator`, then the bio in
+`text-small text-muted-foreground`), then the bio in
 `text-base leading-8 text-foreground/80 whitespace-pre-line` with a
 Wikipedia attribution line in `text-2xsmall` — the bio and portrait come
 from there.

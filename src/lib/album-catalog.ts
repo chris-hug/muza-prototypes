@@ -123,7 +123,7 @@ const ALBUMS: AlbumDetail[] = [
   {
     id: "a07", cover: COVERS.aLoveSupreme,
     title: "A Love Supreme", artist: "John Coltrane", artistAvatar: avatar("John Coltrane"),
-    year: 1965, format: "Album", buyingPrice: "$2.99", downloadPrice: "$4.99",
+    year: 1965, format: "Album", buyingPrice: "US$2.99", downloadPrice: "US$4.99",
     label: "Impulse!", recordingDate: "December 9, 1964",
     tracks: [
       { id: "t1", title: "Acknowledgement", duration: "7:47" },
@@ -187,7 +187,7 @@ const ALBUMS: AlbumDetail[] = [
   {
     id: "a02", cover: COVERS.speakNoEvil,
     title: "Speak No Evil", artist: "Wayne Shorter", artistAvatar: avatar("Wayne Shorter"),
-    year: 1966, format: "Album", buyingPrice: "$2.99", downloadPrice: "$5.99",
+    year: 1966, format: "Album", buyingPrice: "US$2.99", downloadPrice: "US$5.99",
     label: "Blue Note", recordingDate: "December 24, 1964",
     tracks: [
       { id: "t1", title: "Witch Hunt",       duration: "8:08" },
@@ -230,7 +230,7 @@ const ALBUMS: AlbumDetail[] = [
   {
     id: "a04", cover: COVERS.coolStruttin,
     title: "Cool Struttin'", artist: "Sonny Clark", artistAvatar: avatar("Sonny Clark"),
-    year: 1958, format: "Album", buyingPrice: "$2.49", downloadPrice: "$4.99",
+    year: 1958, format: "Album", buyingPrice: "US$2.49", downloadPrice: "US$4.99",
     label: "Blue Note", recordingDate: "January 5, 1958",
     tracks: [
       { id: "t1", title: "Cool Struttin'",   duration: "9:21" },
@@ -250,7 +250,7 @@ const ALBUMS: AlbumDetail[] = [
   {
     id: "a05", cover: COVERS.empyrean,
     title: "Empyrean Isles", artist: "Herbie Hancock", artistAvatar: avatar("Herbie Hancock"),
-    year: 1964, format: "Album", buyingPrice: "$1.49",
+    year: 1964, format: "Album", buyingPrice: "US$1.49",
     label: "Blue Note", recordingDate: "June 17, 1964",
     tracks: [
       { id: "t1", title: "One Finger Snap",   duration: "7:23" },
@@ -270,7 +270,7 @@ const ALBUMS: AlbumDetail[] = [
   {
     id: "a08", cover: COVERS.karma,
     title: "Karma", artist: "Pharoah Sanders", artistAvatar: avatar("Pharoah Sanders"),
-    year: 1969, format: "Album", buyingPrice: "$1.99",
+    year: 1969, format: "Album", buyingPrice: "US$1.99",
     label: "Impulse!", recordingDate: "February 14, 1969",
     tracks: [
       { id: "t1", title: "The Creator Has a Master Plan", duration: "32:48" },
@@ -293,7 +293,7 @@ const ALBUMS: AlbumDetail[] = [
     id: "a30",
     cover: "https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/2f/d7/e6/2fd7e69c-d339-050a-cbe8-80295d68cfd0/13UABIM02211.rgb.jpg/600x600bb.jpg",
     title: "Black Radio", artist: "Robert Glasper", artistAvatar: avatar("Robert Glasper"),
-    year: 2012, format: "Album", buyingPrice: "$2.99", downloadPrice: "$5.99",
+    year: 2012, format: "Album", buyingPrice: "US$2.99", downloadPrice: "US$5.99",
     label: "Blue Note",
     tracks: [
       { id: "t1",  title: "Lift Off / Mic Check",         duration: "3:58" },
@@ -370,12 +370,13 @@ const hash = (s: string) => {
   return Math.abs(h)
 }
 
-function synthDetail(base: SavedAlbum): AlbumDetail {
+function synthDetail(base: AlbumEntry): AlbumDetail {
   const seed = hash(base.title)
-  const n = 4 + (seed % 3) // 4–6 tracks
+  const n = base.trackCount ?? 4 + (seed % 3) // 4–6 tracks
   const tracks: AlbumTrack[] = Array.from({ length: n }, (_, i) => ({
     id:       `t${i + 1}`,
-    title:    TRACK_TITLES[(seed + i) % TRACK_TITLES.length],
+    // A single is its one song.
+    title:    n === 1 ? base.title : TRACK_TITLES[(seed + i) % TRACK_TITLES.length],
     duration: TRACK_DURATIONS[(seed + i * 3) % TRACK_DURATIONS.length],
   }))
 
@@ -389,11 +390,13 @@ function synthDetail(base: SavedAlbum): AlbumDetail {
   }))
 
   const crew = [base.artist, ...Array.from({ length: 3 }, (_, i) => SIDEMEN[(seed + i) % SIDEMEN.length])]
-  const artistsOnAlbum = people(...crew)
+  const artistsOnAlbum = base.lineup?.length
+    ? lineup(...base.lineup.map((p): [string, string] => [p.name, p.instrument]))
+    : people(...crew)
 
   return {
     id: base.id, cover: base.cover, title: base.title, artist: base.artist,
-    artistAvatar: avatar(base.artist), year: base.year ?? 1965, format: "Album",
+    artistAvatar: avatar(base.artist), year: base.year ?? 1965, format: base.format ?? "Album",
     buyingPrice: base.streamPrice, downloadPrice: base.downloadPrice,
     tracks, artistsOnAlbum, moreFrom,
   }
@@ -405,12 +408,19 @@ function synthDetail(base: SavedAlbum): AlbumDetail {
 // (artist discographies, home rails) so their cards resolve to a real
 // synthesized page instead of the default fallback. Keeps cross-module
 // data out of this file without an import cycle.
-const EXTRA_BY_SLUG: Record<string, SavedAlbum> = {}
-const EXTRA_BY_ID:   Record<string, SavedAlbum> = {}
+/** A registered album may know more than a library card does; what it leaves
+ *  out is generated. */
+export interface AlbumEntry extends SavedAlbum {
+  format?:     string
+  trackCount?: number
+  lineup?:     { name: string; instrument: string }[]
+}
+const EXTRA_BY_SLUG: Record<string, AlbumEntry> = {}
+const EXTRA_BY_ID:   Record<string, AlbumEntry> = {}
 
 /** Register albums so `?album=<slug|id>` resolves to them. Idempotent;
  *  never overrides a rich or library record. Call at module load. */
-export function registerAlbums(entries: SavedAlbum[]): void {
+export function registerAlbums(entries: AlbumEntry[]): void {
   for (const a of entries) {
     const s = slug(a.title)
     if (!BY_SLUG[s] && !BASE_BY_SLUG[s] && !EXTRA_BY_SLUG[s]) EXTRA_BY_SLUG[s] = a
@@ -444,7 +454,7 @@ export function filesPurchasePrice(album: AlbumDetail): string | undefined {
   const delta =
     Number(album.downloadPrice.replace(/[^0-9.]/g, "")) -
     Number((album.buyingPrice ?? "").replace(/[^0-9.]/g, ""))
-  return delta > 0 ? `$${delta.toFixed(2)}` : undefined
+  return delta > 0 ? `US$${delta.toFixed(2)}` : undefined
 }
 
 /** True when the key resolves to a real album page (rich or synthesized

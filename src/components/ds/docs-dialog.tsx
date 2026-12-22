@@ -60,9 +60,9 @@ export function DocsButton({ id, className }: { id: string; className?: string }
         <DialogContent
           className="sm:max-w-[min(46rem,90vw)] flex flex-col"
           /* Inline, not a class: the base sheet sets `sm:max-h-none`, and
-             between two utilities for the same property the GENERATED CSS
-             order decides, not the order they are listed in — `max-h-none`
-             wins there whatever tailwind-merge keeps. Without a cap the docs
+             tailwind-merge did not know `max-h-none`, kept both, and the
+             GENERATED CSS order let it win. `cn` knows it now (lib/utils.ts),
+             so a new dialog can use a plain `sm:max-h-[…]`. Without a cap the docs
              dialog grew to its content: 5,490px tall in a 1,216px viewport,
              with its own header scrolled off the top of the screen. */
           style={{ maxHeight: "85svh" }}

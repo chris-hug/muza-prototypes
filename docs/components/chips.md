@@ -157,7 +157,7 @@ A Chip is a bespoke button, so it opts into the app's press by hand: `press-ripp
 | Prop | Value | Passed in |
 |---|---|---|
 | `activeStyle` | `fill` | *no call site* |
-| `activeStyle` | `outline` | `product-dialog` · `vinyl-create-listing` |
+| `activeStyle` | `outline` | `edit-release-dialog` · `product-dialog` · `vinyl-create-listing` |
 | `variant` | `default` | *no call site* |
 | `variant` | `secondary` | *no call site* |
 | `variant` | `selected` | *no call site* |

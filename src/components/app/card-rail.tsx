@@ -1,13 +1,13 @@
 "use client"
 
 /*
- * CardRail — section divider (separator + title + ◀ ▶ + "Show all")
+ * CardRail — section header (title + ◀ ▶ + "Show all")
  * followed by a horizontally-scrolling rail of cards. Used on the
  * home page for "New Albums", "Playlists of the week", "Artists of
  * the week", "Albums of the week".
  *
  * Figma source: file dbSHgvquI2o4TFie2iAJxv › node 2840:103335
- *   · Section Divider: <Separator/>, then title-left, arrow + ghost
+ *   · Section Divider: a rule (not drawn here, see below), then title-left, arrow + ghost
  *     "Show all" button cluster on the right.
  *   · Covers Auto: visible cards laid out exactly like the Library
  *     grids — same column count steps at the same container-width
@@ -66,7 +66,6 @@ import { useEffect, useRef, useState } from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { Separator } from "@/components/ui/separator"
 
 interface CardRailProps {
   title:      string
@@ -175,8 +174,10 @@ export function CardRail({ title, showAllLabel = "Show all", onShowAll, list, mo
     // clip gone: `documentElement.scrollWidth` 375, the page's own
     // scroller 375/375. Nothing to leak.
     <section className="flex flex-col gap-4 min-w-0">
-      <div className="flex flex-col gap-2 pt-6">
-        <Separator />
+      {/* No line above the title. The design has one, and a bug in Separator
+           kept it at 0px; once drawn, a page of rails turned into a page of
+           rules. The space and the title separate well enough. */}
+      <div className="pt-8">
         <div className="flex items-center justify-between gap-3">
           {/* Title never wraps past one line — truncates with an ellipsis
                when the row gets tight; `min-w-0` lets it shrink in the

@@ -102,28 +102,28 @@ interface KpiData {
 }
 
 const KPI: Record<Period, KpiData> = {
-  day:       { listeners: "3,360",     streams: "8,920",      earnings: "$892",     eps: "$0.10", listenersDelta:  8.2, streamsDelta: 12.4, earningsDelta: 12.4 },
-  week:      { listeners: "38,700",    streams: "103,100",    earnings: "$10,310",  eps: "$0.10", listenersDelta:  4.1, streamsDelta:  6.8, earningsDelta:  6.8 },
-  month:     { listeners: "39,200",    streams: "104,600",    earnings: "$10,460",  eps: "$0.10", listenersDelta: -5.5, streamsDelta: -5.6, earningsDelta: -5.6 },
-  year:      { listeners: "480,000",   streams: "1,280,000",  earnings: "$128,000", eps: "$0.10", listenersDelta: 14.3, streamsDelta: 14.3, earningsDelta: 14.3 },
-  "all-time":{ listeners: "2.3M",      streams: "6.2M",       earnings: "$620K",    eps: "$0.10", listenersDelta:  0,   streamsDelta:  0,   earningsDelta:  0   },
+  day:       { listeners: "3,360",     streams: "8,920",      earnings: "US$892",     eps: "US$0.10", listenersDelta:  8.2, streamsDelta: 12.4, earningsDelta: 12.4 },
+  week:      { listeners: "38,700",    streams: "103,100",    earnings: "US$10,310",  eps: "US$0.10", listenersDelta:  4.1, streamsDelta:  6.8, earningsDelta:  6.8 },
+  month:     { listeners: "39,200",    streams: "104,600",    earnings: "US$10,460",  eps: "US$0.10", listenersDelta: -5.5, streamsDelta: -5.6, earningsDelta: -5.6 },
+  year:      { listeners: "480,000",   streams: "1,280,000",  earnings: "US$128,000", eps: "US$0.10", listenersDelta: 14.3, streamsDelta: 14.3, earningsDelta: 14.3 },
+  "all-time":{ listeners: "2.3M",      streams: "6.2M",       earnings: "US$620K",    eps: "US$0.10", listenersDelta:  0,   streamsDelta:  0,   earningsDelta:  0   },
 }
 
 // ─── Rankings data ────────────────────────────────────────────────────────────
 
 const TRACKS = [
-  { rank: 1, title: "City Lights",     listeners: "15,200", streams: "42,100", earnings: "$4,210", purchases: 230 },
-  { rank: 2, title: "Golden Hour",     listeners: "13,400", streams: "37,200", earnings: "$3,720", purchases: 178 },
-  { rank: 3, title: "Summer Nights",   listeners: "12,500", streams: "34,800", earnings: "$3,480", purchases: 145 },
-  { rank: 4, title: "Midnight Dreams", listeners: "10,800", streams: "30,100", earnings: "$3,010", purchases:   0 },
-  { rank: 5, title: "Ocean Waves",     listeners:  "8,900", streams: "24,800", earnings: "$2,480", purchases:   0 },
+  { rank: 1, title: "City Lights",     listeners: "15,200", streams: "42,100", earnings: "US$4,210", purchases: 230 },
+  { rank: 2, title: "Golden Hour",     listeners: "13,400", streams: "37,200", earnings: "US$3,720", purchases: 178 },
+  { rank: 3, title: "Summer Nights",   listeners: "12,500", streams: "34,800", earnings: "US$3,480", purchases: 145 },
+  { rank: 4, title: "Midnight Dreams", listeners: "10,800", streams: "30,100", earnings: "US$3,010", purchases:   0 },
+  { rank: 5, title: "Ocean Waves",     listeners:  "8,900", streams: "24,800", earnings: "US$2,480", purchases:   0 },
 ]
 
 const ALBUMS = [
-  { rank: 1, title: "Echoes of Tomorrow", sold: 285, price: "$30", total: "$8,550" },
-  { rank: 2, title: "Night Sessions",     sold: 251, price: "$30", total: "$7,530" },
-  { rank: 3, title: "Urban Soundscapes",  sold: 223, price: "$30", total: "$6,690" },
-  { rank: 4, title: "Reflections",        sold: 198, price: "$30", total: "$5,940" },
+  { rank: 1, title: "Echoes of Tomorrow", sold: 285, price: "US$30", total: "US$8,550" },
+  { rank: 2, title: "Night Sessions",     sold: 251, price: "US$30", total: "US$7,530" },
+  { rank: 3, title: "Urban Soundscapes",  sold: 223, price: "US$30", total: "US$6,690" },
+  { rank: 4, title: "Reflections",        sold: 198, price: "US$30", total: "US$5,940" },
 ]
 
 const PLAYLISTS = [
@@ -210,8 +210,8 @@ function cumulative(data: DataPoint[]): DataPoint[] {
 
 function fmt(value: number, metric: Metric): string {
   if (metric === "earnings") {
-    if (value >= 1000) return `$${(value / 1000).toFixed(1)}K`
-    return `$${value}`
+    if (value >= 1000) return `US$${(value / 1000).toFixed(1)}K`
+    return `US$${value}`
   }
   if (value >= 1000000) return `${(value / 1000000).toFixed(1)}M`
   if (value >= 1000)    return `${(value / 1000).toFixed(0)}K`
@@ -424,7 +424,7 @@ export function ReportView({ embedded = false }: { embedded?: boolean }) {
                 </defs>
                 <YAxis axisLine={false} tickLine={false} width={48}
                   tick={{ fontSize: 12, fill: "var(--muted-foreground)", fontWeight: 400 }}
-                  tickFormatter={(v) => metric === "earnings" ? (v >= 1000 ? `$${(v / 1000).toFixed(0)}k` : `$${v}`) : (v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v)} />
+                  tickFormatter={(v) => metric === "earnings" ? (v >= 1000 ? `US$${(v / 1000).toFixed(0)}k` : `US$${v}`) : (v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v)} />
                 <XAxis dataKey="label" axisLine={false} tickLine={false}
                   tick={(props) => <XTick {...props} currentLabel={CURRENT_LABEL[period]} />} />
                 <Tooltip content={({ active, payload, label }) =>
@@ -439,7 +439,7 @@ export function ReportView({ embedded = false }: { embedded?: boolean }) {
               <BarChart data={chartData} margin={{ top: 8, right: 24, left: 8, bottom: 0 }} barSize={chartData.length > 8 ? 8 : 14}>
                 <YAxis axisLine={false} tickLine={false} width={48}
                   tick={{ fontSize: 12, fill: "var(--muted-foreground)", fontWeight: 400 }}
-                  tickFormatter={(v) => metric === "earnings" ? (v >= 1000 ? `$${(v / 1000).toFixed(0)}k` : `$${v}`) : (v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v)} />
+                  tickFormatter={(v) => metric === "earnings" ? (v >= 1000 ? `US$${(v / 1000).toFixed(0)}k` : `US$${v}`) : (v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v)} />
                 <XAxis dataKey="label" axisLine={false} tickLine={false}
                   tick={(props) => <XTick {...props} currentLabel={CURRENT_LABEL[period]} />} />
                 <Tooltip content={({ active, payload, label }) =>

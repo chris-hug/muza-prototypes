@@ -13,11 +13,13 @@ import {
   ComboboxItem, ComboboxSeparator, ComboboxTrigger,
 } from "@/components/ui/combobox"
 import { useToast } from "@/components/ui/toast"
+import { MANAGED_SHOPS } from "@/lib/shop-settings"
 import { Switch } from "@/components/ui/switch"
 import { RadioCard, RadioCardGroup } from "@/components/ui/radio-card"
 import { InputSelect } from "@/components/ui/input-select"
 import { ChipDismiss, ChipGroup } from "@/components/ui/chip"
 import { ChipInput } from "@/components/ui/chip-input"
+import { SellerShare } from "@/components/app/seller-share"
 import { Stepper } from "@/components/ui/stepper"
 import { cn } from "@/lib/utils"
 import {
@@ -75,12 +77,12 @@ const CURRENCY_OPTIONS = [
   { value: "JPY", label: "JPY" },
 ]
 
-const ENTITIES: Entity[] = [
-  { id: "a1", name: "Sun Ra",            type: "artist", initials: "SR" },
-  { id: "a2", name: "Sun Ra Arkestra",   type: "artist", initials: "SA" },
-  { id: "l1", name: "Saturn Records",    type: "label",  initials: "ST" },
-  { id: "l2", name: "El Saturn Records", type: "label",  initials: "ES" },
-]
+/** The artists and labels this account manages: the same profiles a product is
+ *  sold as (Shop › Create listing), so both ask with one list. */
+const ENTITIES: Entity[] = MANAGED_SHOPS.map(s => ({
+  id: s.id, name: s.name, type: s.kind,
+  initials: s.name.split(" ").slice(0, 2).map(w => w[0]).join(""),
+}))
 
 const MOCK_RELEASES: Release[] = [
   { id: "r1",  title: "Space Is the Place",                mainArtists: ["Sun Ra"], band: "Sun Ra Arkestra", label: "Impulse!",          catalogNumber: "AS-9956",    type: "album",  tracks: 5,  country: "US", year: 1973, recordingDate: "1972", coverUrl: "https://picsum.photos/seed/sunra73/48/48" },
@@ -1216,7 +1218,7 @@ function StepMonetisation({
           title="For purchase"
           description="Fans pay to unlock · you set your price"
         >
-          <div className="flex flex-col gap-4">
+          <FormItem className="gap-4">
             {/* `items-end`: the label may be two lines here — "(optional)"
                  sits above "Price for files" — and centring a two-line
                  block against a one-line toggle lifts the toggle into the gap
@@ -1242,9 +1244,10 @@ function StepMonetisation({
               onSelectChange={setCurrency}
               options={CURRENCY_OPTIONS}
             />
-          </div>
+            <SellerShare price={listenPrice} currency={currency} />
+          </FormItem>
 
-          <div className="flex flex-col gap-4">
+          <FormItem className="gap-4">
             <div className="flex items-end justify-between gap-4">
               {/* "(optional)" sits ABOVE the label, not beside it. Inline, it
                    was a third column in a row that already holds a label and a
@@ -1274,7 +1277,8 @@ function StepMonetisation({
               onSelectChange={setCurrency}
               options={CURRENCY_OPTIONS}
             />
-          </div>
+            <SellerShare price={downloadPrice} currency={currency} />
+          </FormItem>
         </RadioCard>
       </RadioCardGroup>
 
@@ -1731,7 +1735,7 @@ export function UploadMusicDialog({
   const leftPanelRef = useRef<HTMLDivElement>(null)
 
   // Step 1 state
-  const [entityId,        setEntityId]        = useState("a1")
+  const [entityId,        setEntityId]        = useState(ENTITIES[0].id)
   const [searchQuery,     setSearchQuery]     = useState("")
   const [searchMode,      setSearchMode]      = useState<SearchMode>("idle")
   const [searchResults,   setSearchResults]   = useState<Release[]>([])

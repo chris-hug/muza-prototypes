@@ -7,7 +7,8 @@ usage:
   - Artist › Products rail | /?page=Artist
 ---
 
-A `ProductCard` is the merch tile on an artist's Shop tab and Products rail:
+A `ProductCard` is the merch tile on an artist's Shop tab and Products rail,
+and on an album page for the formats that album can be bought in:
 a landscape cover, a two-line title, the price with an "or more" tail, and a
 full-width secondary "Add to cart" pill at the foot. It is a Phase 2 component
 — it ships with the Shop, not on day one.
@@ -30,11 +31,11 @@ linked from the Artist page section `8971:98290`.
 |---|---|
 | `images` | every product image (`ProductImage`: `src` + the seller's `crop`), cover first. The cover is drawn with its crop; with two or more, a pointer that can hover sees the second one fade in over it (200ms) |
 | `cover` `title` `price` | required; `price` is a **formatted string** (`"32 $"`, `"€ 25"`) — formatting is the caller's, so the card carries no currency logic |
-| `badge` | the category ("Vinyl", "Compact Disc", "Cassette", "Apparel", "Other") as a `secondary` Badge under the price, the same label the dialog shows above its title. It is what the Shop tab's filter chips filter by, so the card says which chip it belongs to |
+| `badge` | the category ("Vinyl", "Compact Disc", "Cassette", "Apparel", "Other") as a `secondary` Badge under the price, the same label the dialog shows beside the artist, under its title. It is what the Shop tab's filter chips filter by, so the card says which chip it belongs to |
 | `compareAt` · `discount` | on sale: the old price (formatted like `price`) struck through after it, and the saving ("20% off") as a `new` (Mint) Badge on the image, top-left — the badge the dialog shows, so a sale reads the same on the tile and inside. The artist page passes both only when `discountPercent()` is above 0 |
 | `isNew` | a "New" flag on the image, top-left, before the saving: `outline` (glass) so it reads on any photo. Rare by intent — a flag on every tile is a flag on none. Flags sit on the picture rather than in the text block so they cost the tile no height |
 | `priceLabel` | the tail; defaults to `"or more"`, pass `""` for none |
-| `onClick` | the card and the title; on the artist page it opens the product dialog (`product-dialog.tsx`), where every image is in a gallery. On a coarse pointer the title is plain text and the card takes the tap |
+| `onClick` | the card and the title; on the artist page and the album page it opens the product dialog (`product-dialog.tsx`), where every image is in a gallery. On a coarse pointer the title is plain text and the card takes the tap |
 | `onAddToCart` | the pill |
 | `addDisabled` | the pill, disabled: the shop is paused (`lib/shop-status`). It stays so a row keeps its shape, but takes no order |
 
@@ -67,14 +68,23 @@ every image in the product dialog: a swipeable strip, a row of every thumbnail
 under it (past four it scrolls, and the fifth is cut at the edge to say so),
 and chevrons where a pointer can hover.
 
+**The product dialog has one height for every product** from `md` up, so it
+does not change size between a CD and a shirt. The picture on the left is
+square and stands still; only the details on the right scroll, and the buy
+buttons stay in view. An edge with more behind it fades. The artist under the
+title opens their page, on touch too. Title and artist line are cut like the
+release page's head ([Media Header](media-header.md)): same sizes, weight and gaps. On a phone
+it is a sheet that scrolls as a whole, with the two buy buttons side by side and
+always in view at its bottom edge; title and thumbnails are smaller there.
+
 **Each image carries the seller's crop** — a focal point and a zoom, set per
 image in the listing editor (`image-crop-dialog.tsx`), applied with
 `cropStyle()` from `shop-product.ts`. A focal point rather than a cut-out, so
-the tile's 4:3 and the gallery's wider frame crop around the same place
+the tile's 4:3 and the gallery's square crop around the same place
 without one crop per shape.
 
 The card prints `price` as given; on the artist page that is
-`cart.format(product.price)` — "$120.00", the format of the dialog and the cart, and `priceLabel` is `"or more"` only for a
+`cart.format(cart.price(product.price))` — what the buyer pays, the artist's price with the service fee, the figure the dialog and the cart show too — and `priceLabel` is `"or more"` only for a
 product sold at a minimum price. A fixed price has no tail.
 
 ## Sizing

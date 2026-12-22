@@ -1,6 +1,6 @@
 import * as React from "react"
 import { useState, useEffect, useRef } from "react"
-import { useSearchParams } from "react-router"
+import { useLocation, useSearchParams } from "react-router"
 import { cn } from "@/lib/utils"
 import { useSidebarAutoCollapsed, useFooterNav, WindowWidthContext } from "@/lib/use-media-query"
 import { useKeyboardInset } from "@/lib/use-keyboard-inset"
@@ -893,11 +893,11 @@ function StudioView({ page, onOpenUpload }: { page: string; onOpenUpload?: () =>
       {/* On mobile the frosted MobileAppHeader already shows the page name,
            so the in-page <h1> is hidden to avoid a redundant double title;
            the tab strip stays. */}
-      <div className="shrink-0 px-page pt-4 sm:pt-8 border-b border-border">
+      <div className="shrink-0 px-page pt-4 sm:pt-8">
         <div className="hidden sm:flex items-start justify-between gap-6 mb-5">
           <h1 className="text-2xlarge font-medium tracking-tight text-balance">{page}</h1>
         </div>
-        <TabsList variant="line" className="w-auto justify-start gap-0 h-auto pb-0">
+        <TabsList variant="line" className="gap-0 h-auto pb-0">
           {tabs.map((tab) => (
             <TabsTrigger key={tab} value={toTabValue(tab)} className="flex-none px-4 pb-3 text-small">
               {tab}
@@ -2944,7 +2944,11 @@ export default function Home() {
      browser's history holds nothing to go back through. A push happens when
      the page or the media key changes, so a tab or filter written to the URL
      is not a step. A sidebar or tab-bar destination starts a new trail. */
-  const backStack = useRef<{ search: string; scrollTop: number }[]>([])
+  // `state` too: a private release's preview is allowed by it, and coming back
+  // without it would land on "not available".
+  const { state: locationState } = useLocation()
+  const backStack = useRef<{ search: string; scrollTop: number; state: unknown }[]>([])
+  const lastState = useRef<unknown>(locationState)
   const lastSearch = useRef(params.toString())
   const lastScrollTop = useRef(0)
   const popping = useRef(false)
@@ -2952,10 +2956,12 @@ export default function Home() {
   useEffect(() => {
     const identity = (p: URLSearchParams) => ["page", "album", "playlist", "artist", "list"].map(k => p.get(k) ?? "").join("|")
     const previous = lastSearch.current
+    const previousState = lastState.current
+    lastState.current = locationState
     lastSearch.current = params.toString()
     if (identity(new URLSearchParams(previous)) === identity(params)) return
     if (popping.current) { popping.current = false; return }
-    if (DETAIL_BACK[params.get("page") ?? "Home"] || params.has("from")) backStack.current.push({ search: previous, scrollTop: lastScrollTop.current })
+    if (DETAIL_BACK[params.get("page") ?? "Home"] || params.has("from")) backStack.current.push({ search: previous, scrollTop: lastScrollTop.current, state: previousState })
     else backStack.current = []
   }, [params])
   function goBack() {
@@ -2967,7 +2973,7 @@ export default function Home() {
     }
     popping.current = true
     pendingScrollTop.current = entry.scrollTop
-    setParams(new URLSearchParams(entry.search), { replace: true })
+    setParams(new URLSearchParams(entry.search), { replace: true, state: entry.state })
   }
 
   // Sidebar auto-collapses at a window gate (1069) synced to the MediaHeader's

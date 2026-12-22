@@ -76,9 +76,9 @@ export function SettingsView({
            other top-level page. */}
       {/* Mobile header already shows "Settings", so the in-page <h1> is
            hidden on mobile (avoids a redundant double title). */}
-      <div className="shrink-0 px-page pt-4 sm:pt-8 border-b border-border">
+      <div className="shrink-0 px-page pt-4 sm:pt-8">
         <h1 className="hidden sm:block text-2xlarge font-medium tracking-tight mb-5">Settings</h1>
-        <TabsList variant="line" className="w-auto justify-start gap-0 h-auto pb-0">
+        <TabsList variant="line" className="gap-0 h-auto pb-0">
           <TabsTrigger value="account"      className="flex-none px-4 pb-3 text-small">Account</TabsTrigger>
           <TabsTrigger value="general"      className="flex-none px-4 pb-3 text-small">General</TabsTrigger>
           <TabsTrigger value="local"        className="flex-none px-4 pb-3 text-small">Imported music</TabsTrigger>

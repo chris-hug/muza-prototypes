@@ -25,7 +25,7 @@ export function useMediaNav() {
   const [, setParams] = useSearchParams()
 
   const go = useCallback(
-    (page: string, key: string, value: string) => {
+    (page: string, key: string, value: string, state?: { preview: boolean }) => {
       setParams(
         prev => {
           const next = new URLSearchParams(prev)
@@ -46,13 +46,15 @@ export function useMediaNav() {
           next.set(key, value)
           return next
         },
-        { replace: true },
+        { replace: true, state },
       )
     },
     [setParams],
   )
 
   const openAlbum    = useCallback((key: string) => go("Album", "album", key), [go])
+  /** The owner's look at a release, private ones too (lib/release-visibility). */
+  const openPreview  = useCallback((key: string) => go("Album", "album", key, { preview: true }), [go])
   const openPlaylist = useCallback((key: string) => go("Playlist", "playlist", key), [go])
   // Resolved by `getArtistProfile`; a slug without a profile shows Sun Ra.
   const openArtist   = useCallback((key: string) => go("Artist", "artist", key), [go])
@@ -95,5 +97,5 @@ export function useMediaNav() {
     )
   }, [setParams])
 
-  return { openAlbum, openPlaylist, openArtist, openArtistDiscography, openLocalSettings }
+  return { openAlbum, openPreview, openPlaylist, openArtist, openArtistDiscography, openLocalSettings }
 }

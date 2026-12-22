@@ -8,7 +8,7 @@ usage:
   - Artist profile rails (Top Albums, Products, Curated Playlists, Similar Artists) | /?page=Artist
 ---
 
-A `CardRail` is a section divider — separator, title, "Show all", ◀ ▶ — over a
+A `CardRail` is a section header — title, "Show all", ◀ ▶ — over a
 single horizontally-scrolling row of cards. It exists so a shelf on Home, an
 artist page or a search result can show the **same card sizes as the Library
 grids** at the same page width, while scrolling sideways instead of wrapping.
@@ -239,8 +239,7 @@ depends on a `@min-[…]` step firing.
 
 | Part | Value |
 |---|---|
-| Section top | `pt-6` above the separator |
-| Separator → header row | `gap-2` |
+| Section top | `pt-8` above the title, no rule |
 | Header → rail | `gap-4` |
 | Column gap | 16px (`gap-4`, `gap-x-4`) — not the page gutter |
 | Row gap (`mobileGrid`) | 24px (`gap-y-6`) |

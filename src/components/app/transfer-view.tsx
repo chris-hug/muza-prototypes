@@ -1,14 +1,13 @@
 "use client"
 
 import { useState } from "react"
-import { ArrowDownToLine, Send, DollarSign } from "lucide-react"
+import { ArrowDownToLine, Send } from "lucide-react"
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
 import { FormItem, FormLabel, FormControl } from "@/components/ui/form"
 import { Button } from "@/components/ui/button"
-import { Separator } from "@/components/ui/separator"
 
 // ─── TransferView ─────────────────────────────────────────────────────────────
 
@@ -43,17 +42,14 @@ export function TransferView() {
                 <FormItem className="gap-2">
                   <FormLabel>How much?</FormLabel>
                   <div className="flex flex-col gap-2">
-                    <div className="relative">
-                      <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
-                      <FormControl><Input
-                        className="pl-8"
-                        placeholder="00.00"
-                        value={amount}
-                        onChange={(e) => setAmount(e.target.value)}
-                      /></FormControl>
-                    </div>
+                    <FormControl><Input
+                      startText="US$"
+                      placeholder="00.00"
+                      value={amount}
+                      onChange={(e) => setAmount(e.target.value)}
+                    /></FormControl>
                     <p className="text-xsmall text-muted-foreground">
-                      You have ${BALANCE.toFixed(2)} in your balance
+                      You have US${BALANCE.toFixed(2)} in your balance
                     </p>
                   </div>
                   <Button size="lg"
@@ -88,12 +84,9 @@ export function TransferView() {
                 <FormItem className="gap-2">
                   <FormLabel>How much?</FormLabel>
                   <div className="flex flex-col gap-2">
-                    <div className="relative">
-                      <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
-                      <FormControl><Input className="pl-8" placeholder="00.00" /></FormControl>
-                    </div>
+                    <FormControl><Input startText="US$" placeholder="00.00" /></FormControl>
                     <p className="text-xsmall text-muted-foreground">
-                      You have ${BALANCE.toFixed(2)} in your balance
+                      You have US${BALANCE.toFixed(2)} in your balance
                     </p>
                   </div>
                 </FormItem>
@@ -108,11 +101,10 @@ export function TransferView() {
 
           {/* ── Total row ─────────────────────────────────────────────── */}
           <div className="flex flex-col gap-3">
-            <Separator />
-            <div className="flex items-center justify-between text-small">
+            <div className="flex items-center justify-between pt-3 text-small">
               <span className="text-foreground">Total Transfer</span>
               <span className="font-medium text-foreground">
-                ${amount ? parseFloat(amount || "0").toFixed(2) : "00.00"}
+                US${amount ? parseFloat(amount || "0").toFixed(2) : "00.00"}
               </span>
             </div>
           </div>

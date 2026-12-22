@@ -24,7 +24,6 @@
 
 import { useEffect, useRef, useState } from "react"
 
-import { Separator } from "@/components/ui/separator"
 import { Button } from "@/components/ui/button"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 
@@ -67,8 +66,7 @@ export function SongRail({ title, rows, onShowAll }: {
   // measurement is written down.
   return (
     <section className="flex flex-col gap-4 min-w-0">
-      <div className="flex flex-col gap-2 pt-6">
-        <Separator />
+      <div className="pt-8">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-base font-medium text-foreground truncate min-w-0">{title}</h2>
           {overflowing && (

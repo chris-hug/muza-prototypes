@@ -1000,7 +1000,8 @@ function CreditsDialogContent({ credits, focusTrack, onClose }: { credits: Credi
         // half the sheet empty under them, so it follows its content, capped
         // at the same 80svh. `sm:max-h-…!` because the base chrome lifts the
         // cap from `sm` (`sm:max-h-none`) and its rule comes later in the CSS
-        // — unforced, a long list ran off the screen. Its album is always
+        // — unforced, a long list ran off the screen. (`cn` drops the base cap
+        // since it knows `max-h-none`; the `!` is no longer what does it.) Its album is always
         // long and keeps the fixed height, as the draft does.
         variant === "current" && focusTrack
           ? "max-h-[round(down,80svh,1px)] sm:max-h-[round(down,80svh,1px)]!"

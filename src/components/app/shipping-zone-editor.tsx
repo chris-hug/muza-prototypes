@@ -66,7 +66,7 @@ const LIST_ACTION_ROW =
 // ─── Shop settings › Shipping ────────────────────────────────────────────────
 
 export function ShippingSettingsEditor({
-  value, onChange, currencySymbol = "$", saved, recent, onRecentSeen,
+  value, onChange, currencySymbol = "US$", saved, recent, onRecentSeen,
 }: {
   /** A rate that was changed and saved from somewhere else a moment ago (the
    *  listing form's take-over): its row is marked "Updated" and shows the
@@ -613,7 +613,7 @@ function RatesDialog({
 // ─── Rates ───────────────────────────────────────────────────────────────────
 
 export function RatesTable({
-  zones, shipsEverywhereElse, rates, onChange, readOnly = false, currencySymbol = "$",
+  zones, shipsEverywhereElse, rates, onChange, readOnly = false, currencySymbol = "US$",
   excluded, onExcludedChange,
 }: {
   currencySymbol?: string

@@ -165,8 +165,9 @@ function songRef(artist: string, song: { title: string; album: string; year: num
 }
 
 const SUN_RA_COVER = "https://is1-ssl.mzstatic.com/image/thumb/Music118/v4/e7/31/78/e731786e-eba2-2d1c-6ff6-ff6e2354d48c/00011105024921.rgb.jpg/600x600bb.jpg"
+// A record linked to a song is a pressing of that song's album.
 const sunRa = (p: Omit<ShopProduct, "artist" | "artistImage">): ShopProduct => ({
-  ...p, artist: ARTIST.name, artistImage: ARTIST.cover,
+  ...p, release: p.linkedSong?.album, artist: ARTIST.name, artistImage: ARTIST.cover,
 })
 // Every category the listing editor offers (Vinyl, Compact Disc, Cassette,
 // Apparel, Other) and every shape the product dialog has: records linked to a
@@ -1148,12 +1149,12 @@ function buildProfile(s: ArtistSeed): ArtistProfile {
     discography,
     topAlbums: featured.map(r => ({ id: r.id, title: r.title, cover: r.cover, artist: s.name, year: r.year })),
     products: [
-      { id: `${s.prefix}-p1`, title: `${lead.title} \u2014 Vinyl Reissue`, kind: "Vinyl" as const, price: 32, priceMode: "min" as const,
+      { id: `${s.prefix}-p1`, title: `${lead.title} \u2014 Vinyl Reissue`, kind: "Vinyl" as const, price: 32, priceMode: "min" as const, release: lead.title,
         images: imgs(lead.cover, PHOTO.vinylSpin, PHOTO.lpSleeve),
         linkedSong: songRef(s.name, { title: s.songs[0][0], album: s.songs[0][1], year: s.songs[0][2], duration: s.songs[0][3], cover: s.songs[0][4] }) },
-      { id: `${s.prefix}-p2`, title: `${next.title} \u2014 CD`, kind: "Compact Disc" as const, price: 14, priceMode: "fixed" as const,
+      { id: `${s.prefix}-p2`, title: `${next.title} \u2014 CD`, kind: "Compact Disc" as const, price: 14, priceMode: "fixed" as const, release: next.title,
         images: imgs(next.cover, PHOTO.cdJewel) },
-      { id: `${s.prefix}-p3`, title: `${next.title} \u2014 Cassette`, kind: "Cassette" as const, price: 9, priceMode: "min" as const,
+      { id: `${s.prefix}-p3`, title: `${next.title} \u2014 Cassette`, kind: "Cassette" as const, price: 9, priceMode: "min" as const, release: next.title,
         images: imgs(PHOTO.tapeTable, PHOTO.tapeStack) },
       { id: `${s.prefix}-p4`, title: `${s.name} Tee`, kind: "Apparel" as const, price: 35, priceMode: "min" as const,
         images: imgs(PHOTO.teeFront, PHOTO.teeSide), colors: [APPAREL_COLORS[0], APPAREL_COLORS[3]], sizes: APPAREL_SIZES },
@@ -1195,4 +1196,17 @@ export function hasArtistProfile(slug?: string | null): boolean {
 
 export function getArtistProfile(slug?: string | null): ArtistProfile {
   return (slug && PROFILES[slug]) || SUN_RA
+}
+
+/** The formats a release can be bought in: the products linked to it, from
+ *  the shop of the artist whose discography holds it. The link is one fact
+ *  with two readers — the product dialog plays the release (`linkedSong`), the
+ *  album page lists the products. Matched on the release, not on the artist's
+ *  name: an album is credited to its band ("Sun Ra and his Arkestra"), which
+ *  is not the name the profile is filed under. An artist without a profile
+ *  has no shop, so nothing is invented for them. */
+export function productsForRelease(title: string, artist: string): ShopProduct[] {
+  const profile = Object.values(PROFILES).find(p =>
+    p.discography.some(r => r.title === title && (r.band ?? p.name) === artist))
+  return profile?.products.filter(p => p.release === title) ?? []
 }
