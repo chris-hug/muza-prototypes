@@ -19,8 +19,9 @@
  *   node scripts/conformance.mjs
  */
 
-import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs"
-import { join, relative } from "node:path"
+import { existsSync, readFileSync, writeFileSync } from "node:fs"
+import { relative } from "node:path"
+import { walk, todo } from "./lib-check.mjs"
 
 const ROOTS = ["src", "app"]
 
@@ -247,14 +248,6 @@ const DS_BASELINE = {
   "src/components/app/upload-music-dialog.tsx": [{ rule: "ds/no-restyle", note: "Predates the rule. A Badge painted bg-red-50, Buttons with hand padding, a muted ghost: four separate fixes." }, { rule: "ds/no-hand-surface", note: "Match-result pill painted with bg-warning-surface: a Badge variant, not a box." }],
 }
 
-function* walk(dir) {
-  for (const entry of readdirSync(dir)) {
-    if (entry === "node_modules" || entry.startsWith(".")) continue
-    const p = join(dir, entry)
-    if (statSync(p).isDirectory()) yield* walk(p)
-    else if (/\.tsx?$/.test(p)) yield p
-  }
-}
 
 /* WHICH hits are accepted, exactly — scripts/conformance-baseline.json:
    file → rule → { hit: count }.
@@ -289,7 +282,7 @@ const next = {}
 const seen = new Set()
 
 for (const root of ROOTS) {
-  for (const file of walk(root)) {
+  for (const file of walk(root, /\.tsx?$/)) {
     const rel = relative(".", file)
     const src = readFileSync(file, "utf8")
     // Comments explain the rules, and quoting a violation is not committing one.
@@ -343,6 +336,8 @@ if (findings.length) {
     console.log(`  ${rel}`)
     console.log(`    ${rule.id} — ${rule.contract}`)
     console.log(`    ${rule.why}`)
+    todo("conformance", rel, `${rule.id} — ${rule.contract} Found: ${hits.slice(0, 6).join("  ")}${hits.length > 6 ? ` … +${hits.length - 6}` : ""}`,
+      inBaselined ? "New in a baselined file: use the system's component or token; the baseline covers only what was there." : "Use the system's component or token instead.")
     if (inBaselined) console.log(`    NEW in a file that is on the baseline — the baseline covers what was there, not what is added.`)
     console.log(`    found: ${hits.slice(0, 6).join("  ")}${hits.length > 6 ? ` … +${hits.length - 6}` : ""}\n`)
   }
@@ -354,6 +349,7 @@ if (stale.length) {
   console.log(`conformance: ${stale.length} baseline entr${stale.length === 1 ? "y is" : "ies are"} out of date — the violation is gone, the entry is not\n`)
   for (const { rel, rule, hits } of stale) {
     console.log(`  ${rel} [${rule.id}]  no longer found: ${hits.slice(0, 4).join("  ")}`)
+    todo("conformance", "scripts/conformance-baseline.json", `entry for ${rel} [${rule.id}] is out of date: the violation is gone`, "Run `node scripts/conformance.mjs --prune-baseline`.")
   }
   console.log(`\n  Run \`node scripts/conformance.mjs --prune-baseline\`, and delete the file's note if nothing is left.\n`)
 }

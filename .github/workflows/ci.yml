@@ -17,8 +17,10 @@
 # It carries a baseline of pre-existing gaps (see scripts/doc-sweep.mjs), so a
 # red run means something NEW went undocumented, not that the repo has debt.
 #
-# What this cannot catch: a doc that is confidently wrong about a number. That
-# is the consistency half of the pass, and it needs a reader.
+# A number written out in prose is held to its source too (`doc-numbers`, the
+# last of the doc checks). What none of this can catch is a sentence that is
+# confidently wrong: that is the consistency half of the pass, and it needs a
+# reader.
 
 name: CI
 
@@ -51,9 +53,12 @@ jobs:
       # No install step: the sweep reads files and uses nothing but node's own
       # standard library. Keeping it dependency-free is what makes it a
       # second-long check rather than a two-minute one.
-      # One definition of "the doc gates", shared with `npm run check` — three
-      # checks in cheapest-first order: is every behaviour named, do the system
-      # file and the pages still agree, and does the CODE obey what they say.
+      # One definition of "the doc gates", shared with `npm run check`:
+      # scripts/check-docs.mjs runs every doc check in cheapest-first order —
+      # is every behaviour named, do the system file and the pages still
+      # agree, does the CODE obey what they say, is every number its source's
+      # value — and does not stop at the first red one. What is open is
+      # written to this job's summary as one list.
       - name: npm run check:docs
         run: npm run check:docs
 

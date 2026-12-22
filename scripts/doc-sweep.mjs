@@ -17,8 +17,9 @@
  * `menu.md` documented rows that have carried `state-fade` all along;
  * `dialog.md` described a grabber without naming the component that draws it.
  *
- * It cannot catch a doc that is confidently wrong about a number. Nothing
- * mechanical can. Read the thing.
+ * It cannot catch a doc that is confidently wrong. A number written out in
+ * prose is held to its source by scripts/doc-numbers.mjs since Dec 2026;
+ * whether the sentence around it is true still needs a reader.
  *
  *   node scripts/doc-sweep.mjs          → report, exit 1 if anything is open
  *   node scripts/doc-sweep.mjs --quiet  → exit code only
@@ -27,6 +28,7 @@
 import { readFileSync, existsSync, readdirSync } from "node:fs"
 import { join, basename } from "node:path"
 import { cvaVariants, literalProps, destructuredProps, stripComments } from "./lib-api-surface.mjs"
+import { todo } from "./lib-check.mjs"
 
 const UI = "src/components/ui"
 const DOCS = "docs/components"
@@ -141,7 +143,10 @@ for (const file of readdirSync(UI).filter(f => f.endsWith(".tsx"))) {
     // Only a finding if the component uses any of the shared vocabulary —
     // a component with none of it may simply not be in the catalogue yet.
     if (BASELINE.has(id)) continue
-    if (TOKENS.some(t => code.includes(t))) findings.push({ id, missing: ["NO DOC"] })
+    if (TOKENS.some(t => code.includes(t))) {
+      findings.push({ id, missing: ["NO DOC"] })
+      todo("doc-sweep", join(UI, file), `uses shared utilities and has no page at ${docPath}`, "Write the page (COMPONENT_DOC_PASS.md).")
+    }
     continue
   }
 
@@ -168,6 +173,7 @@ for (const file of readdirSync(UI).filter(f => f.endsWith(".tsx"))) {
   for (const gap of api) if (!API_BASELINE.has(`${id}:${gap}`)) missing.push(gap)
 
   if (missing.length) findings.push({ id, missing })
+  for (const m of missing) todo("doc-sweep", docPath, `\`${m}\` is in ${join(UI, file)} and not named on the page`, "Name it on the page and say what it does.")
 }
 
 if (!quiet) {

@@ -15,7 +15,7 @@
     "doc-rules": "node scripts/doc-rules.mjs",
     "conformance": "node scripts/conformance.mjs",
     "doc-numbers": "node scripts/doc-numbers.mjs",
-    "check:docs": "node scripts/doc-sweep.mjs && node scripts/sync-system-doc.mjs --check && node scripts/sync-usage.mjs --check && node scripts/conformance.mjs && node scripts/doc-numbers.mjs",
+    "check:docs": "node scripts/check-docs.mjs",
     "check:visual": "node scripts/check-visual.mjs",
     "check:types": "react-router typegen && tsc --noEmit",
     "check": "npm run check:docs && npm run check:types && npm run build",

@@ -30,6 +30,7 @@
 
 import { readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
+import { todo } from "./lib-check.mjs"
 
 const DOCS = "docs/components"
 const SYSTEM = "DESIGN_SYSTEM.md"
@@ -108,6 +109,7 @@ for (const [block, pages] of Object.entries(BLOCKS)) {
   const b = next.indexOf(END)
   if (a === -1 || b === -1) {
     console.error(`sync-system-doc: ${block} markers not found in ${SYSTEM}`)
+    todo("sync-system-doc", SYSTEM, `the BEGIN/END GENERATED markers for \`${block}\` are missing`, "Restore both marker lines; the block between them is generated.")
     process.exit(2)
   }
   next = next.slice(0, a) + generated + next.slice(b + END.length)
@@ -125,6 +127,7 @@ const unlabelled = sysLines.flatMap((l, i) =>
   l.startsWith("## ") && !LABEL.test(sysLines[i + 2] ?? "") ? [l.slice(3)] : [],
 )
 if (unlabelled.length) {
+  for (const h of unlabelled) todo("sync-system-doc", SYSTEM, `section "## ${h}" carries no kind label`, "Add one of: Reference · Contract, sourced here · Contract + reference.")
   console.error(
     `sync-system-doc: ${unlabelled.length} section(s) in ${SYSTEM} carry no kind label:\n` +
     unlabelled.map(h => `  ## ${h}`).join("\n") +
@@ -139,6 +142,7 @@ if (process.argv.includes("--check")) {
     console.log("sync-system-doc: DESIGN_SYSTEM.md is in step with the component docs.")
     process.exit(0)
   }
+  todo("sync-system-doc", SYSTEM, "the generated contract blocks are out of date", "Run `npm run sync-docs` and commit the result.")
   console.error(
     "sync-system-doc: DESIGN_SYSTEM.md's generated blocks are out of date.\n" +
     "A `contract:` line changed in a component doc and the system file still\n" +

@@ -25,9 +25,10 @@
  *   node scripts/sync-usage.mjs --check   → exit 1 if one is out of date
  */
 
-import { readFileSync, writeFileSync, readdirSync, statSync } from "node:fs"
+import { readFileSync, writeFileSync, readdirSync } from "node:fs"
 import { join, relative, basename } from "node:path"
 import { cvaVariants, literalProps, stripComments } from "./lib-api-surface.mjs"
+import { walk, sourceOf, todo } from "./lib-check.mjs"
 
 const DOCS = "docs/components"
 const ROOTS = ["src/components", "app/routes"]
@@ -35,14 +36,7 @@ const BEGIN = "<!-- BEGIN GENERATED: usage -->"
 const END = "<!-- END GENERATED: usage -->"
 const check = process.argv.includes("--check")
 
-function* walk(dir) {
-  for (const entry of readdirSync(dir)) {
-    const p = join(dir, entry)
-    if (statSync(p).isDirectory()) yield* walk(p)
-    else if (/\.tsx$/.test(p)) yield p
-  }
-}
-const sources = ROOTS.flatMap(r => [...walk(r)]).map(f => ({ rel: relative(".", f), code: stripComments(readFileSync(f, "utf8")) }))
+const sources = ROOTS.flatMap(r => [...walk(r, /\.tsx$/)]).map(f => ({ rel: relative(".", f), code: stripComments(readFileSync(f, "utf8")) }))
 
 const stale = []
 let written = 0
@@ -53,8 +47,8 @@ for (const file of readdirSync(DOCS).filter(f => f.endsWith(".md"))) {
   const a = doc.indexOf(BEGIN), b = doc.indexOf(END)
   if (a < 0 || b < a) continue
 
-  const source = /^source:\s*(\S+)/m.exec(doc)?.[1]
-  if (!source) { console.error(`sync-usage: ${file} has a usage block but no \`source:\``); process.exit(1) }
+  const source = sourceOf(doc)
+  if (!source) { todo("sync-usage", path, "has a usage block and no `source:` in its front matter", "Add the `source:` line."); console.error(`sync-usage: ${file} has a usage block but no \`source:\``); process.exit(1) }
   const code = stripComments(readFileSync(source, "utf8"))
   const components = [...code.matchAll(/^(?:export\s+)?function\s+([A-Z]\w*)/gm)].map(m => m[1])
   const surface = { ...literalProps(code), ...cvaVariants(code) }
@@ -93,7 +87,7 @@ for (const file of readdirSync(DOCS).filter(f => f.endsWith(".md"))) {
     `Counted where the value is written out at a call site; a component left at its default is not listed.\n\n`
   const next = doc.slice(0, a) + block + doc.slice(b)
   if (next !== doc) {
-    if (check) stale.push(file)
+    if (check) { stale.push(file); todo("sync-usage", path, "the generated usage block is out of date", "Run `npm run sync-docs` and commit the result.") }
     else { writeFileSync(path, next); written++ }
   }
 }

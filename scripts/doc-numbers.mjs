@@ -72,6 +72,8 @@
 
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs"
 import { basename, join } from "node:path"
+import { stripComments } from "./lib-api-surface.mjs"
+import { walk, sourceOf, todo } from "./lib-check.mjs"
 
 const DOCS_DIR = "docs/components"
 const DOCS = [
@@ -100,7 +102,7 @@ const listed = (s, unit) => [...s[unit]].sort((a, b) => a - b).join(" / ") + uni
    `FOOTER_NAV_BELOW = MEDIA_HEADER_STACK + 2 * PAGE_GUTTER_AT_STACK`. Nothing
    is restated: the gate value comes from the sum the code does. */
 function tsConsts(file, unit, { only } = {}) {
-  const code = readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "")
+  const code = stripComments(readFileSync(file, "utf8"))
   const env = {}
   for (const m of code.matchAll(/(?:export\s+)?const\s+([A-Z_][A-Z0-9_]*)\s*(?::\s*[\w<>|\s]+)?=\s*([^\n;]+)/g)) {
     const [, name, rhs] = m
@@ -197,7 +199,7 @@ if (existsSync(TW_THEME)) {
    `player-bar-b` and the paywall split can cite `subscription-dialogs`. */
 function boxSteps(dir) {
   for (const f of readdirSync(dir).filter(f => f.endsWith(".tsx"))) {
-    const code = readFileSync(join(dir, f), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "")
+    const code = stripComments(readFileSync(join(dir, f), "utf8"))
     for (const m of code.matchAll(/@(?:min-|max-)?\[(\d+)px\]/g)) register(basename(f, ".tsx"), "px", m[1], join(dir, f))
   }
 }
@@ -263,20 +265,10 @@ function carries(file) {
 }
 
 /* A cited file: a path as written, or a basename found once under src/ or app/. */
-const codeFiles = []
-;(function walk(dir) {
-  for (const e of readdirSync(dir)) {
-    const p = join(dir, e)
-    if (statSync(p).isDirectory()) walk(p)
-    else if (/\.(tsx?|css|mjs)$/.test(p)) codeFiles.push(p)
-  }
-})("src"); (function walk(dir) {
-  for (const e of readdirSync(dir)) {
-    const p = join(dir, e)
-    if (statSync(p).isDirectory()) walk(p)
-    else if (/\.(tsx?|css|mjs)$/.test(p)) codeFiles.push(p)
-  }
-})("app"); for (const f of readdirSync("scripts")) if (f.endsWith(".mjs")) codeFiles.push(join("scripts", f))
+const codeFiles = [
+  ...["src", "app"].flatMap(root => [...walk(root, /\.(tsx?|css|mjs)$/)]),
+  ...readdirSync("scripts").filter(f => f.endsWith(".mjs")).map(f => join("scripts", f)),
+]
 function resolveFile(ref) {
   if (existsSync(ref) && statSync(ref).isFile()) return ref
   const hits = codeFiles.filter(f => basename(f) === ref)
@@ -324,10 +316,6 @@ const NUMBER = /(?<![\w.\-])(\d+(?:\.\d+)?)\s?(ms|px)\b|\bLc\s?(\d+)\b|(?<![\w.:
 const CITATION = /^\*{0,2}\s?\(((?:`[^`]+`(?:,\s*)?)+)\)/
 const DERIVATION = /^\*{0,2}\s?\(=\s*([^()]*(?:\([^()]*\)[^()]*)*)\)/
 const IDENT = /^(?:--[\w-]+|[\w./@\[\]:&'*=()-]+)$/
-
-function sourceOf(doc) {
-  return /^source:\s*(\S+)/m.exec(doc)?.[1] ?? null
-}
 
 const findings = []   // { file, line, text, kind, detail }
 const seen = new Map() // `${file}\t${label}` → count, for the baseline
@@ -457,6 +445,8 @@ if (open.length) {
   for (const f of open) {
     if (f.file !== last) { console.log(`  ${f.file}`); last = f.file }
     console.log(`    :${String(f.line).padEnd(4)} ${f.label.padEnd(8)} ${f.kind.padEnd(9)} ${f.detail}`)
+    todo("doc-numbers", `${f.file}:${f.line}`, `${f.label} ${f.kind} — ${f.detail}`,
+      f.kind === "DRIFT" ? "The cited source has moved: correct the number in the prose." : "Use the source's current value, cite the source, or write the derivation in place.")
   }
   console.log(`
 A number in prose is the current value of a source, is written in the page's
@@ -467,7 +457,10 @@ in ${BASELINE_FILE}. See DOCUMENTATION.md › Numbers.`)
 }
 if (stale.length) {
   console.log(`\ndoc-numbers: ${stale.length} baseline entr${stale.length === 1 ? "y is" : "ies are"} out of date — the number is gone, the entry is not\n`)
-  for (const s of stale) console.log(`  ${s.file}  ${s.label}: recorded ${s.recorded}, found ${s.now}`)
+  for (const s of stale) {
+    console.log(`  ${s.file}  ${s.label}: recorded ${s.recorded}, found ${s.now}`)
+    todo("doc-numbers", BASELINE_FILE, `entry for ${s.file} ${s.label} is out of date: recorded ${s.recorded}, found ${s.now}`, "Run `node scripts/doc-numbers.mjs --prune-baseline`.")
+  }
   console.log(`\n  Run \`node scripts/doc-numbers.mjs --prune-baseline\`.`)
 }
 if (!open.length && !stale.length) {

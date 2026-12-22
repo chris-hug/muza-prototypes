@@ -43,3 +43,6 @@ next-env.d.ts
 
 # stray nested project
 /Budhabudhabing
+
+# the last `npm run check:docs` run's open findings (scripts/check-docs.mjs)
+CHECK_TODO.md

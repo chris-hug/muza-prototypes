@@ -54,8 +54,10 @@ npm run check        # everything CI runs: docs · types · build
 ```
 
 That is `check:docs` (behaviour named · contract blocks in step · code obeys
-them), then types, then the build — the same scripts CI calls, so there is one
-definition of "the gates". `npm run doc-rules` is the fourth check and is
+them · numbers in prose match their source), then types, then the build — the
+same scripts CI calls, so there is one definition of "the gates". `check:docs`
+runs every doc check even when an earlier one is red, and writes what is open
+to `CHECK_TODO.md` as a list to work through. `npm run doc-rules` is the fourth check and is
 advisory, so it is not in `check`: run it during a doc pass.
 
 `npm run check:visual` is the one that needs a browser (the dev server and

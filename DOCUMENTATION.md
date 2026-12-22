@@ -164,6 +164,22 @@ gates are" is defined once, in `package.json`. `check:docs` runs first and
 without `npm ci`, so it reports in about a second while the other jobs are
 still installing.
 
+`check:docs` is `scripts/check-docs.mjs`: the five doc checks below, run in
+cheapest-first order, **every one of them whatever the one before it said**.
+It was a chain of `&&` until Dec 2026, and the first red check hid the rest —
+a change that broke two showed one, and the second turned up a run later. The
+checks stay separate programs, each with its own question and baseline; the
+runner adds the part they lacked, one list of everything open:
+
+- printed at the end of the run — where, what, how to fix;
+- written to `CHECK_TODO.md` as checkboxes, to work through and tick;
+- in CI, written to the job summary instead.
+
+`CHECK_TODO.md` is generated and gitignored. It is rewritten on every run and
+removed when nothing is open, so it is the state of the last run and never
+the home of a rule. A check hands its findings to the runner through `todo()`
+in `scripts/lib-check.mjs`; run on its own it prints its report as before.
+
 ## The checks
 
 | Command | Answers | Gates | What it caught |
