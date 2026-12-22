@@ -79,11 +79,11 @@ export function CartDrawer({
        which serves the bottom sheets). */
     <Sheet open={open} onOpenChange={onOpenChange} swipeDirection="right">
       <SheetContent side="right" className="w-full max-w-[640px] p-0 gap-0">
-        {/* Explicit `pl-6 pr-14` (not `px-6 pr-14`) so tailwind-merge fully
-             replaces the default `px-6` — otherwise it sees a conflict and
-             keeps `px-6`, dropping the right-side reservation we need to
-             clear the absolute-positioned close button. */}
-        <SheetHeader className="pl-8 pr-14">
+        {/* The sheet's 12px gutter on a phone, 32 from 640, where the drawer
+             has room. `pr-14` clears the absolutely positioned ✕, and is
+             repeated at `sm:` because the header's own `sm:px-6` would
+             otherwise win there. */}
+        <SheetHeader className="pl-3 pr-14 sm:pl-8 sm:pr-14">
           <div className="flex items-center justify-between gap-3">
             <SheetTitle>Your cart</SheetTitle>
             <CurrencyPicker />
@@ -96,7 +96,7 @@ export function CartDrawer({
         </SheetHeader>
 
         {/* ── Body — scrollable list of shop cards + promo ────────── */}
-        <div className="flex-1 overflow-y-auto px-8 pt-7 pb-8">
+        <div className="flex-1 overflow-y-auto px-3 sm:px-8 pt-7 pb-8">
           {empty ? (
             <EmptyState onClose={() => onOpenChange(false)} />
           ) : (
@@ -111,7 +111,7 @@ export function CartDrawer({
 
         {/* ── Sticky footer — wallet + pay + trust microcopy ────── */}
         {!empty && (
-          <SheetFooter className="gap-4 px-8 py-5">
+          <SheetFooter className="gap-4 px-3 sm:px-8 py-5">
             <CheckoutSummary />
             <WalletCoverage onTopUp={() => setTopUpOpen(true)} />
             <Button

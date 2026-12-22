@@ -43,7 +43,8 @@ Shared by every trigger: `inline-flex items-center justify-center gap-1.5
 whitespace-nowrap font-medium … pb-px`, the `focus-visible` ring, `disabled`
 at 50%, and svg children at 16px. The `pb-px` is the same 1px optical lift
 `Button`, `Chip` and `Badge` carry — Founders Grotesk sits high in a centred
-box without it (`DESIGN_SYSTEM.md` › the 2px lift).
+box without it (`DESIGN_SYSTEM.md` › the 2px lift). A 40px tab takes `pb-[3px]`, as every 40px
+button does.
 
 ### `default` — the segmented control
 

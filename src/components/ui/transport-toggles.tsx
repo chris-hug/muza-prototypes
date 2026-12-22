@@ -101,7 +101,6 @@ export function ShuffleToggle({
       >
         <Shuffle
           key={pulseCount.current}
-          strokeWidth={1.75}
           className={cn(active && "text-primary-foreground animate-shuffle-pop")}
           style={{ width: iconSize, height: iconSize }}
         />
@@ -134,7 +133,6 @@ export function RepeatToggle({
       style={{ width: w, height: h }}
     >
       <Repeat2
-        strokeWidth={1.5}
         className={cn("transition-colors", active && "text-primary-foreground")}
         style={{ width: iconSize, height: iconSize }}
       />

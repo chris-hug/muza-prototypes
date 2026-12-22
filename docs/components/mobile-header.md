@@ -83,22 +83,48 @@ pad is a no-op that only shows up on a real notched phone.
 
 | Primitive | What it is | Metrics |
 |---|---|---|
-| `MobileTitleRow` | `h1` + optional `trailing` cluster | `text-2xlarge font-medium tracking-tight truncate`; row `min-h-9`, cluster `gap-2` |
+| `MobileTitleRow` | `h1` + optional `trailing` cluster; an optional `logo` takes the text's place | `text-2xlarge font-medium tracking-tight truncate`; row `h-10`, cluster `gap-2` |
 | `MobileIconButton` | round secondary action (the `+` / search pills) | `size-9 rounded-full bg-secondary`, glyph `18px`, `active:scale-[0.96]` |
 | `MobileAvatar` | trailing account image | `size-9 rounded-full`, `alt=""` |
-| `MobileSearchBar` | pill search field, optional Cancel / clear | `h-10 pointer-coarse:h-11 rounded-full bg-secondary pl-4 pr-3` (44 is the field's target; an input cannot carry a pseudo-element), `text-base`, Cancel in `text-primary-text` |
+| `MobileSearchBar` | pill search field, optional Cancel / clear | `h-10 rounded-full bg-secondary pl-4 pr-3`, a `label` carrying `touch-target` (40 of paint, 44 of target), `text-base`, Cancel in `text-primary-text` |
 | `MobilePillTabs` | horizontal-scroll filter strip | see below |
 | `MobileScopeToggle` | two-segment switch | `bg-muted/70 p-1`, segments `h-8 text-small font-medium`, active `bg-background` + shadow, `aria-pressed` |
 
 The account avatar that `MobileAppHeader` mounts is the `ProfileMenu` trigger
 with `triggerClassName="relative touch-target"`: 36 of paint, 44 of target on
 a coarse pointer. It stands alone at the end of the title row, and the pseudo
-ends 18px above the Explore field. The Topbar does not pass it, because there
+ends 10px above the Explore field. The Topbar does not pass it, because there
 the avatar sits 8px from the cart.
 
-The `size-9` on button and avatar is why the title row is `min-h-9`: a Home
-header with only an avatar and a Library header with two buttons are the
-same height, so switching tabs never moves the title.
+**The title row is `h-10` on every page**, Library's title ⇄ search row
+included, so switching tabs never moves the title or the avatar. It is a
+fixed height on purpose. It was `min-h-9`, and the title's own line box,
+taller than that, set the height instead: the row was 8px taller everywhere
+than on Library.
+
+**The second row is one height too.** Library's filter pills and Explore's
+search field are both `h-10`, so the header's bottom edge and the page under
+it stay put between those two tabs. While the pills were 32px they jumped. So
+the header has two resting heights: one row (Home and the generic pages) or two (Library,
+Explore).
+
+**Home shows the logo, not the word "Home".** Below the chrome gate there is
+no sidebar, so this is the one place the brand sits in the phone's chrome;
+the lit tab in the footer already names the page. It is
+`LogoHorizontalAnimated` ([`logo-animated.tsx`](src/components/app/logo-animated.tsx)),
+passed as `logo`: the mark spins once each time Home opens, then stands as
+the static logo, and does not move at all under `prefers-reduced-motion`.
+`title` stays the page's `h1` for a screen reader, visually hidden. The logo
+is not a control: tapping it does nothing. It sits beside the `h1` rather
+than in it because the `h1` truncates, and the spinning mark reaches past
+its own box and would be clipped.
+
+**`MobileSearchBar` is 40 on every pointer.** It used to grow to 44 on a
+coarse one, because an input cannot carry the pseudo-element that gives other
+controls their target, and so it stood on no step of the size ladder. The
+pill is now a `label` that carries it, behind the content, so the text caret
+and the clear button still get their own taps. The input has an `aria-label`
+from the placeholder; without it the label would name the field "Clear".
 
 `MobileSearchBar` shows its clear `✕` only while it has both an `onClear`
 **and** a value, and the Cancel link only while it has an `onCancel` — the
@@ -116,14 +142,16 @@ const TABS: PillTab[] = [
 <MobilePillTabs tabs={TABS} value={tab} onChange={setTab} />
 ```
 
-- Each tab is a `Chip` at `size="sm"` — `h-8 px-3 text-2xsmall` — carrying
-  `touch-target`, so the finger area stays 44px while the paint is 32. It was
-  `md` (`h-10 px-4 text-small`): three of those measure 458px against a 375px
-  screen, so the third tab sat off-screen at rest and the strip read as a row
-  of buttons rather than as a filter. At `sm` the same three come to 377px —
-  all present, one pixel of scroll to show the strip moves.
-- The strip carries `py-1.5 -my-1.5 overflow-y-hidden` for those targets: the
-  6px each one hangs past its pill has to live INSIDE the scroll box, or the
+- Each tab is a `Chip` at `size="md"` — `h-10 px-4 text-small` — carrying
+  `touch-target`, so the finger area is 44px. That is the height of
+  `MobileSearchBar` and the size of the desktop's `ChipChoice`: filters and
+  search field are the same row on neighbouring tabs. It was `sm` for a
+  while, so that more tabs fit a phone: at `md` three of Library's five are
+  fully visible at rest on a 375px screen. That is accepted: one
+  control height across the header matters more, and the pill cut off at the
+  edge shows that the strip scrolls.
+- The strip carries `py-0.5 -my-0.5 overflow-y-hidden` for those targets: the
+  2px each one hangs past its pill has to live INSIDE the scroll box, or the
   box overflows on the cross axis — and a scroller that overflows on one axis
   scrolls on both, which made every pill bar in the product drift up and down
   under a finger. The negative margin gives the space back to the layout.
@@ -168,7 +196,7 @@ Focusing the Explore field opens the recent-searches / suggestions panel
 
 | Route | Arrangement |
 |---|---|
-| Home | title + account avatar (the trigger for the shared `ProfileMenu`, a bottom sheet on touch) |
+| Home | logo (mark and wordmark) + account avatar (the trigger for the shared `ProfileMenu`, a bottom sheet on touch) |
 | Library | title + `New playlist` + search, then **one filter row that changes with what is active**. At rest: Albums · Artists · Playlists · Songs · Local. With a type picked: ✕ · that type · its filters (Albums: Owned, Local; Playlists: By me, Saved; Songs: Owned, Local — a saved song is owned when its album is bought). With nothing active the row is "all", so there is no All pill; ✕ or the lit type returns there. It was two rows, the types over the filters, and the second read as more navigation. Local (the listener's own files; it replaced Offline, which muza will not offer) at rest is the cross-source view narrowed to local albums, in the usual grid or list; without it, local albums sit among the catalog ones with a `Local` badge. Local first also offers Albums · Songs as subfilters (a folder arrives as albums and their songs; no local playlists or artists yet), landing on the same state as type-then-Local: ✕ clears both, the lit type comes off alone and returns to the mixed list |
 | Explore | title + avatar + search field; the title steps aside while the field is focused or a query is active; the scope `ToggleGroup` appears under the field once results exist. On the results, **Cancel** and `✕` drop `?q=` and return Explore to rest — they used to only empty the field, so a submitted search had no way back on screen. The desktop `Topbar` field has the same `✕` |
 | Album / Playlist / Artist | a slim back ⇄ `…` bar (the page carries its own `MediaHeader`). Back retraces the path you took and restores the scroll position, in the Topbar too; the fixed `DETAIL_BACK` map only applies to a page opened directly |

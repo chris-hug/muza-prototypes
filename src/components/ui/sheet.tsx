@@ -248,8 +248,12 @@ function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
       // scrollable body when content scrolls underneath it. (Dialog
       // doesn't need this because its body doesn't scroll.)
       className={cn(
+        // 12px gutter on a phone, 24 from 640: the page's own gutter and the
+        // dialog sheet's. It was a flat 24, which cost 48px of a 375px
+        // window and set the sheet in from the page behind it. The body
+        // between header and footer takes the same `px-3 sm:px-6`.
         // gap-0.5 between title and description matches DialogFrame.
-        "flex flex-col gap-0.5 px-6 pt-6 pb-4 shrink-0 border-b border-border/60",
+        "flex flex-col gap-0.5 px-3 sm:px-6 pt-6 pb-4 shrink-0 border-b border-border/60",
         className,
       )}
       {...props}
@@ -264,7 +268,7 @@ function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {
       // Matches Dialog footer chrome — `bg-muted` + `border-t` so the
       // primary action area reads as a distinct surface from the body.
       className={cn(
-        "shrink-0 border-t border-border bg-muted px-6 py-4 flex flex-col gap-2",
+        "shrink-0 border-t border-border bg-muted px-3 sm:px-6 py-4 flex flex-col gap-2",
         className,
       )}
       {...props}

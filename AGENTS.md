@@ -50,23 +50,20 @@ Documentation is part of the change, not a follow-up.
 generated, what is checked, what only a reader can catch. The short version:
 
 ```bash
-npm run check        # everything CI runs: docs · types · build
+npm run check        # everything CI runs: docs · types · build · rendered pages
 ```
 
-That is `check:docs` (behaviour named · contract blocks in step · code obeys
-them · numbers in prose match their source), then types, then the build — the
-same scripts CI calls, so there is one definition of "the gates". `check:docs`
-runs every doc check even when an earlier one is red, and writes what is open
-to `CHECK_TODO.md` as a list to work through. `npm run doc-rules` is the fourth check and is
-advisory, so it is not in `check`: run it during a doc pass.
+One command, one list. It runs the doc checks (behaviour named · contract
+blocks in step · code obeys them · numbers in prose match their source), then
+types, the build, and `check:visual` on that build: every page in Chrome, with
+every menu, sheet and dialog it opens, measured for gutters, label and icon
+position, control heights and hover direction. Every check runs even when an
+earlier one is red, and what is open lands in `CHECK_TODO.md`.
 
-`npm run check:visual` is the one that needs a browser (the dev server and
-Chrome): it measures the rendered page — icon positions, control heights,
-hover direction. Run it after touching a component, a size, or where a
-component is placed; the text checks cannot see any of that. It has no
-default pages: pass the ones being worked on (`npm run check:visual --
-"/?page=…"`), and **ask the user which** rather than guessing — it adds the
-design-system page itself.
+While working on one screen, `npm run check:visual -- "/?page=…"` measures just
+that page on the dev server. A new visual rule goes INTO that script, stated
+about the page and not about a component. `npm run doc-rules` is advisory and
+not in `check`: run it during a doc pass.
 
 **Never edit between the `BEGIN GENERATED` markers in `DESIGN_SYSTEM.md`.** Edit
 the `contract:` line in the page that owns the rule and re-run `npm run

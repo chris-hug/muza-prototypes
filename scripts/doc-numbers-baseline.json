@@ -74,9 +74,6 @@
   "docs/components/media-header.md": {
     "343px": 1
   },
-  "docs/components/mobile-header.md": {
-    "377px": 1
-  },
   "docs/components/multi-select.md": {
     "336px": 1
   },
@@ -97,7 +94,8 @@
   "docs/components/responsive.md": {
     "765px": 1,
     "363px": 1,
-    "781px": 2
+    "781px": 2,
+    "240px": 2
   },
   "docs/components/search.md": {
     "480px": 1
@@ -107,7 +105,8 @@
     "0.01px": 1
   },
   "docs/components/song-list-item.md": {
-    "395px": 1
+    "395px": 1,
+    "240px": 1
   },
   "docs/components/song-rail.md": {
     "5.3px": 1

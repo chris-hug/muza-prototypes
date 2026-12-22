@@ -219,7 +219,7 @@ function StatusFilter({ selected, onChange }: {
             tabIndex={0}
             onClick={() => toggle(s)}
             onKeyDown={e => { if (e.key === "Enter" || e.key === " ") toggle(s) }}
-            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xsmall text-foreground hover:bg-accent transition-colors cursor-default select-none"
+            className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-xsmall text-foreground hover:bg-accent transition-colors cursor-default select-none"
           >
             <Checkbox checked={selected.has(s)} onCheckedChange={() => {}} tabIndex={-1} className="pointer-events-none shrink-0 after:hidden" />
             {STATUS_CONFIG[s].label}
@@ -259,7 +259,7 @@ function ProductTypeFilter({ selected, onChange }: {
             tabIndex={0}
             onClick={() => toggle(t)}
             onKeyDown={e => { if (e.key === "Enter" || e.key === " ") toggle(t) }}
-            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xsmall text-foreground hover:bg-accent transition-colors cursor-default select-none"
+            className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-xsmall text-foreground hover:bg-accent transition-colors cursor-default select-none"
           >
             <Checkbox checked={selected.has(t)} onCheckedChange={() => {}} tabIndex={-1} className="pointer-events-none shrink-0 after:hidden" />
             {t}
@@ -299,7 +299,7 @@ function ProductFilter({ selected, onChange }: {
             tabIndex={0}
             onClick={() => toggle(p)}
             onKeyDown={e => { if (e.key === "Enter" || e.key === " ") toggle(p) }}
-            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xsmall text-foreground hover:bg-accent transition-colors cursor-default select-none"
+            className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-xsmall text-foreground hover:bg-accent transition-colors cursor-default select-none"
           >
             <Checkbox checked={selected.has(p)} onCheckedChange={() => {}} tabIndex={-1} className="pointer-events-none shrink-0 after:hidden" />
             {p}

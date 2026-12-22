@@ -50,14 +50,14 @@ export function SingleSelect<V extends string = string>({
 }: SingleSelectProps<V>) {
   const current = options.find(o => o.value === value)
   const display = label ?? current?.label ?? ""
-  const leadingIcon = icon === undefined ? <ArrowUpDown strokeWidth={1.5} /> : icon
+  const leadingIcon = icon === undefined ? <ArrowUpDown /> : icon
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button variant="outline" className={cn("font-normal", className)} />}>
         {leadingIcon}
         {display}
-        <ChevronDown strokeWidth={1.5} />
+        <ChevronDown />
       </DropdownMenuTrigger>
       <DropdownMenuContent align={align}>
         {options.map(o => (

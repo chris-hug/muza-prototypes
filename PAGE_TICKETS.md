@@ -92,7 +92,7 @@ Other responsive notes:
 > - Live: <https://imjustsittingherelookingatprettycolours.help/>
 > - Source: `HomeView` function in [`app/routes/home.tsx`](https://github.com/chris-hug/muza-prototypes/blob/main/app/routes/home.tsx)
 
-**Uses.** `AnimatedLogo`, `Button`, `CardRail`, `AlbumCard`, `PlaylistCard`, `ArtistCard`.
+**Uses.** `LogoCarousel`, `Button`, `CardRail`, `AlbumCard`, `PlaylistCard`, `ArtistCard`.
 
 **Summary.** Marketing-style landing page for logged-in users —
 hero, call-to-action, then four discovery rails of cards.
@@ -104,13 +104,13 @@ hero, call-to-action, then four discovery rails of cards.
 - Scroll container — single column, `max-w-[1480px] min-[1920px]:max-w-[1716px] mx-auto (two-tier — see Layout patterns above)`.
 
 **Sections.**
-- Hero: wordmark + headline + AnimatedLogo trio.
+- Hero: wordmark + headline + `LogoCarousel` (the animated mark).
 - Body copy: two `text-[clamp(2rem,3vw,4rem)]` paragraphs.
 - CTA: "Join muza now" `Button size="lg"` that navigates to Studio › Music.
 - Four **Pattern B** (CardRail) rails: New Albums, Playlists of the week, Artists of the week, Albums of the week.
 
 **Rules.**
-- AnimatedLogo size is viewport-derived via `useViewportLogoSize` — don't hard-code.
+- `LogoCarousel` size is viewport-derived in CSS (`LOGO_SIZE`, a `clamp()` in `home.tsx`) — don't hard-code, and don't size it from a resize listener.
 - Body paragraphs use `text-[clamp(…)]` not Tailwind text-size classes — copy as-is when cloning the layout.
 
 ### Artist profile
@@ -233,6 +233,8 @@ grid of releases. Entry point to the upload flow.
 
 **Rules.**
 - "Upload music" button opens the global `UploadMusicDialog` (not a route nav).
+- On a phone (below 640) that button reads "Upload on desktop" and opens a notice: uploading is not possible there.
+- On a phone (below 640) the search field takes the row, with one filter icon button at its end. It opens `FilterSheet`: every filter as chips, one section per category (Type, Status, Monetisation, Label, Artist), applied as you tap. The button shows how many values are picked, and the active-filter chips stay under the search.
 - Filter chips, sort, and grid/list state are local — don't URL-back them yet.
 
 ### Upload music dialog

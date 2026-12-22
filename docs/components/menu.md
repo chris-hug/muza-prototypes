@@ -41,8 +41,8 @@ thin wrappers over `@base-ui/react/menu` and exist only for the popup.
 | `DropdownMenuTrigger` | `MenuPrimitive.Trigger` | `SheetTrigger` — the same `render` prop works on both |
 | `DropdownMenuContent` | portal → positioner → popup | `SheetContent side="bottom"` with no ✕, a drag handle and an `sr-only` "Actions" title |
 | `DropdownMenuItem` | `MenuPrimitive.Item` | a `SheetClose` button — tapping runs `onClick` and closes the sheet |
-| `DropdownMenuLabel` | `px-2.5 py-1.5 text-xsmall text-muted-foreground` | `px-3 pt-2 pb-1`, same type |
-| `DropdownMenuSeparator` | `-mx-1 my-1 h-px bg-border` | `my-1 h-px bg-border` (no bleed — the sheet has its own `px-2`) |
+| `DropdownMenuLabel` | `px-2.5 py-1.5 text-xsmall text-muted-foreground` | `px-2 pt-2 pb-1`, same type |
+| `DropdownMenuSeparator` | `-mx-1 my-1 h-px bg-border` | `my-1 h-px bg-border` (no bleed — the sheet has its own `px-1`) |
 | `DropdownMenuGroup`, `…CheckboxItem`, `…RadioGroup`, `…RadioItem`, `…Sub`, `…SubTrigger`, `…SubContent`, `…Shortcut`, `…Portal` | base-ui parts | **no sheet equivalent** — see Open questions |
 
 The mode travels down a `MenuModeContext` (`"dropdown" | "sheet"`) that the
@@ -141,7 +141,7 @@ bottom, swipe **down** to dismiss (`swipeDirection="down"` set on the root, as
 
 ```tsx
 <SheetContent side="bottom" showCloseButton={false}
-  className="rounded-t-[28px] px-2 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] max-h-[80vh]">
+  className="rounded-t-[28px] px-1 pb-[max(12px,env(safe-area-inset-bottom))] max-h-[80svh]">
   <SheetGrabber className="mx-auto mb-2" />                                    {/* drag handle */}
   <SheetTitle className="sr-only">Actions</SheetTitle>
   <div className="flex flex-col overflow-y-auto">{children}</div>
@@ -172,7 +172,7 @@ bottom, swipe **down** to dismiss (`swipeDirection="down"` set on the root, as
   keeps the last row above the home indicator, which is why
   `viewport-fit=cover` is mandatory in the viewport meta — without it the
   `env()` is 0 and the pad is the 12px floor alone.
-- **Rows are tap targets.** `flex w-full items-center gap-3 rounded-xl px-3
+- **Rows are tap targets.** `flex w-full items-center gap-3 rounded-md px-2
   py-3 text-base`, glyphs at `size-5` in `text-muted-foreground`, `active:`
   and `focus-visible:` fill `bg-muted`; hover fills only under
   `[@media(hover:hover)]` so a tap leaves no sticky highlight.
@@ -184,8 +184,9 @@ text-base line      31.5px
 sheet row           ≈ 55.5px  (≥ 44)
 ```
 
-The 12px-class gutter of every phone sheet is here as `px-2` on the content
-plus `px-3` on a row: a glyph sits 20px from the screen edge. The
+The 12px gutter of every phone sheet is here as `px-1` on the content plus
+`px-2` on a row, so the row's fill bleeds into the gutter and its glyph sits on
+the line. The
 cross-cutting sheet rules (`svh`, `--kb`, `viewport-fit`) live in
 [`dialog.md`](dialog.md); this sheet holds no field, so the keyboard budget
 never applies to it.

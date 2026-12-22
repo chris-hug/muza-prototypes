@@ -38,7 +38,7 @@ from the recipe.
 `min-w-44`), so it is the app menu surface: `rounded-xl bg-popover p-1
 shadow-md ring-1 ring-foreground/10`.
 
-**Search band** (`searchable`) — `flex items-center gap-2 px-2.5 py-1.5 mb-1
+**Search band** (`searchable`) — `flex items-center gap-2 px-2 py-1.5 mb-1
 border-b border-border`: a `size-3.5` Search glyph, a `text-xsmall` input with
 `onKeyDown={e => e.stopPropagation()}` so base-ui's typeahead does not eat the
 keystrokes, and a `size-3` ✕ while there is text. The list below gets
@@ -125,7 +125,7 @@ the window, so the 375 chip opens the sheet.
 - Two height caps, three paths: `searchable` sets `max-h-52` on the list; an
   unsearchable list relies on `DropdownMenuContent`'s
   `max-h-(--available-height)`; the sheet on `max-h-[80vh]`.
-- The trigger is `filterTriggerCls` (solid `bg-background`, `pb-px`,
+- The trigger is `filterTriggerCls` (solid `bg-background`, `pb-[3px]`,
   `pl-4 pr-3`) while `SingleSelect` beside it in the same toolbar is
   `Button variant="outline"` (`bg-background/20 backdrop-blur-lg`, `px-[18px]`).
   Two pill recipes on one row (`artist-profile-view.tsx:557–579`).

@@ -181,7 +181,7 @@ function UpNextQueue({
                   onPointerDown={startDrag(i)}
                   className="relative shrink-0 flex size-8 items-center justify-center rounded-md text-muted-foreground touch-none cursor-grab active:cursor-grabbing hover:text-foreground hover:bg-foreground/5 outline-none focus-ring"
                 >
-                  <GripVertical strokeWidth={1.5} className="size-4" />
+                  <GripVertical className="size-4" />
                 </button>
               }
             />
@@ -721,7 +721,7 @@ export function PlayerOverlay({
               {menuItems && (
                 <DropdownMenu>
                   <DropdownMenuTrigger render={<Button variant="outline" size="icon-lg" aria-label="More options" />}>
-                    <MoreVertical strokeWidth={1.5} className="size-5" />
+                    <MoreVertical className="size-5" />
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">{menuItems}</DropdownMenuContent>
                 </DropdownMenu>
@@ -805,7 +805,7 @@ export function PlayerOverlay({
                 onClick={credits ? () => setShowCredits(v => !v) : onInfo}
                 className={cn(showCredits && "text-primary-text")}
               >
-                <Info className="size-5" strokeWidth={1.5} />
+                <Info className="size-5" />
               </Button>
             )}
             <ShareButton
@@ -813,11 +813,11 @@ export function PlayerOverlay({
               size="icon-sm"
               title={track?.title}
               text={track ? `${track.title} — ${track.artist}` : undefined}
-              icon={<Share className="size-5" strokeWidth={1.5} />}
+              icon={<Share className="size-5" />}
             />
             {onRadio && (
               <Button variant="ghost" size="icon-sm" aria-label="Start radio" onClick={onRadio}>
-                <Radio className="size-5" strokeWidth={1.5} />
+                <Radio className="size-5" />
               </Button>
             )}
           </div>

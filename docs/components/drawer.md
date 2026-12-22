@@ -5,6 +5,7 @@ related: [dialog, detail-more-button, footer-nav]
 usage:
   - Cart drawer (topbar 🛒 button) | /
   - Footer tab bar › Studio switcher (bottom sheet) | /
+  - Studio › Music › filters on a phone (bottom sheet) | /?page=Music
 contract:
   - "[touch] **A bottom sheet's top corner is owned by `SIDE_CLASSES.bottom`.** No call site writes it: the value is derived from the control the bar has to hold, so it is stated once, where that arithmetic lives."
   - "[sheet] **An overlay panel does not push content.** A panel opening under a sticky header is out of flow (`absolute inset-x-* top-full z-40`) so it floats over the page instead of displacing it."
@@ -43,13 +44,18 @@ and modals read as one family.
 | `side="right"` / `"left"` | `inset-y-0 h-dvh`, `border-l` / `border-r`; width from `className` | |
 | `side="bottom"` / `"top"` | `inset-x-0 w-dvw`, `border-t` / `border-b`; height from content or `className` | the bottom sheet the "…" menu uses (`rounded-t-2xl` added at the call site) |
 | ✕ | `Button ghost icon-sm` at `absolute top-3 right-3`, on by default (`showCloseButton`). **Bottom sheets: invisible but present** (`sr-only`, shown on keyboard focus) — the grabber is the visible way out; side drawers keep it visible | see [dialog.md](dialog.md), *The ✕ on a phone sheet* — a base-component change |
-| `SheetHeader` | `flex flex-col gap-0.5 px-6 pt-6 pb-4 shrink-0 border-b border-border/60` | the hairline exists because the body scrolls under the header — a `Dialog` body does not, so it has none |
+| `SheetHeader` | `flex flex-col gap-0.5 px-3 sm:px-6 pt-6 pb-4 shrink-0 border-b border-border/60` | the hairline exists because the body scrolls under the header — a `Dialog` body does not, so it has none |
 | `SheetTitle` | `text-large font-medium leading-none text-foreground` | the style the dialog frames use for their titles |
 | `SheetDescription` | `text-small text-muted-foreground` | |
-| `SheetFooter` | `shrink-0 border-t border-border bg-muted px-6 py-4 flex flex-col gap-2` | the dialog footer's chrome: the action band reads as its own surface |
+| `SheetFooter` | `shrink-0 border-t border-border bg-muted px-3 sm:px-6 py-4 flex flex-col gap-2` | the dialog footer's chrome: the action band reads as its own surface |
 
 The body is whatever you put between header and footer — give it `flex-1
-overflow-y-auto` and its own padding.
+overflow-y-auto` and the same gutter, `px-3 sm:px-6`.
+
+Header and footer were a flat 24px, which set a sheet in from the page behind
+it. The rule they broke is not a sheet rule: [one line for every
+surface](responsive.md). A list of rows with their own hover fill reaches that
+line as `px-1` plus the row's `px-2`.
 
 ## Dialogs arrive here too
 
@@ -129,8 +135,11 @@ fighting the corner.
 
 Where it is used: the **cart** (`cart-drawer.tsx`, `side="right"`, `w-full
 max-w-[640px] p-0 gap-0`), the **Studio switcher** in the footer tab bar
-(`footer-nav.tsx`, `side="bottom" rounded-t-2xl`), and the phone surface of
-[Detail Menu](detail-more-button.md) (`side="bottom"`).
+(`footer-nav.tsx`, `side="bottom"`), the phone surface of
+[Detail Menu](detail-more-button.md) (`side="bottom"`), and the **filter
+sheet** (`filter-sheet.tsx`, `side="bottom" max-h-[85svh]`), which stands in for a
+filter toolbar on a phone: one section of chips per category, applied as you
+tap, and a closing button that says what is left ("Show 12 releases").
 
 **So does the backdrop, and it follows the swipe.** Its opacity is
 `calc(1 - var(--drawer-swipe-progress, 0))` — declared in `app.css`, NOT as a

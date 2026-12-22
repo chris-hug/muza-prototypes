@@ -12,7 +12,7 @@
  * surface as the bottom FooterNav.
  *
  * Variants:
- *   · Home                         → title + avatar
+ *   · Home                         → logo + avatar
  *   · Albums/Artists/Playlists/Songs → "Library" + add/search + tabs
  *   · Explore                      → "Explore" + search (focus → scope
  *                                     toggle, Enter → result filters)
@@ -42,6 +42,7 @@ import { useLibraryFilter } from "@/lib/use-library-filter"
 import { useLibraryStatus } from "@/lib/use-library-status"
 import { useCreatePlaylist } from "@/lib/create-playlist-context"
 import { ProfileMenu } from "@/components/app/topbar"
+import { LogoHorizontalAnimated } from "@/components/app/logo-animated"
 import { useSearchParams } from "react-router"
 import { getRailList } from "@/lib/rail-list"
 
@@ -105,7 +106,11 @@ export function MobileAppHeader({ activeNav, onNavChange, onBack }: MobileAppHea
   if (activeNav === "Home") {
     return (
       <MobileHeader>
-        <MobileTitleRow title="Home" trailing={<Avatar />} />
+        {/* The brand instead of the word "Home": there is no sidebar on a
+            phone, so this is the only place the logo lives in the chrome.
+            The lit tab below already says which page this is. It mounts with
+            the page, so the mark spins once each time Home is opened. */}
+        <MobileTitleRow title="Home" logo={<LogoHorizontalAnimated height={24} />} trailing={<Avatar />} />
       </MobileHeader>
     )
   }
@@ -188,11 +193,13 @@ function DetailHeader({ onBack }: { onBack?: () => void }) {
            dark cover they go light (wrap row in `.dark`), over a light one
            they stay dark. Once the bar collapses to light frosted glass we
            always use dark icons. Same size / position throughout — only
-           the colour adapts. */}
+           the colour adapts.
+           `-mx-2` is the glyph's inset in its 32px button, so the ARROW
+           starts on the page's 12px line, not the invisible button. */}
       {(() => {
         const overDarkCover = lum === "dark" && !scrolled
         return (
-          <div className={cn("flex items-center justify-between gap-2 min-h-8 -mx-1", overDarkCover && "dark")}>
+          <div className={cn("flex items-center justify-between gap-2 min-h-8 -mx-2", overDarkCover && "dark")}>
             <Button variant="ghost" size="icon-sm" aria-label="Back" onClick={onBack} className="shrink-0">
               <ChevronLeft />
             </Button>

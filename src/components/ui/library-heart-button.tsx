@@ -35,7 +35,6 @@ interface LibraryHeartButtonProps {
   size?:    ButtonSize
   className?:     string
   iconClassName?: string
-  strokeWidth?:   number
   /** Stop the click from bubbling (e.g. inside a clickable row / mini-bar).
    *  Defaults to true. */
   stopPropagation?: boolean
@@ -47,7 +46,6 @@ export function LibraryHeartButton({
   size = "icon",
   className,
   iconClassName,
-  strokeWidth = 1.5,
   stopPropagation = true,
 }: LibraryHeartButtonProps) {
   const library = useUserLibrary()
@@ -106,7 +104,6 @@ export function LibraryHeartButton({
       >
         <Heart
           key={`heart-${tick}`}
-          strokeWidth={strokeWidth}
           className={cn(
             tick > 0 && "animate-heart-pop",
             active && "fill-primary-text text-primary-text",

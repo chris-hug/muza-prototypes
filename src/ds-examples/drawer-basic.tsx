@@ -30,7 +30,7 @@ export default function DrawerBasicExample() {
                 direction, focus trapping, scroll lock, and snap points.
               </SheetDescription>
             </SheetHeader>
-            <div className="flex-1 overflow-y-auto px-6 py-4 text-small text-muted-foreground">
+            <div className="flex-1 overflow-y-auto px-3 sm:px-6 py-4 text-small text-muted-foreground">
               <p>
                 The body scrolls independently of the header and footer.
                 Try dragging towards the {side} edge to dismiss.

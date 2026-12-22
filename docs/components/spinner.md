@@ -65,7 +65,7 @@ is "loading", unmounting it is "done".
 ## Open questions
 
 - The old design-system section's comment described the Spinner as "the muza
-  brand animation (`PlayingWave`) — the same dot carousel as the now-playing
+  brand animation (`PlayingWave`) — the same turning mark as the now-playing
   indicator" · the source is a plain rotating arc (`spinner.tsx:4–9`,
   `:26–37`) and imports nothing from the player. Either the comment predates
   a redesign, or the intent to reuse the brand mark was never built.

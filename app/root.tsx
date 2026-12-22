@@ -1,5 +1,6 @@
 import { Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
 import type { LinksFunction } from "react-router";
+import { LucideProvider } from "lucide-react";
 import { ThemeProvider } from "@/components/app/theme-provider";
 import { ToastProvider, ToastViewport } from "@/components/ui/toast";
 import { usePressRipple } from "@/lib/use-press-ripple";
@@ -47,10 +48,16 @@ export default function App() {
 
   return (
     <ThemeProvider>
-      <ToastProvider>
-        <Outlet />
-        <ToastViewport />
-      </ToastProvider>
+      {/* The one place an icon's weight is set. Lucide draws at 2 unless told
+          otherwise, and it was told so by hand at some twenty call sites; the
+          Info button was not one of them and sat heavier than the heart beside
+          it. `conformance` (ds/icon-stroke) refuses a second value. */}
+      <LucideProvider strokeWidth={1.5}>
+        <ToastProvider>
+          <Outlet />
+          <ToastViewport />
+        </ToastProvider>
+      </LucideProvider>
     </ThemeProvider>
   );
 }

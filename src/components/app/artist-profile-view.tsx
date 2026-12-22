@@ -399,8 +399,8 @@ function ArtistProfilePage({ profile }: { profile: ArtistProfile }) {
                 }}
                 className="shrink-0"
               >
-                <Toggle value="grid" aria-label="Grid view"><LayoutGrid strokeWidth={1.5} /></Toggle>
-                <Toggle value="list" aria-label="Table view"><TableIcon strokeWidth={1.5} /></Toggle>
+                <Toggle value="grid" aria-label="Grid view"><LayoutGrid /></Toggle>
+                <Toggle value="list" aria-label="Table view"><TableIcon /></Toggle>
               </ToggleGroup>
             </div>
             {shopView === "grid" ? (
@@ -681,12 +681,12 @@ function DiscographyView({
           }}
         >
           <Toggle value="grid" aria-label="Grid view">
-            <LayoutGrid strokeWidth={1.5} />
+            <LayoutGrid />
           </Toggle>
           <Toggle value="list" aria-label="Table view">
             {/* A table icon: both "list" views on the artist page are
                  tables with column heads, not lists of rows. */}
-            <TableIcon strokeWidth={1.5} />
+            <TableIcon />
           </Toggle>
         </ToggleGroup>
         </div>

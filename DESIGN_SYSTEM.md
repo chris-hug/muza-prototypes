@@ -795,13 +795,19 @@ size.
 
 ---
 
-## Icons — the ones that are fixed
+## Icons — one weight, and the ones that are fixed
 
 > **Contract, sourced here.** Sourced here — one decision about one mark, deliberately not projected.
 
 *Not generated, and deliberately so: this is one decision about one mark, not
 a subject with a page behind it. A `contract:` block would be a page created
 to satisfy a script.*
+
+**One stroke weight: 1.5, set once** by `LucideProvider` in
+[`app/root.tsx`](app/root.tsx). No icon carries a `strokeWidth`, not even the
+right one, and a state is never a heavier icon. `npm run conformance`
+(`ds/icon-stroke`) fails on any that does. It used to be written per icon, and
+every forgotten one fell back to Lucide's 2.
 
 Most icons are Lucide, picked per context. Two are **not** free choices:
 
@@ -964,8 +970,9 @@ different size, reach for the `size` prop, never a type class.
 
 **The 2px lift.** Founders Grotesk sits low in its em box, so symmetric padding
 leaves the text visually below centre in a 40px pill. 6/10 raises it by 2px to
-the optical centre. The same nudge appears as `pb-px` on `Button`, `Tabs`,
-`Chip` and `Badge` — and `FilterButton` documents why a chip does *not* take it.
+the optical centre. That is a FIELD's lift. A button's label has a smaller one
+per height, `CONTROL_LABEL_LIFT`, shared by `Button`, `Chip`, `Toggle`, `Tabs`
+and `FilterButton`; `npm run check:visual` compares them on the page.
 
 **A glyph in a lifted control: one inset, one nudge, from `lib/control-size`.**
 A chevron, a search or a calendar icon on a pill's edge takes
@@ -1277,6 +1284,8 @@ Phones are the default surface for the player, so gesture handling is a first-cl
 **Gate a different RENDER on the window, never on `hover:`.** The headless preview reports `hover: hover` at phone width and hybrid laptops do too, so a hover-gated sheet simply never appears there. `hover:` is for cosmetic show/hide only. → [responsive.md](docs/components/responsive.md)
 
 **Name a box container.** An unnamed `@container` binds to whatever ancestor is nearest, which is how the player overlay ended up measuring a 1400px (= 1480 − 2 × 40) page wrapper instead of itself. → [responsive.md](docs/components/responsive.md)
+
+**One line for every surface.** On a phone whatever fills the window's width — page, sheet, dialog, menu, and anything added later — starts its content on `--page-px`. No component has a gutter of its own to document; `npm run check:visual` measures the line on whatever is on screen. → [responsive.md](docs/components/responsive.md)
 
 <!-- END GENERATED: width-contract -->
 

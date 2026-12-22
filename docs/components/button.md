@@ -189,9 +189,9 @@ Every variant and size sits on this string; each part is doing something.
   Bottom padding shifts a centred child up by half its value, so 3px buys 1px
   of lift. 2px was tried and read too high — the descenders drag the eye back
   down. The `link` variant sheds its height and spells the same 3px out as
-  four sides, so its label sits on the pills' baseline exactly. Tabs, Chip,
-  Badge and FilterButton carry the base `pb-px` and name Button as the recipe
-  they copy.
+  four sides, so its label sits on the pills' baseline exactly. The value per
+  height is `CONTROL_LABEL_LIFT` in `lib/control-size`; Chip, Toggle, Tabs and
+  FilterButton take the same one.
 - **`state-fade`**, not `transition-all`. The shared utility (app.css) eases
   `color, background-color, border-color, outline-color, opacity` on
   `cubic-bezier(0.2,0,0,1)`, 440ms in and 100ms out — the same fade every
@@ -222,9 +222,7 @@ Every variant and size sits on this string; each part is doing something.
   50%. 50 is the one disabled opacity in the app: Input, Select, DatePicker,
   Tabs and the menu items all use it, and Button's former `opacity-45` was
   unified to match so a disabled button next to a disabled field fades by the
-  same amount. The fade is an opacity *animation*, which is why `PlayingWave`
-  must not be mounted inside a Button: Chromium resamples its compositing
-  layer on every ancestor opacity change and the wave smears.
+  same amount.
 - **A FILLED variant does not fade — it changes colour** (`.disabled-solid`,
   on `default`, `secondary` and `destructive`). Opacity is a property of the
   stack, not of the button: it makes the pill translucent, and what that looks
@@ -324,17 +322,17 @@ and the doc, not about the frame.
 |---|---|---|
 | `variant` | `default` | `search-results-view` · `settings-view` · `media-header` |
 | `variant` | `secondary` | `upload-music-dialog` ×6 · `product-dialog` ×3 · `order-detail-view` ×2 · `toast` ×2 · `home` · `studio-music` · +7 more |
-| `variant` | `outline` | `settings-view` ×10 · `media-header` ×8 · `cart-drawer` ×4 · `playlist-edit-drawer` ×4 · `purchases-view` ×4 · `purchase-album-dialog` ×3 · +28 more |
+| `variant` | `outline` | `settings-view` ×10 · `media-header` ×8 · `cart-drawer` ×4 · `playlist-edit-drawer` ×4 · `purchases-view` ×4 · `purchase-album-dialog` ×3 · +29 more |
 | `variant` | `outline-primary` | `media-header` ×2 |
-| `variant` | `ghost` | `upload-music-dialog` ×8 · `vinyl-create-listing` ×8 · `player-overlay` ×7 · `song-list-item` ×6 · `media-list-table` ×5 · `shipping-zone-editor` ×5 · +35 more |
+| `variant` | `ghost` | `upload-music-dialog` ×8 · `vinyl-create-listing` ×8 · `player-overlay` ×7 · `song-list-item` ×6 · `media-list-table` ×5 · `shipping-zone-editor` ×5 · +36 more |
 | `variant` | `link` | `manage-v2` ×2 · `manage-view` ×2 |
 | `variant` | `destructive` | `manage-v2` · `refund-flow` · `alert-dialog` |
 | `size` | `default` | *no call site* |
-| `size` | `sm` | `settings-view` ×12 · `shop-settings-view` ×6 · `vinyl-create-listing` ×6 · `token-editor` ×6 · `upload-music-dialog` ×4 · `design-system` ×3 · +26 more |
-| `size` | `lg` | `upload-music-dialog` ×10 · `subscription-dialogs` ×7 · `cart-drawer` ×6 · `purchase-album-dialog` ×5 · `media-header` ×5 · `manage-v2` ×4 · +22 more |
-| `size` | `icon` | `upload-music-dialog` ×6 · `playlist-edit-drawer` ×3 · `design-system` ×2 · `add-music-dialog` · `add-to-playlist-dialog` · `create-playlist-dialog` · +5 more |
+| `size` | `sm` | `settings-view` ×12 · `shop-settings-view` ×6 · `vinyl-create-listing` ×6 · `token-editor` ×6 · `upload-music-dialog` ×4 · `design-system` ×3 · +27 more |
+| `size` | `lg` | `upload-music-dialog` ×10 · `subscription-dialogs` ×7 · `cart-drawer` ×6 · `purchase-album-dialog` ×5 · `media-header` ×5 · `manage-v2` ×4 · +23 more |
+| `size` | `icon` | `upload-music-dialog` ×6 · `playlist-edit-drawer` ×3 · `design-system` ×2 · `add-music-dialog` · `add-to-playlist-dialog` · `create-playlist-dialog` · +6 more |
 | `size` | `icon-sm` | `song-list-item` ×6 · `player-overlay` ×5 · `media-list-table` ×4 · `order-detail-view` ×3 · `card-rail` ×2 · `product-dialog` ×2 · +24 more |
-| `size` | `icon-lg` | `media-header` ×6 · `search-results-view` · `settings-view` · `studio-music` · `upload-music-dialog` · `vinyl-create-listing` · +1 more |
+| `size` | `icon-lg` | `media-header` ×6 · `search-results-view` · `settings-view` · `upload-music-dialog` · `vinyl-create-listing` · `player-overlay` |
 
 Counted where the value is written out at a call site; a component left at its default is not listed.
 

@@ -243,7 +243,7 @@ function VolumeControl({
             !open && "hover:bg-accent",
           )}
         >
-          <Volume2 className="size-5 text-foreground" strokeWidth={1.5} />
+          <Volume2 className="size-5 text-foreground" />
         </div>
       </div>
     </div>

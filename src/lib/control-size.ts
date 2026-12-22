@@ -66,6 +66,24 @@ export const CONTROL_PAD_Y: Record<ControlSize, string> = {
 }
 
 /*
+ * The same lift for a BUTTON's label, per height.
+ *
+ * A button centres its label with flex, so bottom padding moves it by half:
+ * 3px is 1px up at 40, 1px is half a pixel at 32 and 48. The reasoning and
+ * the measurements are in `button.tsx`.
+ *
+ * It lives here because it was written out per component, and Chip, Toggle,
+ * Tabs and FilterButton each had the 32px value on a 40px box: their labels
+ * sat 1 to 1.5px below the Button beside them. `check:visual` (label/line)
+ * now compares every button of one height on the page.
+ */
+export const CONTROL_LABEL_LIFT: Record<ControlSize, string> = {
+  sm: "pb-px",
+  default: "pb-[3px]",
+  lg: "pb-px",
+}
+
+/*
  * A glyph on the edge of a pill — a chevron, a search or calendar icon.
  *
  * INSET. Tighter than text at the same step (a glyph is not a word), and it

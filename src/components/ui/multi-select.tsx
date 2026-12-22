@@ -100,7 +100,7 @@ export function MultiSelect({
 
       <DropdownMenuContent align="start" className={minWidth}>
         {searchable && (
-          <div className="flex items-center gap-2 px-2.5 py-1.5 mb-1 border-b border-border">
+          <div className="flex items-center gap-2 px-2 py-1.5 mb-1 border-b border-border">
             <Search className="size-3.5 text-muted-foreground shrink-0" />
             <input
               ref={searchRef}
