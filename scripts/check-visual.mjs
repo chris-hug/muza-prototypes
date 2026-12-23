@@ -123,6 +123,9 @@ catch (e) { console.log(`check-visual: could not start Google Chrome — ${Strin
    Mac), so the wider limit still catches it. A glyph that is too HIGH shows up
    on a Mac first. */
 const GLYPH_OFF = process.platform === "linux" ? 0.85 : 0.6
+/* The same half pixel for a field's text: 0.99 above the middle on a Mac, 1.5
+   on Linux, for every field alike. The mistake is 2px on a Mac, 2.5 there. */
+const FIELD_OFF = process.platform === "linux" ? 1.6 : 1.1
 
 /* Several pages at a time, both widths at once: most of a page's time is
    waiting for a fade. Bounded by the machine, so it cannot be swamped. */
@@ -397,7 +400,7 @@ const wide = pool(PAGES, { width: 1280, height: 900 }, async (page, path) => {
   // 1px is the lift itself (`CONTROL_PAD_Y`), as a 1x screen rounds it.
   for (const f of m.fields) {
     stats.fields++
-    if (Math.abs(f.off) > 1.1) add("field/line", path, `${f.name} — text ${Math.abs(f.off)}px ${f.off > 0 ? "below" : "above"} the middle of its field`)
+    if (Math.abs(f.off) > FIELD_OFF) add("field/line", path, `${f.name} — text ${Math.abs(f.off)}px ${f.off > 0 ? "below" : "above"} the middle of its field`)
   }
   for (const l of m.labels) labels.push({ ...l, path })
   for (const s of m.sizes) {
