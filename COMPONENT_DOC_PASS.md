@@ -259,9 +259,7 @@ load, never from a hand-typed constant.
 | `id` | `<Section>` | the dasherised form; it is the key that ties doc, status and source together |
 | `title` | `<Section>` | display name |
 | `usage` | **the doc's frontmatter** | the "Used in:" list. Lives with the rest of the component's prose, so it is coupled to the doc like everything else. The `usage` prop on `<Section>` remains only as a deliberate override. **Always answer this** — see below |
-| `status` | `ds-status.ts` (`SECTION_STATUS_BY_ID`) | `new` / `updated` / `concept`. Editorial, hand-set, frozen within a release. Pass the prop only as a deliberate deviation |
-| `phase` | `<Section>` | `2` marks the Shop / Products experience — not in the day-one build |
-| source + "Changed" date | `ds-sources.ts` | map the section id to the file that backs it; the date is derived from `git log` at build time and maintains itself forever. Set once per component |
+| source + "Changed" date | `ds-sources.ts` | map the section id to the file that backs it. The date, the commit subject in its tooltip and the link to the diff come from `git log` at build time. A section that is only part of its file also needs an entry in `SECTION_PART`. Set once per component |
 
 **B · The `Example` frame**
 

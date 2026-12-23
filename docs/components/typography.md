@@ -1,6 +1,5 @@
 ---
 title: Typography
-status: new
 source: app/app.css
 related: [colors, responsive, button, badge, items]
 usage:

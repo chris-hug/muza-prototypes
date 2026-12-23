@@ -230,12 +230,16 @@ function CollapsedGroupFlyout({
 const MIN_W = 208
 const MAX_W = Math.round(208 * 1.4) // 291px — 40% wider
 
-/* `?embed=1` — set by the prototyper's Product frame. Read here rather than
-   threaded as a prop: it is a fact about the WINDOW, not about this component,
-   and every consumer of the sidebar would otherwise have to pass it along. */
+/* `?embed=1` — set by the design-system shell's App frame. Read here rather
+   than threaded as a prop: it is a fact about the WINDOW, not about this
+   component, and every consumer of the sidebar would otherwise have to pass it
+   along. Read ONCE, for the same reason: some navigations (the back chevron)
+   replace the whole query string and drop the flag, and the window is still
+   framed. */
 function useEmbedded() {
   const [params] = useSearchParams()
-  return params.get("embed") === "1"
+  const [embedded] = useState(() => params.get("embed") === "1")
+  return embedded
 }
 
 export function Sidebar({
@@ -324,8 +328,9 @@ export function Sidebar({
 
         {/* Logo — collapsed mark nudged up (`-mt-1.5`) so it reads as
              vertically centred against the 54px topbar's search text, and
-             shrunk to ~98% (h-7 → h-[27px]). */}
-        <div className={cn("mb-6 flex items-center", collapsed ? "justify-center -mt-1.5" : "px-1")}>
+             shrunk to ~98% (h-7 → h-[27px]).
+             Expanded, 13px puts the mark on the nav icons' left edge. */}
+        <div className={cn("mb-6 flex items-center", collapsed ? "justify-center -mt-1.5" : "pl-[13px] pr-1")}>
           {collapsed
             ? <LogoMarkAnimated height={27} spinKey={currentActive} className="text-foreground" />
             : <LogoHorizontalAnimated height={22} spinKey={currentActive} />
@@ -450,8 +455,8 @@ export function Sidebar({
                   {/* Design system — lives as the first "playlist" entry
                        (moved out of the top bar). Routes to the DS view.
                        
-                       Hidden when the product is EMBEDDED: the prototyper's
-                       Product tab renders the app in an iframe, and this entry
+                       Hidden when the product is EMBEDDED: the shell's
+                       App view renders the app in an iframe, and this entry
                        would open a prototyper inside it — then another inside
                        that one. The way out of a loop is not to offer the
                        door. */}

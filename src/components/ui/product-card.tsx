@@ -23,6 +23,8 @@
  * area sits flush at the top; text + button stack below with the
  * spec'd 12px horizontal padding. The "Add to cart" button is a
  * full-width pill using the design-system Secondary variant.
+ *
+ * `layout="row"` puts the same facts side by side: the album page's list.
  */
 
 import { ShoppingCart } from "lucide-react"
@@ -60,18 +62,93 @@ export interface ProductCardProps {
   /** Buying is off — the shop is paused (lib/shop-status). The pill stays,
    *  so a row of cards keeps its shape, but does not take an order. */
   addDisabled?: boolean
+  /** `"tile"` — the vertical card for grids and rails. `"row"` — the same
+   *  facts side by side, as wide as its column: for a list of one or two,
+   *  where a tile leaves the rest of its line empty. */
+  layout?:      "tile" | "row"
   className?: string
 }
 
 export function ProductCard({
   cover, images, title, price, priceLabel = "or more", badge, compareAt, discount, isNew,
-  onClick, onAddToCart, addDisabled = false, className,
+  onClick, onAddToCart, addDisabled = false, layout = "tile", className,
 }: ProductCardProps) {
   const coarse = useCoarsePointer()
   const stop = (fn?: () => void) => (e: React.MouseEvent) => {
     e.stopPropagation()
     fn?.()
   }
+
+  const add = (
+    <Button
+      variant="secondary"
+      size="sm"
+      onClick={stop(onAddToCart)}
+      disabled={addDisabled}
+      className={layout === "row" ? "w-full @min-[480px]/row:w-auto" : "w-full"}
+    >
+      <ShoppingCart />
+      Add to cart
+    </Button>
+  )
+
+  if (layout === "row") return (
+    // The wrapper is the container: the row steps by its own width, since it
+    // fills whatever column it is put in.
+    <div className={cn("@container/row min-w-0", className)}>
+      <div
+        onClick={onClick}
+        className={cn(
+          "group/product flex flex-wrap items-start gap-3 rounded-2xl border border-border bg-background p-3 @min-[480px]/row:flex-nowrap @min-[480px]/row:items-center @min-[480px]/row:gap-4",
+          onClick && "cursor-pointer",
+        )}
+      >
+        {/* Square, and 2px corners inside a 16px card with 12px of padding:
+             concentric, and the corner every artwork has. */}
+        <div className="relative size-20 shrink-0 overflow-hidden rounded-xs bg-accent @min-[480px]/row:size-24">
+          <img
+            src={cover}
+            alt=""
+            draggable={false}
+            style={cropStyle(images?.[0]?.crop)}
+            className="size-full rounded-xs object-cover art-edge"
+          />
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          {coarse ? (
+            <p className="text-small font-normal leading-5 text-foreground line-clamp-2 pb-[6px] -mb-[6px]">{title}</p>
+          ) : (
+            <button
+              type="button"
+              onClick={stop(onClick)}
+              className="self-start text-small font-normal leading-5 text-foreground text-left line-clamp-2 link-underline pb-[6px] -mb-[6px] outline-none cursor-pointer"
+            >
+              {title}
+            </button>
+          )}
+          <div className="flex flex-wrap items-baseline gap-x-1 text-small leading-5">
+            <span className="font-medium text-foreground">{price}</span>
+            {compareAt && (
+              <span className="text-xsmall font-normal text-muted-foreground line-through">{compareAt}</span>
+            )}
+            {priceLabel && (
+              <span className="text-xsmall font-normal text-muted-foreground">{priceLabel}</span>
+            )}
+          </div>
+          {/* The flags join the category here: on an 80px picture they would
+               cover the picture. */}
+          {(badge || isNew || discount) && (
+            <div className="flex flex-wrap gap-1.5">
+              {badge && <Badge variant="secondary">{badge}</Badge>}
+              {isNew && <Badge variant="outline" className="text-foreground">New</Badge>}
+              {discount && <Badge variant="new">{discount}</Badge>}
+            </div>
+          )}
+        </div>
+        {onAddToCart && <div className="w-full @min-[480px]/row:w-auto">{add}</div>}
+      </div>
+    </div>
+  )
 
   return (
     <div
@@ -168,16 +245,7 @@ export function ProductCard({
       {/* `mt-auto`: the one bottom-aligned part, so the pills of a row
            line up however tall each card's text is. */}
       <div className="mt-auto p-3">
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={stop(onAddToCart)}
-          disabled={addDisabled}
-          className="w-full"
-        >
-          <ShoppingCart />
-          Add to cart
-        </Button>
+        {add}
       </div>
     </div>
   )

@@ -254,10 +254,12 @@ function LineRow({ line }: { line: CartLine }) {
         draggable={false}
       />
 
-        {/* Title row + trash on the right end */}
+        {/* Title row + trash on the right end. The capitals and the trash icon
+             start on the picture's top edge: `text-box` trims the title's line
+             box, `-mt-2` takes the icon button's own padding out. */}
         <div className="flex items-start gap-2">
           <div className="flex-1 min-w-0 flex flex-col gap-1">
-            <p className="text-small text-foreground leading-snug">
+            <p className="text-small text-foreground leading-snug [text-box:trim-start_cap_alphabetic]">
               {line.productTitle}
             </p>
             {blocked ? (
@@ -271,6 +273,7 @@ function LineRow({ line }: { line: CartLine }) {
           <Button
             variant="ghost"
             size="icon-sm"
+            className="-mt-2"
             aria-label={`Remove ${line.productTitle}`}
             onClick={() => cart.remove(line.id)}
           >
@@ -594,7 +597,9 @@ function PromoCode() {
 
   if (!asked) {
     return (
-      <Button variant="ghost" size="sm" className="self-start" onClick={() => setAsked(true)}>
+      // `-ml-3.5` is the button's own padding: without a fill at rest, its icon
+      // is what lines up with the column.
+      <Button variant="ghost" size="sm" className="self-start -ml-3.5" onClick={() => setAsked(true)}>
         <Tag className="size-4" />
         Add promo code
       </Button>

@@ -27,8 +27,8 @@ borderless badge are the same height and a row of mixed badges aligns.
 
 | `variant` | Fill / ink | Use it for |
 |---|---|---|
-| `secondary` (default) | `bg-muted text-foreground border-border` | a content-type label; the Phase 2 flag on the design-system page |
-| `outline` | `bg-background/50 backdrop-blur-[8px] border-border text-muted-foreground` — glass | a status label over artwork; "Not used yet" on the design-system page |
+| `secondary` (default) | `bg-muted text-foreground border-border` | a content-type label |
+| `outline` | `bg-background/50 backdrop-blur-[8px] border-border text-muted-foreground` — glass | a status label over artwork |
 | `primary` | `bg-primary text-primary-foreground border-primary` | active pill chrome; loud — no call site today |
 | `success` | a saturated mint fill with dark ink | "Beta" / "Recommended"; no call site today |
 | `new` / `updated` | pale tint + dark ink in light mode, flipped in dark (the `user-avatar` palette's Mint and Honey). Mint is exported as `BADGE_MINT` and is the one green for every "good" state: a sale, an order Delivered, a full match in the upload dialog. Tailwind's `green-*` was a second green with no place in the palette | the design-system page's section flags — `Section` in `home.tsx` |
@@ -118,8 +118,8 @@ name plus an "Artist" badge).
 ## Usage
 
 ```tsx
-<Badge>Phase 2 · Shop</Badge>                       // secondary · square
-<Badge variant="outline">Not used yet</Badge>
+<Badge>Vinyl</Badge>                                // secondary · square
+<Badge variant="outline">Draft</Badge>
 <Badge variant="new">New</Badge>
 <Badge shape="pill" variant="count">{n}</Badge>     // inside a Chip — Chip does this for you via `count`
 <ContentTypeBadge type={release.type} />
@@ -150,12 +150,12 @@ handler).
 
 | Prop | Value | Passed in |
 |---|---|---|
-| `variant` | `secondary` | `artist-profile-view` ×3 · `vinyl-create-listing` ×2 · `local-badge` ×2 · `design-system` · `home` · `research-credits` · +6 more |
-| `variant` | `outline` | `home` · `product-card` |
+| `variant` | `secondary` | `artist-profile-view` ×3 · `vinyl-create-listing` ×2 · `local-badge` ×2 · `product-card` ×2 · `research-credits` · `product-type-badge` · +4 more |
+| `variant` | `outline` | `product-card` ×2 |
 | `variant` | `primary` | *no call site* |
 | `variant` | `success` | *no call site* |
-| `variant` | `new` | `design-system` · `home` · `artist-profile-view` · `product-dialog` · `shipping-zone-editor` · `studio-music` · +1 more |
-| `variant` | `updated` | `shipping-zone-editor` ×2 · `design-system` · `home` |
+| `variant` | `new` | `product-card` ×2 · `artist-profile-view` · `product-dialog` · `shipping-zone-editor` · `studio-music` |
+| `variant` | `updated` | `shipping-zone-editor` ×2 |
 | `variant` | `count` | `shop-view` · `chip` |
 | `variant` | `inverse` | `filter-sheet` · `topbar` · `filter-button` |
 | `variant` | `destructive` | *no call site* |

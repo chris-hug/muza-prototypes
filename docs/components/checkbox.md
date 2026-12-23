@@ -48,7 +48,7 @@ radio. The corner is pinned so it cannot follow the radius scale.
 
 ```tsx
 <div className="flex items-start gap-2.5">
-  <Checkbox id={id} className="mt-0.5" {...props} />
+  <Checkbox id={id} className="mt-1.5" {...props} />
   <div className="flex flex-col gap-0.5">
     <label htmlFor={id} className="text-small font-normal text-foreground leading-snug cursor-pointer …">{label}</label>
     {description && <p className="text-xsmall text-muted-foreground leading-snug">{description}</p>}
@@ -56,7 +56,7 @@ radio. The corner is pinned so it cannot follow the radius scale.
 </div>
 ```
 
-`items-start` + `mt-0.5` puts the mark on the label's first line, so a
+`items-start` + `mt-1.5` centres the mark on the label's first line, so a
 two-line description does not drag it to the middle. Settings builds the
 radio equivalent by hand — `RadioRow` in `settings-view.tsx:383–391`: a
 `<label>` wrapping the item (`mt-1`) and a `text-small font-medium` title over
@@ -149,7 +149,7 @@ lands on the title or the padding.
   `group/field` ancestor; nothing under `src/` sets one (grep), and
   `RadioGroupItem` does not carry the rule.
 - Two label recipes for the same row: `CheckboxField` at `gap-2.5`,
-  `mt-0.5`, `font-normal` (`checkbox.tsx:79–86`); Settings' `RadioRow` at
+  `mt-1.5`, `font-normal` (`checkbox.tsx:79–86`); Settings' `RadioRow` at
   `gap-3`, `mt-1`, `font-medium` (`settings-view.tsx:384–388`). Which is the
   design?
 - The hit area is 40 × 32 (`after:-inset-x-3 after:-inset-y-2`) · every row

@@ -1,6 +1,5 @@
 ---
 title: Card Rail
-status: updated
 source: src/components/app/card-rail.tsx
 related: [responsive, album-card, song-rail]
 usage:

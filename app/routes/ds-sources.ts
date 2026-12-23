@@ -2,8 +2,8 @@
  * Design-system section → source file map.
  *
  * Purely STRUCTURAL: maps each DS section id to the file that backs
- * it, so `vite.config.ts` can run `git log -1 -- <file>` at build and
- * derive a real "last changed" date per component (injected as
+ * it, so `vite.config.ts` can ask git at build for the last commit that
+ * touched it: date, subject and a link to the diff (injected as
  * `__SECTION_LAST_CHANGED__`). This is set-once-per-component wiring —
  * NOT date maintenance. Dates auto-update forever from git history.
  *
@@ -12,8 +12,8 @@
  * "changed" date (graceful) — add a path here to light one up.
  *
  * Token sections (Colors, Typography) point at the stylesheet that
- * defines them. Composite sections (List Table) can share a file with
- * their parent (Table).
+ * defines them. A section that is only PART of its file also needs an entry
+ * in `SECTION_PART` below, or it takes the date of its neighbours.
  */
 export const SECTION_SOURCE: Record<string, string> = {
   // Foundations
@@ -22,6 +22,7 @@ export const SECTION_SOURCE: Record<string, string> = {
 
   // Controls
   button:        "src/components/ui/button.tsx",
+  "split-button": "src/components/ui/split-button.tsx",
   toggle:        "src/components/ui/toggle.tsx",
   togglegroup:   "src/components/ui/toggle-group.tsx",
   toolbar:       "src/components/ui/toolbar.tsx",
@@ -39,9 +40,11 @@ export const SECTION_SOURCE: Record<string, string> = {
   combobox:      "src/components/ui/combobox.tsx",
   menu:          "src/components/ui/dropdown-menu.tsx",
   "detail-more-button": "src/components/ui/detail-more-button.tsx",
+  "nav-row":     "src/components/ui/nav-row.tsx",
   navigationmenu:"src/components/ui/navigation-menu.tsx",
   datepicker:    "src/components/ui/date-picker.tsx",
   checkbox:      "src/components/ui/checkbox.tsx",
+  "select-track":"src/components/ui/select-track-button.tsx",
   "radio-card":  "src/components/ui/radio-card.tsx",
   switch:        "src/components/ui/switch.tsx",
   slider:        "src/components/ui/slider.tsx",
@@ -51,6 +54,7 @@ export const SECTION_SOURCE: Record<string, string> = {
   progress:        "src/components/ui/progress.tsx",
   spinner:         "src/components/ui/spinner.tsx",
   "top-progress-bar": "src/components/ui/top-progress-bar.tsx",
+  "offline-banner":   "src/components/ui/offline-banner.tsx",
   stepper:         "src/components/ui/stepper.tsx",
   separator:       "src/components/ui/separator.tsx",
   avatar:          "src/components/ui/avatar.tsx",
@@ -72,6 +76,8 @@ export const SECTION_SOURCE: Record<string, string> = {
   "card-rail":        "src/components/app/card-rail.tsx",
   "song-rail":        "src/components/app/song-rail.tsx",
   "product-card":     "src/components/ui/product-card.tsx",
+  "release-card":     "src/components/ui/release-card.tsx",
+  "checkout-card":    "src/components/app/purchases-view.tsx",
 
   // Page composition
   "media-header": "src/components/ui/media-header.tsx",
@@ -98,11 +104,11 @@ export const SECTION_SOURCE: Record<string, string> = {
   skeleton:    "src/components/ui/skeleton.tsx",
   popover:     "src/components/ui/popover.tsx",
   table:       "src/components/ui/table.tsx",
-  // Both live in table.tsx: a sort header IS a table part, and a file field
-  // sits beside it in the catalogue rather than in its own file.
+  // A sort header IS a table part, so it lives in table.tsx.
   "sort-header": "src/components/ui/table.tsx",
   "file-field":  "src/components/ui/file-field.tsx",
-  "list-table":"src/components/ui/table.tsx",
+  // A recipe over the Table parts, not a component: this file is the recipe.
+  "list-table":"src/ds-examples/list-table-basic.tsx",
   "bulk-action-bar":"src/components/ui/bulk-action-bar.tsx",
   pagination:  "src/components/ui/pagination.tsx",
   command:     "src/components/ui/command.tsx",
@@ -112,4 +118,23 @@ export const SECTION_SOURCE: Record<string, string> = {
   // Player — the live bar is player-bar-b.tsx.
   "player-bar":     "src/components/ui/player-bar-b.tsx",
   "player-overlay": "src/components/ui/player-overlay.tsx",
+}
+
+/*
+ * Sections that are only part of their file. Without this, Typography read
+ * "Changed 22 Dec" because the old logo animation was deleted from the same
+ * stylesheet, three months after the type scale last moved.
+ *
+ *   lines    a `git log -L` range: the commits that touched those lines.
+ *            End a function with `/^}$/`: a bare `/^}/` already stops at the
+ *            `}: {` that closes its parameters, and misses the body
+ *   changed  a `git log -G` pattern: the commits whose diff adds or removes a
+ *            line that matches
+ */
+export const SECTION_PART: Record<string, { lines: string } | { changed: string }> = {
+  colors:          { changed: "^ *--[a-z0-9-]+: *(oklch|#[0-9a-fA-F]|rgba?\\(|color-mix|var\\(--(color|neutral|blue|brown|mint|honey|muza))" },
+  typography:      { changed: "^ *--(text|font|leading|tracking)[a-z0-9-]*:|FoundersGrotesk" },
+  table:           { lines: "1,/^export function SortHeader/" },
+  "sort-header":   { lines: "/^export function SortHeader/,/^}$/" },
+  "checkout-card": { lines: "/^export function CheckoutCard/,/^}$/" },
 }

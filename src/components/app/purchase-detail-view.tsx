@@ -200,7 +200,7 @@ export function PurchaseDetailView({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 text-small text-muted-foreground hover:text-foreground transition-colors outline-none focus-visible:underline underline-offset-4"
+          className="-ml-[3px] inline-flex items-center gap-1.5 text-small text-muted-foreground hover:text-foreground transition-colors outline-none focus-visible:underline underline-offset-4"
         >
           <ArrowLeft className="size-4" />
           Back to purchases

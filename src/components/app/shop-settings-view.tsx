@@ -794,7 +794,8 @@ function NotificationsSection({ prefs, onChange }: {
           )}
         >
           <div className="min-w-0">
-            <p className="text-small text-foreground">{f.label}</p>
+            {/* Capitals on the switch's top edge, or the two read as two rows. */}
+            <p className="text-small text-foreground [text-box:trim-start_cap_alphabetic]">{f.label}</p>
             <p className="text-xsmall text-muted-foreground mt-0.5">{f.hint}</p>
           </div>
           <Switch

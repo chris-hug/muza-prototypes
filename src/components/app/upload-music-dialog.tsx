@@ -20,11 +20,11 @@ import { InputSelect } from "@/components/ui/input-select"
 import { ChipDismiss, ChipGroup } from "@/components/ui/chip"
 import { ChipInput } from "@/components/ui/chip-input"
 import { SellerShare } from "@/components/app/seller-share"
-import { CardRail } from "@/components/app/card-rail"
 import { formatList, releaseFormats } from "@/components/app/release-formats"
 import { MUSIC_PRODUCTS } from "@/components/app/shop-my-products"
 import { MediaHeader } from "@/components/ui/media-header"
 import { ProductCard } from "@/components/ui/product-card"
+import { ProductList } from "@/components/app/product-list"
 import { SongListItem } from "@/components/ui/song-list-item"
 import { useCart } from "@/lib/cart"
 import { ProductPicker } from "@/components/app/product-picker"
@@ -1584,14 +1584,15 @@ function StepConfirmation({
         </div>
       </div>
 
-      {/* The album page's product rail. The cards are inert, the rail is not:
-          with many products it still has to scroll. */}
+      {/* The album page's product list, inert like the rest of the preview.
+          The pill is there because buyers will see it. */}
       {products.length > 0 && (
-        <div className="@container">
-          <CardRail title={`Buy on ${formatList(products)}`} showAllLabel={null}>
+          <ProductList title={`Buy on ${formatList(products)}`}>
             {products.map(p => (
-              <li key={p.id} inert className="self-stretch">
+              <li key={p.id} inert>
                 <ProductCard
+                  layout="row"
+                  onAddToCart={() => {}}
                   cover={p.image.replace("/80/80", "/600/600")}
                   title={p.title}
                   price={buyer.format(buyer.price(p.price))}
@@ -1600,8 +1601,7 @@ function StepConfirmation({
                 />
               </li>
             ))}
-          </CardRail>
-        </div>
+          </ProductList>
       )}
     </div>
   )

@@ -30,6 +30,7 @@ import { PlaylistCard } from "@/components/ui/playlist-card"
 import { CardRail } from "@/components/app/card-rail"
 import { PurchaseAlbumDialog } from "@/components/app/purchase-album-dialog"
 import { ProductCard } from "@/components/ui/product-card"
+import { ProductList } from "@/components/app/product-list"
 import { ProductDialog } from "@/components/app/product-dialog"
 import { productsForRelease } from "@/lib/artist-catalog"
 import { MUSIC_PRODUCTS, linkedReleaseTitle } from "@/components/app/shop-my-products"
@@ -189,11 +190,11 @@ function CatalogAlbumDetailView({ isPrivate }: { isPrivate: boolean }) {
     })),
   ]
   // One header button per format. A format with a single pressing opens it;
-  // with several the button leads to the rail, where they can be told apart.
-  const railRef = useRef<HTMLDivElement>(null)
+  // with several the button leads to the list, where they can be told apart.
+  const productsRef = useRef<HTMLDivElement>(null)
   const headerFormats = releaseFormats(formats, cart, pressings => pressings.length === 1
     ? setOpenProduct(pressings[0])
-    : railRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }))
+    : productsRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }))
   const [openProduct, setOpenProduct] = useState<ShopProduct | null>(null)
   const { add: toast } = useToast()
   const [cartOpen, setCartOpen] = useState(false)
@@ -466,16 +467,16 @@ function CatalogAlbumDetailView({ isPrivate }: { isPrivate: boolean }) {
 
       {/* The same album as an object. Directly under the tracks, before any
            rail that leads away: a listener who wants the record should not
-           have to find the artist's shop first. No linked product, no rail. */}
+           have to find the artist's shop first. No linked product, no list. */}
       {formats.length > 0 && (
-        <div ref={railRef}>
-        <CardRail title={`Buy on ${formatList(formats)}`} showAllLabel="Shop" onShowAll={() => openArtist(slugify(ALBUM.artist))}>
+        <div ref={productsRef}>
+        <ProductList title={`Buy on ${formatList(formats)}`}>
           {formats.map(p => (
-            <li key={p.id} className="self-stretch">
-              <ProductCard cover={p.images[0]?.src ?? ""} images={p.images} title={p.title} price={cart.format(cart.price(p.price))} priceLabel={p.priceMode === "min" ? "or more" : ""} badge={p.kind} compareAt={discountPercent(p) ? cart.format(cart.price(p.compareAt!)) : undefined} discount={discountPercent(p) ? `${discountPercent(p)}% off` : undefined} isNew={p.isNew} onClick={() => setOpenProduct(p)} onAddToCart={() => setOpenProduct(p)} addDisabled={shop.status !== "open"} />
+            <li key={p.id}>
+              <ProductCard layout="row" cover={p.images[0]?.src ?? ""} images={p.images} title={p.title} price={cart.format(cart.price(p.price))} priceLabel={p.priceMode === "min" ? "or more" : ""} badge={p.kind} compareAt={discountPercent(p) ? cart.format(cart.price(p.compareAt!)) : undefined} discount={discountPercent(p) ? `${discountPercent(p)}% off` : undefined} isNew={p.isNew} onClick={() => setOpenProduct(p)} onAddToCart={() => setOpenProduct(p)} addDisabled={shop.status !== "open"} />
             </li>
           ))}
-        </CardRail>
+        </ProductList>
         </div>
       )}
       <ProductDialog product={openProduct} onOpenChange={o => { if (!o) setOpenProduct(null) }} />

@@ -34,7 +34,6 @@ frame's `controls`; explanation goes in the doc.
 ```markdown
 ---
 title: Dialog
-status: updated          # new | updated | concept — optional
 source: src/components/ui/dialog.tsx
 related: [toast, drawer] # other section ids — optional
 usage:                   # "Used in:" links — REQUIRED, one per line.

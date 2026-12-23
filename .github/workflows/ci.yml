@@ -81,7 +81,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # Full history: `prebuild` unshallows so the built page can stamp itself
-      # with HEAD's date (scripts/release.mjs). Fetching it here is cheaper and
+      # with HEAD's date (vite.config.ts). Fetching it here is cheaper and
       # quieter than letting the build shell out for it.
       - uses: actions/checkout@v5
         with:

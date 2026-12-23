@@ -615,9 +615,13 @@ function FulfillmentRow({ fulfillment, onOpen, onProductClick }: {
            already chose the seller and the status badge communicates
            shipping state, so location was decorative noise. */}
       {/* Its own line on a phone: at 220 beside the items it left the
-           product titles three letters and pushed the page sideways. */}
+           product titles three letters and pushed the page sideways.
+           Portrait, picture and status share one top edge; the shop's name and
+           the first title start 2px under it. `text-box` trims the space above
+           the capitals (Firefox keeps it); exactly on the edge they read as
+           sticking out, hence `pt-0.5`. */}
       <div className="shrink-0 w-full sm:w-[220px] flex items-start gap-2.5">
-        <Avatar className="size-8 shrink-0 mt-0.5">
+        <Avatar className="size-8 shrink-0">
           <AvatarImage
             src={shopAvatarUrl(fulfillment.seller.name)}
             alt={fulfillment.seller.name}
@@ -626,8 +630,8 @@ function FulfillmentRow({ fulfillment, onOpen, onProductClick }: {
             {shopInitials(fulfillment.seller.name)}
           </AvatarFallback>
         </Avatar>
-        <div className="min-w-0 flex-1">
-          <p className="text-small font-medium text-foreground truncate">
+        <div className="min-w-0 flex-1 pt-0.5">
+          <p className="text-small font-medium text-foreground overflow-x-clip text-ellipsis whitespace-nowrap [text-box:trim-start_cap_alphabetic]">
             {fulfillment.seller.name}
           </p>
           <p className="text-2xsmall text-muted-foreground tabular-nums truncate">
@@ -652,24 +656,31 @@ function FulfillmentRow({ fulfillment, onOpen, onProductClick }: {
             />
           ))}
         </div>
-        <div className="flex-1 min-w-0 flex flex-col gap-0.5">
+        <div className="flex-1 min-w-0 flex flex-col gap-0.5 pt-0.5">
           {visible.map((item, i) => (
-            <p key={i} className="text-small text-foreground leading-snug truncate">
+            <p key={i} className="flex items-baseline gap-1 text-small text-foreground leading-snug">
               {/*
                 Product title acts as a future link to the listing page.
                 No route wired yet — toast a "coming soon" instead. The
                 quantity suffix isn't part of the link target (it's a
                 count, not a name) so it sits outside the button.
+
+                The button cuts its own text: a `truncate` around it cannot
+                put an ellipsis inside a button, so long titles just stopped.
               */}
               <button
                 type="button"
                 onClick={(e) => { e.stopPropagation(); onProductClick(item.productTitle) }}
-                className="text-left bg-transparent border-none p-0 text-inherit link-underline cursor-pointer outline-none focus-visible:underline"
+                className={cn(
+                  "min-w-0 overflow-x-clip text-ellipsis whitespace-nowrap",
+                  "text-left bg-transparent border-none p-0 text-inherit link-underline cursor-pointer outline-none focus-visible:underline",
+                  i === 0 && "[text-box:trim-start_cap_alphabetic]",
+                )}
               >
                 {item.productTitle}
               </button>
               {item.quantity > 1 && (
-                <span className="text-muted-foreground"> ×{item.quantity}</span>
+                <span className={cn("shrink-0 text-muted-foreground", i === 0 && "[text-box:trim-start_cap_alphabetic]")}>×{item.quantity}</span>
               )}
             </p>
           ))}

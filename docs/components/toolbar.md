@@ -60,9 +60,8 @@ measures; it is as wide as its buttons.
 
 ## Open questions
 
-- Toolbar has no call site in the app (only the design-system page) and the
-  section carries no `concept` status; whether it is a kept primitive or a
-  leftover is not recorded.
+- Toolbar has no call site in the app (only the design-system page);
+  whether it is a kept primitive or a leftover is not recorded.
 - toolbar.tsx:36 sets `text-small font-normal` in an `h-8` button · Button
   `sm` — the same height — is `text-2xsmall font-normal` (button.tsx:52), so
   a ToolbarButton is 4px larger in type than the button it sits beside.

@@ -85,7 +85,7 @@ steps. Only the label reflows, by truncating.
   (`home.tsx:3029`) · `add-music-dialog.tsx:20–21` records that the
   Artists / Albums / Songs / Playlists nav rows were replaced by tabs, and no
   file under `src/` imports `NavRow` (grep). The link is stale and the
-  component is unused — it belongs with the `concept` sections, or it goes.
+  component is unused, so it may as well go.
 - DESIGN_SYSTEM.md:784 says Add-music search renders "containers as nav
   rows" · `add-music-dialog.tsx:243, 445` renders them as `MediaListItem` with
   a `ChevronRight` in `trailing`, not as `NavRow`.

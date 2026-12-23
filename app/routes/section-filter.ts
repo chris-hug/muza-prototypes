@@ -14,3 +14,7 @@ import * as React from "react"
  * with nothing in it that changes is never re-run, so the identity holds.
  */
 export const SectionFilter = React.createContext<((id: string) => boolean) | null>(null)
+
+/** Opens a component where the product uses it, in the shell's App view. Null
+ *  outside the shell. Here for the same reason as the filter above. */
+export const ShowInApp = React.createContext<((id: string, usage: { label: string; href: string }) => void) | null>(null)

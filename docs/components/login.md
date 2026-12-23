@@ -99,5 +99,5 @@ change the other.
 
 ## Open questions
 
-- `LoginDialog` is mounted nowhere in the prototype — only the design-system page imports it (`home.tsx`). The section's "Used in: Settings" link points at a page that does not open it; the section carries no `concept` status.
+- `LoginDialog` is mounted nowhere in the prototype — only the design-system page imports it (`home.tsx`). The section's "Used in: Settings" link points at a page that does not open it.
 - login-dialog.tsx:34–35 (comment) says `preview` "swaps the live `<Input>` for a styled placeholder so the kitchen-sink render stays inert" · `LoginBody` has no `preview` prop and always renders the live `Input`; the preview's field is live but its `setEmail` is absent, so typing into it changes nothing — inert by accident, not by the described mechanism.

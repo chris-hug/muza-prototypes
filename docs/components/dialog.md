@@ -1,6 +1,5 @@
 ---
 title: Dialog
-status: updated
 source: src/components/ui/dialog.tsx
 related: [drawer, toast, detail-more-button]
 usage:

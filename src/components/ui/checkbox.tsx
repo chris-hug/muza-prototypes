@@ -96,7 +96,10 @@ interface CheckboxFieldProps extends CheckboxPrimitive.Root.Props {
 function CheckboxField({ id, label, description, className, ...props }: CheckboxFieldProps) {
   return (
     <div className={cn("flex items-start gap-2.5", className)}>
-      <Checkbox id={id} className="mt-0.5" {...props} />
+      {/* `mt-1.5` centres the box on the first line's capitals, not on its line
+          box: Founders Grotesk sits low in its line, and at `mt-0.5` the box
+          stood 4px above the words. */}
+      <Checkbox id={id} className="mt-1.5" {...props} />
       <div className="flex flex-col gap-0.5">
         <label
           htmlFor={id}

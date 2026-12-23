@@ -66,7 +66,7 @@ export function ItemsSection({
            than a shouted conclusion. */}
       <div className="mt-4 pt-4 border-t border-border/60 flex flex-col gap-0.5">
         <BreakdownRow label="Subtotal" value={formatTotal(breakdown.subtotal)} />
-        {breakdown.discount && breakdown.discount > 0 && (
+        {breakdown.discount !== undefined && breakdown.discount > 0 && (
           <BreakdownRow
             label={`Discount${breakdown.discountCode ? ` (${breakdown.discountCode})` : ""}`}
             value={`−${formatTotal(breakdown.discount)}`}
@@ -96,6 +96,10 @@ export function ItemsSection({
 // ─── Private row components ──────────────────────────────────────────────────
 
 function ItemRow({ item }: { item: ItemLine }) {
+  // Title and price start together, 2px under the picture's top edge. `text-box`
+  // trims the space above the capitals (Firefox keeps it); exactly on the edge
+  // they read as sticking out over a picture this small, hence `pt-0.5`.
+  // Not `truncate` on the title: it would cut the dots off an Ä.
   return (
     <div className="flex items-start gap-3.5 py-3.5 first:pt-0 last:pb-0">
       <img
@@ -104,8 +108,8 @@ function ItemRow({ item }: { item: ItemLine }) {
         draggable={false}
         className="size-14 rounded-sm object-cover shrink-0 art-edge"
       />
-      <div className="flex-1 min-w-0 flex flex-col gap-0.5">
-        <p className="text-small text-foreground truncate">{item.title}</p>
+      <div className="flex-1 min-w-0 flex flex-col gap-0.5 pt-0.5">
+        <p className="text-small text-foreground overflow-x-clip text-ellipsis whitespace-nowrap [text-box:trim-start_cap_alphabetic]">{item.title}</p>
         {item.subtitle && (
           <p className="text-xsmall text-muted-foreground truncate">{item.subtitle}</p>
         )}
@@ -113,14 +117,14 @@ function ItemRow({ item }: { item: ItemLine }) {
           <p className="text-2xsmall text-muted-foreground tabular-nums">{item.meta}</p>
         )}
       </div>
-      <div className="text-right tabular-nums shrink-0">
+      <div className="text-right tabular-nums shrink-0 pt-0.5">
         {/* qty=1 → single price (the "× 1" multiplier is noise).
              qty>1 → muted "$unit × N" caption + prominent line total. */}
         {item.quantity === 1 ? (
-          <p className="text-small text-foreground">{formatTotal(item.unitPrice)}</p>
+          <p className="text-small text-foreground [text-box:trim-start_cap_alphabetic]">{formatTotal(item.unitPrice)}</p>
         ) : (
           <>
-            <p className="text-2xsmall text-muted-foreground">
+            <p className="text-2xsmall text-muted-foreground [text-box:trim-start_cap_alphabetic]">
               {formatTotal(item.unitPrice)} × {item.quantity}
             </p>
             <p className="text-small text-foreground">

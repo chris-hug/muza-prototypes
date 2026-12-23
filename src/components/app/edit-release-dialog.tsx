@@ -372,10 +372,13 @@ export function EditReleaseDialog({
               for its descenders. `truncate` clips at the line box, and the
               title's line height is 1 (the Dialog's, not this call site's to
               change): the box was shorter than the letters, so the "g" of
-              "Night Dreamer" lost its tail and the badge row sat against it. */}
-          <div className="flex flex-col gap-2 flex-1 min-w-0">
+              "Night Dreamer" lost its tail and the badge row sat against it.
+              On a phone the text starts at the cover's top, not at its middle:
+              the capitals sit 2px under that edge (`text-box` + `pt-0.5`), and
+              only the sides clip, so an Ä keeps its dots. */}
+          <div className="flex flex-col gap-2 flex-1 min-w-0 max-sm:pt-0.5">
             <DialogTitle className="sm:text-large font-semibold leading-none min-w-0">
-              <span className="block truncate leading-tight">{title}</span>
+              <span className="block truncate leading-tight max-sm:overflow-visible max-sm:overflow-x-clip max-sm:[text-box:trim-start_cap_alphabetic]">{title}</span>
             </DialogTitle>
             <DialogDescription className="flex items-center gap-1.5 text-small text-muted-foreground font-normal min-w-0">
               <ContentTypeBadge type={release.type} />

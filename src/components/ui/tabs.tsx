@@ -182,10 +182,17 @@ function TabsList({
     const list = ref.current
     if (!list || variant === "default") return
     const update = () => {
-      const max = list.scrollWidth - list.clientWidth
-      // 1px of slack: scrollLeft is fractional on a scaled display.
-      list.toggleAttribute("data-more-start", list.scrollLeft > 1)
-      list.toggleAttribute("data-more-end", list.scrollLeft < max - 1)
+      /* The tabs' own edges, not `scrollWidth`: that counts the travelling
+         indicator too. Loading the shop with "Settings", the last tab,
+         open: the indicator still had its earlier width while the labels had
+         settled, so it stuck out past the last tab. Nothing resizes when it
+         catches up, so the label stayed faded with no tab behind it. */
+      const tabs = list.querySelectorAll('[role="tab"]')
+      if (!tabs.length) return
+      const strip = list.getBoundingClientRect()
+      // 1px of slack: positions are fractional on a scaled display.
+      list.toggleAttribute("data-more-start", tabs[0].getBoundingClientRect().left < strip.left - 1)
+      list.toggleAttribute("data-more-end", tabs[tabs.length - 1].getBoundingClientRect().right > strip.right + 1)
     }
     update()
     list.addEventListener("scroll", update, { passive: true })

@@ -1,6 +1,5 @@
 ---
 title: AlertDialog
-status: updated
 source: src/components/ui/alert-dialog.tsx
 related: [dialog, toast]
 usage:

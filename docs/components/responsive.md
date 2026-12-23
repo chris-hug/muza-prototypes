@@ -1,6 +1,5 @@
 ---
 title: Responsive
-status: updated
 source: src/lib/breakpoints.ts
 related: [dialog, card-rail, song-list-item, mobile-header, toast]
 usage:

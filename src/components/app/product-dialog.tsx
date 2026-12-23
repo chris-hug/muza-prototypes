@@ -171,7 +171,7 @@ function ProductBody({
         <div
           ref={detailsRef}
           className={cn(
-            "flex flex-col gap-5 md:[@media(min-height:720px)]:gap-8 md:-m-1 md:min-h-0 md:flex-1 md:overflow-y-auto md:overscroll-contain md:p-1 md:-mr-5 md:pr-5",
+            "flex flex-col gap-5 md:[@media(min-height:720px)]:gap-8 md:-m-1 md:min-h-0 md:flex-1 md:overflow-y-auto md:overscroll-contain md:p-1 md:-mt-2.5 md:pt-2.5 md:-mr-5 md:pr-5",
             "[--fade-top:0px] [--fade-bottom:0px] md:data-[more-top]:[--fade-top:32px] md:data-[more-bottom]:[--fade-bottom:32px]",
             "md:[mask-image:linear-gradient(to_bottom,transparent,#000_var(--fade-top),#000_calc(100%-var(--fade-bottom)),transparent)]",
           )}
@@ -185,9 +185,11 @@ function ProductBody({
                  The sizes, weights and gaps are MediaHeader's, the head of the
                  release page: a record and its release are one step apart, and
                  the same title in two cuts looked like two systems. Change
-                 them there and here together. */}
+                 them there and here together. That includes the capitals on
+                 the picture's top edge; the scroller above starts 10px higher
+                 so it does not cut the dots off an Ä. */}
             <div className="flex flex-col gap-3">
-              <DialogTitle className="text-large md:text-2xlarge font-semibold leading-[1.2] text-foreground text-balance">
+              <DialogTitle className="text-large md:text-2xlarge font-semibold leading-[1.2] text-foreground text-balance md:[text-box:trim-start_cap_alphabetic]">
                 {product.title}
               </DialogTitle>
               <div className="flex min-w-0 items-center gap-3 text-small leading-none text-muted-foreground">

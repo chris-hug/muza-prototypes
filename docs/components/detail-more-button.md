@@ -1,6 +1,5 @@
 ---
 title: Detail Menu
-status: updated
 source: src/components/ui/detail-more-button.tsx
 related: [dialog, menu, drawer, song-list-item, mobile-header]
 usage:

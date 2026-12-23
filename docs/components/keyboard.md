@@ -1,6 +1,5 @@
 ---
 title: Keyboard
-status: new
 source: src/lib/use-keyboard-inset.ts
 related: [dialog, drawer, gesture, responsive, toast]
 usage:

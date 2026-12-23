@@ -25,7 +25,7 @@ the `docs/components/README.md` already points at.
 Run all five steps: **gather · reconcile · consolidate · sync · present**. A
 pass that only rewrites the `.md` is not a pass — the code comments are
 published through the `</>` panel, `DESIGN_SYSTEM.md` holds the cross-component
-rules, and the section's own wiring (`ds-sources.ts`, `ds-status.ts`, the
+rules, and the section's own wiring (`ds-sources.ts`, the
 `Example` props) is documentation too.
 
 Two things are worth carrying in your head before you open the file:

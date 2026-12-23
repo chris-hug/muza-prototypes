@@ -7,6 +7,7 @@ import { Badge, ContentTypeBadge } from "@/components/ui/badge"
 import { SplitButton } from "@/components/ui/split-button"
 import { useToast } from "@/components/ui/toast"
 import { StatusBadge } from "@/components/ui/status-badge"
+import { ReleaseCard } from "@/components/ui/release-card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { ChipDismiss } from "@/components/ui/chip"
 import {
@@ -112,19 +113,11 @@ function issueText(issue: ReleaseIssue, r: Release): string {
     : `${r.artist} has no image, so search and Explore leave it out. Add one in Studio, under Pages.`
 }
 
-/** The dot, with what it stands for. `inline` (the phone card) writes the
- *  labels out next to it: there is no hover on a touch screen. */
-function IssueMark({ release, issues, inline }: { release: Release; issues: ReleaseIssue[]; inline?: boolean }) {
+/** The dot after a title in the table, with what it stands for in a tooltip.
+ *  On a phone `ReleaseCard` writes the labels out instead. */
+function IssueMark({ release, issues }: { release: Release; issues: ReleaseIssue[] }) {
   if (issues.length === 0) return null
   const dot = <span className="size-1.5 shrink-0 rounded-full bg-warning" aria-hidden="true" />
-  if (inline) {
-    return (
-      <p className="flex items-center gap-1.5 text-xsmall font-normal text-warning-ink">
-        {dot}
-        <span className="truncate">{issues.map(i => ISSUE_LABELS[i]).join(" · ")}</span>
-      </p>
-    )
-  }
   return (
     <TooltipProvider delay={200}>
       <Tooltip>
@@ -671,86 +664,6 @@ function MusicRow({ release, issues, visibleCols, isSelected, onSelect, status, 
         </div>
       </td>
     </tr>
-  )
-}
-
-// ─── MusicCard — mobile representation of a release ──────────────────────────
-//
-// Shown below the presentation gate (640) instead of a table row. Picks the most
-// important metadata (title, artist, year, type, status, monetisation) and
-// stacks it into a tappable card. The whole card opens the edit dialog —
-// no hover-only affordances, no per-cell controls.
-function MusicCard({
-  release, issues, status, onEdit, onStatusChange }: {
-  release: Release
-  issues:  ReleaseIssue[]
-  status:  ReleaseStatus
-  onEdit:  (id: string) => void
-  onStatusChange: (status: ReleaseStatus) => void
-}) {
-  const dimmed = status === "private"
-  /* Not a `<button>` any more — the card holds one (the status badge is a
-     menu trigger), and a button inside a button is invalid markup whose
-     click behaviour is then anyone's guess. Same arrangement `SongListItem`
-     uses for its rows: the card handles the click and DECLINES any press
-     that landed on a control inside it. */
-  const open = (e: React.MouseEvent) => {
-    if ((e.target as Element).closest("button, a")) return
-    onEdit(release.id)
-  }
-  return (
-    <div
-      role="button"
-      tabIndex={0}
-      onClick={open}
-      onKeyDown={e => {
-        if (e.target !== e.currentTarget) return
-        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onEdit(release.id) }
-      }}
-      className={cn(
-        "w-full flex items-center gap-3 px-3 py-3 rounded-xl border border-border bg-background text-left cursor-pointer",
-        "transition-colors hover:bg-muted active:bg-muted",
-        "outline-none focus-ring",
-      )}
-    >
-      <img
-        src={release.cover}
-        alt=""
-        draggable={false}
-        className={cn(
-          "size-14 shrink-0 rounded-xs object-cover transition-opacity",
-          dimmed && "opacity-50",
-        )}
-      />
-      <div className="flex-1 min-w-0 flex flex-col gap-1">
-        <p className={cn(
-          "text-small font-medium truncate",
-          dimmed ? "text-muted-foreground" : "text-foreground",
-        )}>
-          {release.title}
-        </p>
-        <p className="text-xsmall text-muted-foreground truncate">
-          {release.artist} · {release.year}
-        </p>
-        <IssueMark release={release} issues={issues} inline />
-        <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
-          <ContentTypeBadge type={release.type} />
-          {/* Changeable from the overview. It was read-only here — the badge
-              rendered without a handler, so its menu opened and did nothing,
-              and the only way to publish a release was to open the sheet and
-              find the switch. `touch-target` because the badge paints at
-              ~22px and this is a phone. */}
-          <StatusBadge
-            status={status}
-            onStatusChange={onStatusChange}
-            className="relative touch-target"
-          />
-          <span className="text-2xsmall text-muted-foreground">
-            <MonetisationCell state={mockMonetisation(release.id)} dimmed={dimmed} />
-          </span>
-        </div>
-      </div>
-    </div>
   )
 }
 
@@ -1328,13 +1241,17 @@ export function StudioMusicView({ onOpenUpload }: { onOpenUpload?: () => void })
                    carries the upload action (which routes to the
                    continue-on-desktop screen), so this would be redundant. */}
               {filtered.map(r => (
-                <MusicCard
+                <ReleaseCard
                   key={r.id}
-                  release={r}
-                  issues={issuesOf(r)}
+                  cover={r.cover}
+                  title={r.title}
+                  meta={`${r.artist} · ${r.year}`}
+                  type={r.type}
                   status={statuses[r.id] ?? r.status}
-                  onEdit={setEditingId}
                   onStatusChange={next => setReleaseStatus(r.id, next)}
+                  issues={issuesOf(r).map(i => ISSUE_LABELS[i])}
+                  price={<MonetisationCell state={mockMonetisation(r.id)} dimmed={(statuses[r.id] ?? r.status) === "private"} />}
+                  onOpen={() => setEditingId(r.id)}
                 />
               ))}
             </div>

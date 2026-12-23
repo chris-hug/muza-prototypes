@@ -5,13 +5,13 @@ related: [card-rail, album-card, button, checkout-card]
 usage:
   - Artist › Shop tab | /?page=Artist
   - Artist › Products rail | /?page=Artist
+  - Album › Buy on … (row) | /?page=Album&album=space-is-the-place
 ---
 
-A `ProductCard` is the merch tile on an artist's Shop tab and Products rail,
-and on an album page for the formats that album can be bought in:
-a landscape cover, a two-line title, the price with an "or more" tail, and a
-full-width secondary "Add to cart" pill at the foot. It is a Phase 2 component
-— it ships with the Shop, not on day one.
+A `ProductCard` is a product for sale: a tile on an artist's Shop tab and
+Products rail, and a full-width row on an album page for the formats that
+album can be bought in. Both carry a cover, a two-line title, the price with
+an "or more" tail, and a secondary "Add to cart" pill.
 
 ## Anatomy
 
@@ -38,6 +38,20 @@ linked from the Artist page section `8971:98290`.
 | `onClick` | the card and the title; on the artist page and the album page it opens the product dialog (`product-dialog.tsx`), where every image is in a gallery. On a coarse pointer the title is plain text and the card takes the tap |
 | `onAddToCart` | the pill |
 | `addDisabled` | the pill, disabled: the shop is paused (`lib/shop-status`). It stays so a row keeps its shape, but takes no order |
+
+## Layouts
+
+| `layout` | Where | Shape |
+|---|---|---|
+| `tile` (default) | grids and rails | the anatomy above |
+| `row` | the album page's "Buy on …" list and its preview in the upload flow (`product-list.tsx`) | square cover (80px, 96px from a 480px card up), text beside it, pill at the right end; below 480px the pill takes its own line under both |
+
+A release has one or two products. As tiles in a [Card Rail](card-rail.md) they
+left most of the line empty, so there each product takes the whole column. The
+row steps by its own width, not the page's. Its cover is square with
+`rounded-xs` inside 12px of padding, which is concentric with the card's 16px
+corner. "New" and the saving sit beside the category badge: on a picture this
+small they would cover it. The second image does not fade in on hover.
 
 ## Usage
 

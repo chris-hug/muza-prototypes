@@ -1,6 +1,5 @@
 ---
 title: Gesture
-status: new
 source: src/lib/gesture.ts
 related: [album-card, playlist-card, artist-card, dialog, drawer, song-list-item, responsive]
 usage:

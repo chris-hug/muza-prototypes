@@ -39,7 +39,6 @@ export interface ComponentDoc {
   /** Section id — the file's basename, e.g. `dialog`. */
   id: string
   title: string
-  status?: string
   /** Repo-relative path of the component's source file. */
   source?: string
   /** Other section ids worth reading next. */
@@ -118,7 +117,6 @@ function parse(path: string, raw: string): ComponentDoc {
     id,
     lead,
     title:   meta.title || id,
-    status:  meta.status || undefined,
     source:  meta.source || undefined,
     related: list(meta.related),
     /* `Label | href` per line. The pipe rather than YAML mapping syntax so a

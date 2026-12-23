@@ -2,8 +2,9 @@ import { defineConfig } from "vite";
 import { reactRouter } from "@react-router/dev/vite";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
-import { execSync } from "node:child_process";
-import { SECTION_SOURCE } from "./app/routes/ds-sources";
+import { execFileSync, execSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { SECTION_PART, SECTION_SOURCE } from "./app/routes/ds-sources";
 import { themeWriter } from "./vite-theme-plugin";
 
 // Last commit date on the building checkout, injected at build time so
@@ -19,27 +20,39 @@ import { themeWriter } from "./vite-theme-plugin";
 // `prebuild` script (`git fetch --unshallow`) restores history before
 // the build. If a host can't fetch, build locally (full clone) and
 // upload `dist/` instead.
-function lastCommitDate(file?: string): string {
+function lastCommitDate(): string {
   try {
-    const target = file ? ` -- "${file}"` : "";
-    return execSync(
-      `git log -1 --format=%cd --date=format:%Y-%m-%d${target}`,
-      { encoding: "utf8" },
-    ).trim();
+    return execSync("git log -1 --format=%cd --date=format:%Y-%m-%d", { encoding: "utf8" }).trim();
   } catch {
     return "";
   }
 }
 
-// Per-DS-section "last changed" date: the date of the last commit that
-// touched each section's backing file. Auto-updates from git history —
-// no hand-maintained per-component dates. Empty/missing files are
-// skipped (the section just shows no "changed" date).
-function sectionChangeDates(): Record<string, string> {
-  const out: Record<string, string> = {};
+// Per-DS-section "last changed": the last commit that touched the section's
+// file, or only its part of the file (`SECTION_PART`). Date, subject and hash
+// come from git, so nobody keeps them by hand. `anchor` is GitHub's id for a
+// file inside a commit (`diff-` + the SHA-256 of its path): the link lands on
+// this component's diff and not at the top of a commit with forty files.
+// Merges are skipped: their subject says "Merge …" and not what changed.
+// A file git does not know yet is skipped and shows no date.
+type SectionChange = { date: string; hash: string; subject: string; anchor: string };
+function sectionChanges(): Record<string, SectionChange> {
+  const out: Record<string, SectionChange> = {};
   for (const [id, file] of Object.entries(SECTION_SOURCE)) {
-    const date = lastCommitDate(file);
-    if (date) out[id] = date;
+    const part = SECTION_PART[id];
+    const scope = !part ? ["--", file]
+      : "lines" in part ? ["-s", `-L${part.lines}:${file}`]
+      : [`-G${part.changed}`, "--", file];
+    try {
+      const [date, hash, subject] = execFileSync(
+        "git",
+        ["log", "-1", "--no-merges", "--format=%cd%x09%H%x09%s", "--date=format:%Y-%m-%d", ...scope],
+        { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
+      ).trim().split("\t");
+      if (hash) out[id] = { date, hash, subject, anchor: `diff-${createHash("sha256").update(file).digest("hex")}` };
+    } catch {
+      // No git, or the file is not committed yet: no date.
+    }
   }
   return out;
 }
@@ -66,7 +79,7 @@ function repoBlobBase(): string {
 export default defineConfig({
   define: {
     __LAST_GIT_PUSH__: JSON.stringify(lastCommitDate()),
-    __SECTION_LAST_CHANGED__: JSON.stringify(sectionChangeDates()),
+    __SECTION_LAST_CHANGED__: JSON.stringify(sectionChanges()),
     __REPO_BLOB_BASE__: JSON.stringify(repoBlobBase()),
   },
   plugins: [

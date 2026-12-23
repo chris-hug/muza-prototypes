@@ -7,8 +7,9 @@
  * renders the existing `ExploreView` kitchen sink with its inline
  * chip-nav suppressed.
  *
- * Top of the sidebar holds an icon-only back button so the docs never trap
- * the user away from the product, and the light/dark switch beside it — the
+ * The header holds the App | System switch and "App only", which leaves the
+ * shell, so the docs never trap the user away from the product. The light/dark
+ * switch sits at its far end — the
  * app's real theme, since every section here is a claim about how something
  * looks and half of those are only checkable in the other mode.
  */
@@ -16,19 +17,22 @@
 import * as React from "react"
 import { useEffect, useRef, useState } from "react"
 import { useSearchParams } from "react-router"
-import { ArrowLeft, PanelRightClose, PanelRightOpen, Search } from "lucide-react"
+import { Maximize2, SquareMousePointer, PanelRightClose, PanelRightOpen, Search } from "lucide-react"
 
-import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { RampController } from "@/components/ds/ramp-controller"
 import { Button } from "@/components/ui/button"
 import { ThemeSwitch } from "@/components/ds/theme-switch"
 import { useResizableWidth } from "@/lib/use-resizable-width"
 import { cn } from "@/lib/utils"
-import { Switch } from "@/components/ui/switch"
+import { readAppPlace, rememberAppPlace } from "@/lib/app-place"
+import { componentDoc } from "@/lib/component-docs"
+import type { AppMessage, ShellState } from "@/lib/shell-messages"
+import { Toggle } from "@/components/ui/toggle"
+import { ToggleGroup } from "@/components/ui/toggle-group"
 import { Input } from "@/components/ui/input"
 import { ExploreView } from "./home"
-import { SectionFilter } from "./section-filter"
+import { SectionFilter, ShowInApp } from "./section-filter"
 import { useThemeDraft, isDirty } from "@/lib/theme-draft"
 import { Save } from "lucide-react"
 
@@ -47,7 +51,7 @@ const GROUPS: ReadonlyArray<{ title: string; items: ReadonlyArray<string> }> = [
   { title: "Inputs",           items: ["Input", "Chip Input", "File Field", "NumberField", "Select", "MultiSelect", "SingleSelect", "Combobox", "Menu", "Detail Menu", "Nav Row", "NavigationMenu", "DatePicker", "Checkbox & Radio", "Select Track", "Radio Card", "Switch", "Slider"] },
   { title: "Indicators",       items: ["Progress", "Meter", "Spinner", "Top Progress Bar", "Offline Banner", "Stepper", "Separator", "Avatar", "User Avatar"] },
   { title: "Containers",       items: ["Tabs", "Tooltip", "Collapsible", "Accordion"] },
-  { title: "Cards & lists",    items: ["Album Card", "Artist Card", "Playlist Card", "Cover Play Button", "Song List Item", "Media List Item", "Search", "Card Rail", "Song Rail", "Product Card", "Checkout Card"] },
+  { title: "Cards & lists",    items: ["Album Card", "Artist Card", "Playlist Card", "Cover Play Button", "Song List Item", "Media List Item", "Search", "Card Rail", "Song Rail", "Product Card", "Release Card", "Checkout Card"] },
   { title: "Page composition", items: ["Media Header", "Artist Header", "Mobile Header", "Footer Nav", "Page Section", "Items"] },
   { title: "Overlays",         items: ["Alerts", "AlertDialog", "Dialog", "Purchase Album Dialog", "Paywall", "Login", "Credits Dialog", "Drawer", "Toast"] },
   { title: "Utility",          items: ["Skeleton", "Popover", "Table", "Sort Header", "List Table", "Bulk Action Bar", "Pagination", "Command", "OTP Input", "Form"] },
@@ -69,38 +73,12 @@ const ID_OVERRIDES: Record<string, string> = {
 const idFor = (label: string) =>
   ID_OVERRIDES[label] ?? label.toLowerCase().replace(/\s+/g, "-")
 
-// Sidebar status markers mirror the `status` prop on each <Section>
-// in `home.tsx`. Keep this map and the prop in lockstep; drop both
-// on the next session/cycle once the highlighted items aren't "new"
-// anymore.
-// Shop / Products components — Phase 2 of the build. Devs working
-// on day-one features can mentally skip these.
-const PHASE_2 = new Set<string>([
-  "Product Card",
-  "Checkout Card",
-  "Items",
-  "Order Status Badge",
-])
-
-// Sidebar badges. Sourced from the shared `SECTION_STATUS` map so the
-// sidebar and the in-content section header always render the same
-// label — no two places to keep in sync. The sidebar only surfaces
-// "new" / "updated" (not "concept") because "Not used yet" reads
-// fine inside a section header but adds noise as a nav-list chip.
-import { SECTION_STATUS } from "./ds-status"
-const STATUS: Record<string, "new" | "updated"> = Object.fromEntries(
-  Object.entries(SECTION_STATUS)
-    .filter(([, entry]) => entry.status === "new" || entry.status === "updated")
-    .map(([title, entry]) => [title, entry.status])
-) as Record<string, "new" | "updated">
-
-
 /* ── Components tab ───────────────────────────────────────────────────────
  * The kitchen sink and its nav, unchanged in substance: grouped list, search,
- * scroll-spy, phase-2 toggle. What it lost is its chrome — the back button and
+ * scroll-spy. What it lost is its chrome — the back button and
  * the light switch moved up into the prototyper's header, where they belong to
  * the window rather than to one of its tabs. */
-function ComponentsTab() {
+function ComponentsTab({ target }: { target: string | null }) {
   const navRef  = useRef<HTMLElement>(null)
   const mainRef = useRef<HTMLElement>(null)
 /*
@@ -140,17 +118,12 @@ const ALIASES: Record<string, string[]> = {
   const [activeId, setActiveId] = useState<string>(() =>
     typeof window === "undefined" ? "colors" : (new URL(window.location.href).hash.slice(1) || "colors")
   )
-  // Show / hide Phase 2 (Shop) components in both the sidebar nav
-  // and the content. Defaults to ON so docs are complete; flip OFF
-  // when working purely on day-one features.
-  const [showPhase2, setShowPhase2] = useState(true)
   // Component search — filters the sidebar nav by label (case-insensitive
   // substring). Enter jumps to the first match.
   const [query, setQuery] = useState("")
   const q = query.trim().toLowerCase()
   const matches = (item: string) =>
-    (showPhase2 || !PHASE_2.has(item)) &&
-    (!q || item.toLowerCase().includes(q) || (ALIASES[item] ?? []).some(a => a.includes(q)))
+    !q || item.toLowerCase().includes(q) || (ALIASES[item] ?? []).some(a => a.includes(q))
   const firstMatchId = () => {
     for (const g of GROUPS) for (const item of g.items) if (matches(item)) return idFor(item)
     return null
@@ -215,7 +188,7 @@ const ALIASES: Record<string, string[]> = {
       window.removeEventListener("resize", recalc)
       document.removeEventListener("visibilitychange", recalc)
     }
-  }, [showPhase2])
+  }, [])
 
   // Keep the active item visible inside the nav, which is its own scroll
   // area and taller than the sidebar. Without this the highlight is correct
@@ -240,6 +213,16 @@ const ALIASES: Record<string, string[]> = {
     }
   }, [activeId])
 
+  // Opened for one section (picked in Inspect). Twice, because the sections
+  // above it are still settling their heights on the first pass.
+  useEffect(() => {
+    if (!target) return
+    const jump = () => document.getElementById(target)?.scrollIntoView({ block: "start" })
+    jump()
+    const id = setTimeout(jump, 400)
+    return () => clearTimeout(id)
+  }, [target])
+
   const goto = (id: string) => {
     const el = document.getElementById(id)
     if (!el) return
@@ -253,7 +236,7 @@ const ALIASES: Record<string, string[]> = {
       {/* The component nav is the tab's OWN column, not the shell's sidebar —
           that slot belongs to the themer now. */}
       <aside className="shrink-0 w-60 border-r border-border bg-background flex flex-col min-h-0">
-        {/* Top — back link, title, component search, phase-2 toggle.
+        {/* Top — back link, title, component search.
             Borderless / minimal; the nav below carries its own spacing. */}
         <div className="shrink-0 px-4 pt-6 pb-4 flex flex-col gap-4 border-b border-border">
           {/* Component search — the catalogue's own `Input`, which already
@@ -269,11 +252,6 @@ const ALIASES: Record<string, string[]> = {
             aria-label="Search components"
             startIcon={<Search />}
           />
-
-          <label className="flex items-center justify-between gap-3 cursor-pointer select-none">
-            <span className="text-xsmall font-normal text-muted-foreground">Show Phase 2</span>
-            <Switch checked={showPhase2} onCheckedChange={setShowPhase2} />
-          </label>
         </div>
 
         {/* Grouped section nav. */}
@@ -293,7 +271,6 @@ const ALIASES: Record<string, string[]> = {
                 {visibleItems.map(item => {
                   const id = idFor(item)
                   const isActive = activeId === id
-                  const status = STATUS[item]
                   return (
                     <li key={item}>
                       <button
@@ -308,9 +285,6 @@ const ALIASES: Record<string, string[]> = {
                         }
                       >
                         <span className="truncate">{item}</span>
-                        {PHASE_2.has(item)    && <Badge variant="secondary" className="ml-auto">Phase 2</Badge>}
-                        {status === "new"     && <Badge variant="new" className="ml-auto">New</Badge>}
-                        {status === "updated" && <Badge variant="updated" className="ml-auto">Updated</Badge>}
                       </button>
                     </li>
                   )
@@ -323,13 +297,7 @@ const ALIASES: Record<string, string[]> = {
       </aside>
 
       {/* Content */}
-      <main ref={mainRef} className="flex-1 min-w-0 overflow-auto" data-hide-phase-2={!showPhase2 || undefined}>
-        {!showPhase2 && (
-          // Tailwind doesn't have a parent-attribute selector helper
-          // baked in, so a tiny inline style sheet hides sections
-          // tagged `data-phase="2"` when the toggle is off.
-          <style>{`[data-hide-phase-2] [data-phase="2"] { display: none; }`}</style>
-        )}
+      <main ref={mainRef} className="flex-1 min-w-0 overflow-auto">
         {/* The foundations have their own tabs now, so the catalogue leaves
             them out — one section, one home. */}
         <SectionFilter.Provider value={id => !FOUNDATION_IDS.has(id)}>
@@ -342,19 +310,29 @@ const ALIASES: Record<string, string[]> = {
 
 /* ── The prototyper ───────────────────────────────────────────────────────
  *
- * Its own application, not a page of the product: a narrow header — leave ·
- * name · tabs · themer toggle · light switch — one tab's worth of content, and
- * a themer down the right that folds away.
+ * Its own application, not a page of the product: a narrow header — App |
+ * System · tabs · App only · themer toggle · light switch — one view's worth of
+ * content, and a themer down the right that folds away.
  *
- * The five tabs are the five things a design system is asked about, in the
- * order they get asked: what the type does, how space is measured, what the
- * tokens are, what the components look like, and — the only test that counts —
- * what all of it does to the product.
+ * **App and System are two views of one product**, so they are a switch and not
+ * a link. This used to be a back arrow beside the words "muza prototyper", plus
+ * a fifth tab called Product: the arrow said "previous page" about something
+ * that is a different view, and the same place had two doors. Each view keeps
+ * its place while you are in the other.
+ *
+ * **"App only" leaves the shell** for the product with nothing around it, on
+ * the page the App view was showing. That bare product is what `/` serves and
+ * what gets shared; this shell is only ever opened on purpose.
+ *
+ * The four tabs belong to System, in the order a design system gets asked:
+ * what the type does, how space is measured, what the tokens are, what the
+ * components look like. App is the test that counts: what all of it does to
+ * the product.
  *
  * **The themer is a sidebar, not a section.** Colour is not a topic you visit;
  * it is a setting you hold while looking at something else. Parked at the side
- * it stays put across all five tabs, so a hue can be dragged while the
- * Components tab or the Product tab is on screen. That is the whole reason to
+ * it stays put across both views, so a hue can be dragged while the
+ * Components tab or the app is on screen. That is the whole reason to
  * build this shell instead of leaving the controller inside the Colors
  * section, where it could only ever recolour itself.
  *
@@ -362,16 +340,16 @@ const ALIASES: Record<string, string[]> = {
  * reading edge across the screen and could not be put down: a colour tool you
  * reach for now and then was taking the place of the page you came to read.
  *
- * **Product is an iframe**, and deliberately. The product has its own shell —
+ * **App is an iframe**, and deliberately. The product has its own shell —
  * sidebar, top bar, player — and nesting that inside this one would fight for
  * the same edges. An iframe gives it its own window, and because it is
  * same-origin the themer writes its variables into that document too, so the
  * theme is live in the real app rather than in a preview of it.
  *
  * The frame is loaded with `?embed=1`, and that flag closes a loop: inside the
- * product, "Design system" opens the prototyper — which, in a frame, would be
- * a prototyper inside a prototyper, and again, and again. An embedded product
- * hides that entry, because the prototyper is already the thing around it.
+ * product, "Design system" opens this shell — which, in a frame, would be
+ * a shell inside a shell, and again, and again. An embedded product
+ * hides that entry, because the shell is already the thing around it.
  */
 
 const TABS = [
@@ -379,10 +357,14 @@ const TABS = [
   { id: "layout",     label: "Layout and Spacings",  sections: (id: string) => id === "responsive" || id === "page-section" },
   { id: "tokens",     label: "Tokens",               sections: (id: string) => id === "colors" },
   { id: "components", label: "Components",           sections: null },
-  { id: "product",    label: "Product",              sections: null },
 ] as const
 
-type TabId = typeof TABS[number]["id"]
+/** `product` is the App view. It keeps its old name in `?tab=` because links
+ *  to it exist. */
+type SystemTab = typeof TABS[number]["id"]
+type TabId = SystemTab | "product"
+
+const isTab = (id: string | null): id is TabId => id === "product" || TABS.some(t => t.id === id)
 
 /** The sections that belong to a tab of their own, so the catalogue can skip
  *  them. Derived from the tab list rather than typed twice. */
@@ -445,8 +427,16 @@ export default function Prototyper() {
      step as an effect, so a deep link still works and a lost write costs the
      address bar rather than the interface. */
   const [tab, setTabState] = React.useState<TabId>(
-    () => (TABS.find(t => t.id === params.get("tab"))?.id ?? "components") as TabId,
+    () => { const t = params.get("tab"); return isTab(t) ? t : "components" },
   )
+  const inApp = tab === "product"
+  // The System tab to come back to from App.
+  const systemTab = useRef<SystemTab>("components")
+  if (tab !== "product") systemTab.current = tab
+  // Once opened, the App frame stays mounted behind System, so an open dialog
+  // or a scroll position is still there when you switch back.
+  const [appOpened, setAppOpened] = useState(inApp)
+  if (inApp && !appOpened) setAppOpened(true)
 
   React.useEffect(() => {
     if (params.get("tab") === tab) return
@@ -458,32 +448,78 @@ export default function Prototyper() {
     }, { replace: true })
   }, [tab, params, setParams])
 
-  const setTab = (next: TabId) => setTabState(next)
+  const setTab = (next: TabId) => { setTarget(null); setTabState(next) }
 
-  const backToProduct = () =>
-    setParams(prev => {
-      const p = new URLSearchParams(prev)
-      p.delete("page"); p.delete("tab"); p.delete("section")
-      return p
-    }, { replace: true })
+  /* App ⇄ System, about one component: see `shell-messages`. */
+  const frameRef = useRef<HTMLIFrameElement>(null)
+  const [inspect, setInspect] = useState(false)
+  const [show, setShow] = useState<{ id: string; title: string; label: string; found: boolean } | null>(null)
+  // Starts from the link's `#section`: writing `?tab=` below drops the hash.
+  const [target, setTarget] = useState<string | null>(() =>
+    typeof window === "undefined" ? null : window.location.hash.slice(1) || null)
+  const showId = show?.id ?? null
 
-  const active = TABS.find(t => t.id === tab)!
+  useEffect(() => {
+    const send = () => frameRef.current?.contentWindow?.postMessage(
+      { type: "muza:shell", inspect, show: showId } satisfies ShellState, window.location.origin)
+    const onMessage = (e: MessageEvent) => {
+      if (e.origin !== window.location.origin || !frameRef.current || e.source !== frameRef.current.contentWindow) return
+      const message = e.data as AppMessage
+      if (message.type === "muza:ready") send()
+      else if (message.type === "muza:inspect-off") setInspect(false)
+      else if (message.type === "muza:shown") setShow(s => s && s.id === message.id ? { ...s, found: true } : s)
+      else if (message.type === "muza:open-section") {
+        setInspect(false)
+        setTarget(message.id)
+        setTabState(FOUNDATION_IDS.has(message.id) ? "layout" : "components")
+      }
+    }
+    window.addEventListener("message", onMessage)
+    send()
+    return () => window.removeEventListener("message", onMessage)
+  }, [inspect, showId])
+
+  // Escape ends Inspect wherever the focus is. In the frame its own window
+  // hears it; right after pressing the button the focus is still up here.
+  useEffect(() => {
+    if (!inspect) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setInspect(false) }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [inspect])
+
+  const showInApp = (id: string, usage: { label: string; href: string }) => {
+    const place = new URL(usage.href, window.location.origin).searchParams
+    // Before the frame mounts it reads its place; after, it is sent there.
+    rememberAppPlace(place)
+    setInspect(false)
+    setShow({ id, title: componentDoc(id)?.title ?? id, label: usage.label, found: false })
+    setTab("product")
+    place.set("embed", "1")
+    frameRef.current?.contentWindow?.location.assign(`/?${place}`)
+  }
+
+  const leaveShell = () => setParams(readAppPlace(), { replace: true })
+
+  const active = TABS.find(t => t.id === tab)
 
   return (
     <div className="flex h-svh w-full flex-col bg-background">
       {/* ── Header ── */}
       <header className="h-14 shrink-0 border-b border-border flex items-center gap-3 px-3">
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={backToProduct}
-          title="Back to product"
-          aria-label="Back to product"
+        <ToggleGroup
+          value={[inApp ? "app" : "system"]}
+          onValueChange={values => {
+            if (values[0]) setTab(values[0] === "app" ? "product" : systemTab.current)
+          }}
+          aria-label="View"
+          className="shrink-0"
         >
-          <ArrowLeft />
-        </Button>
-        <span className="text-small font-medium text-foreground whitespace-nowrap">muza prototyper</span>
+          <Toggle value="app">App</Toggle>
+          <Toggle value="system">System</Toggle>
+        </ToggleGroup>
 
+        {!inApp && (
         <Tabs value={tab} onValueChange={v => setTab(v as TabId)} className="min-w-0">
           <TabsList variant="line" autoCenter={false} className="h-14 gap-1 border-0">
             {TABS.map(t => (
@@ -491,9 +527,44 @@ export default function Prototyper() {
             ))}
           </TabsList>
         </Tabs>
+        )}
+
+        {/* What you were sent here to look at. A component inside a menu or a
+            dialog is not there yet, and the label says where to open it. */}
+        {inApp && show && !inspect && (
+          <p className="min-w-0 truncate text-xsmall text-muted-foreground">
+            <span className="text-foreground">{show.title}</span>
+            {show.found ? ` · ${show.label}` : ` · not on screen yet. Find it in: ${show.label}`}
+          </p>
+        )}
 
         <ThemeDraftStatus onReview={() => setTab("tokens" as TabId)} />
 
+        {inApp && (
+          <Button
+            variant={inspect ? "secondary" : "ghost"}
+            size="sm"
+            onClick={() => { setShow(null); setInspect(v => !v) }}
+            aria-pressed={inspect}
+            aria-label="Inspect"
+            title="Point at a component to see its name, click to open its page"
+            className="shrink-0"
+          >
+            <SquareMousePointer />
+            <span className="hidden xl:inline">Inspect</span>
+          </Button>
+        )}
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={leaveShell}
+          title="Show only the app, without this bar"
+          aria-label="App only"
+          className="shrink-0"
+        >
+          <Maximize2 />
+          <span className="hidden xl:inline">App only</span>
+        </Button>
         <Button
           variant="ghost"
           size="icon"
@@ -511,11 +582,12 @@ export default function Prototyper() {
       {/* ── Themer · content ── */}
       <div className="flex min-h-0 flex-1">
         <main className="flex-1 min-w-0 min-h-0 overflow-hidden">
+          {appOpened && (
+            <div className={cn("h-full", !inApp && "hidden")}><ProductFrame ref={frameRef} /></div>
+          )}
           {tab === "components" ? (
-            <ComponentsTab />
-          ) : tab === "product" ? (
-            <ProductFrame />
-          ) : (
+            <ShowInApp.Provider value={showInApp}><ComponentsTab target={target} /></ShowInApp.Provider>
+          ) : active && (
             /* The padding lives on an INNER div, not on the scroller. A
                sticky child stops at the scroller's padding edge, so with
                `py-8` here the token editor's sticky header parked 32px below
@@ -523,9 +595,11 @@ export default function Prototyper() {
                above it. */
             <div className="h-full overflow-y-auto">
               <div className="px-page py-8">
-                <SectionFilter.Provider value={active.sections!}>
-                  <ExploreView showHero={false} showQuickNav={false} />
-                </SectionFilter.Provider>
+                <ShowInApp.Provider value={showInApp}>
+                  <SectionFilter.Provider value={active.sections!}>
+                    <ExploreView showHero={false} showQuickNav={false} />
+                  </SectionFilter.Provider>
+                </ShowInApp.Provider>
               </div>
             </div>
           )}
@@ -577,12 +651,16 @@ export default function Prototyper() {
 
 /* The product, in its own window, themed by ours.
  *
- * `?page=` is stripped so the frame lands on the product's home rather than
- * back in the prototyper, and the themer's inline custom properties are copied
+ * It opens on the page you were last on (`app-place`), and the themer's inline custom properties are copied
  * into the frame on every change — same origin, so this is allowed, and it is
- * what makes the Product tab a test of the theme rather than a screenshot. */
-function ProductFrame() {
-  const ref = useRef<HTMLIFrameElement>(null)
+ * what makes the App view a test of the theme rather than a screenshot. */
+function ProductFrame({ ref }: { ref: React.RefObject<HTMLIFrameElement | null> }) {
+  // Read once: a new `src` would reload the app under the person using it.
+  const [src] = useState(() => {
+    const place = readAppPlace()
+    place.set("embed", "1")
+    return `/?${place}`
+  })
 
   useEffect(() => {
     const copy = () => {
@@ -601,7 +679,7 @@ function ProductFrame() {
     <iframe
       ref={ref}
       title="muza — the product"
-      src="/?embed=1"
+      src={src}
       className="h-full w-full border-0"
       onLoad={() => {
         const doc = ref.current?.contentDocument

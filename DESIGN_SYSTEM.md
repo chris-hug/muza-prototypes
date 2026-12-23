@@ -795,6 +795,25 @@ size.
 
 ---
 
+### Text beside a picture — line up the letters, not the box
+
+A line box holds empty space above its capitals, so
+a title whose box starts at a picture's top edge looks lower than the picture.
+Where text starts at the top of a cover, a portrait or a switch, trim it:
+`[text-box:trim-start_cap_alphabetic]`. Firefox does not know it and keeps the
+space.
+
+- **Big title beside a big cover, the cart, a switch:** capitals exactly on the edge.
+- **Order lines, purchases, the release editor on a phone:** 2px under it
+  (`pt-0.5` on the text column). Exactly on the edge they read as sticking out
+  over so small a picture.
+- **Never with `truncate`.** Its `overflow: hidden` cuts the dots off an Ä, which
+  now stand above the box. Use `overflow-x-clip text-ellipsis whitespace-nowrap`.
+- **A ghost button** moves out by its own padding only if its hover fill stays
+  clear of the screen edge and does not stick out past a visible edge directly
+  above or below. "Add promo code" does; "Set columns" and the library's sort
+  button stay, because there the fill would be cut off or overhang.
+
 ## Icons — one weight, and the ones that are fixed
 
 > **Contract, sourced here.** Sourced here — one decision about one mark, deliberately not projected.
@@ -1058,23 +1077,38 @@ The persistent transport — the 80px glass bar from 640px of its own width, the
 > **Reference.** How the themer works. Nothing to obey.
 
 The design system is its own application now: `?page=DesignSystem` opens **the
-muza prototyper** — a narrow header (back · name · tabs · themer toggle · light
-switch), a **themer** docked right that folds away, and five tabs: Typography · Layout and Spacings ·
-Tokens · Components · Product.
+prototyper** — a narrow header, a **themer** docked right that folds away, and
+two views of one product behind the **App | System** switch. System has four
+tabs: Typography · Layout and Spacings · Tokens · Components. App is the real
+product under the same header.
+
+Each view keeps its place while you are in the other. **App only** leaves the
+shell for the bare product, on the page the App view was showing
+(`src/lib/app-place.ts`). The bare product is what `/` serves: the shell is
+never around it unless someone opens it.
 
 The themer is a sidebar rather than a section for one reason: colour is not a
 topic you visit, it is a setting you hold while looking at something else. It
-stays put across all five tabs, so a hue can be dragged while the components —
+stays put across both views, so a hue can be dragged while the components —
 or the product — are on screen. It sits on the right and folds away from the
 header, because on the left it moved every tab's reading edge and could not be
 put down. Its width and whether it is open are both remembered.
 
-**Product is the real app in an iframe.** The product has its own shell and
+**App is the real product in an iframe.** The product has its own shell and
 nesting it would put two shells on the same edges; a frame gives it its own
 window. Same-origin, so the themer copies its custom properties into that
 document — the theme is live in the app, not in a picture of it. The frame is
 loaded with `?embed=1`, which hides the product's own "Design system" entry:
-without it, the Product tab offers a prototyper inside the prototyper.
+without it, the App view offers a prototyper inside the prototyper.
+
+**From a component to the app, and back.** "Show in app" on a section, and its
+"Used in" links, open the first place the product uses it and outline it there.
+If it lives in a menu or a dialog, the header says where, and the outline
+appears once it is open. **Inspect**, in the App view, works the other way:
+point at anything to see its component's name, click to open its section,
+Escape to stop. Both find components by the doc's `source:` file
+(`src/components/ds/inspector.tsx`), so a new component is covered as soon as
+its page in `docs/components/` exists.
 
 ### What a theme holds
 

@@ -1,6 +1,5 @@
 ---
 title: Mobile Header
-status: updated
 source: src/components/ui/mobile-header.tsx
 related: [footer-nav, responsive, dialog, search]
 usage:

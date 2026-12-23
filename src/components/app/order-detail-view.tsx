@@ -1109,7 +1109,7 @@ export function OrderDetailView({
            via `items-center`, so chevrons and the H1 share a visual
            baseline. The meta line and any inline alerts stack below. On
            mobile the back button folds back into the flex flow. */}
-      <div className="shrink-0 border-b border-border px-4 md:pl-16 md:pr-4 pt-6 md:pt-8 pb-5 md:pb-6">
+      <div className="shrink-0 border-b border-border px-page md:pl-16 md:pr-4 pt-6 md:pt-8 pb-5 md:pb-6">
         <div className="flex flex-col gap-2">
           {/* Single-line title row: H1 · inline meta · status badge · spacer
                · prev/next. `items-center` aligns mixed sizes (H1 30px,

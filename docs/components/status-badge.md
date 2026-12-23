@@ -67,7 +67,7 @@ Fixed, no steps. `w-fit shrink-0 whitespace-nowrap`; the popup is anchored
 - status-badge.tsx:19 "visually mirrors the base Badge's outline variant" ·
   the box differs: Badge `square` is a fixed `h-[26px]` (badge.tsx:83),
   StatusBadge is padding-derived — 27px (= 1 + 4 + 15 + 6 + 1) — so beside a
-  `ContentTypeBadge` in the Studio mobile row (studio-music.tsx:560–561) it
+  `ContentTypeBadge` in the [Release Card](release-card.md) it
   is 1px taller.
 - status-badge.tsx:46 draws `focus-ring`, the same 2px outline at 20% of
   `--ring` as Button and the form controls. The old question — whether its

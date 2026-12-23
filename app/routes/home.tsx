@@ -1,6 +1,8 @@
 import * as React from "react"
 import { useState, useEffect, useRef } from "react"
 import { useLocation, useSearchParams } from "react-router"
+import { rememberAppPlace } from "@/lib/app-place"
+import { ShellBridge } from "@/components/ds/shell-bridge"
 import { cn } from "@/lib/utils"
 import { useSidebarAutoCollapsed, useFooterNav, WindowWidthContext } from "@/lib/use-media-query"
 import { useKeyboardInset } from "@/lib/use-keyboard-inset"
@@ -42,7 +44,7 @@ import { AddMusicIcon } from "@/components/ui/media-icons"
 import { componentDoc } from "@/lib/component-docs"
 import { Markdown, MarkdownInline } from "@/components/ds/markdown"
 import { Example, WINDOW_WIDTHS, PHONE_WIDTHS, DESKTOP_WIDTHS } from "@/components/ds/example"
-import { FOOTER_NAV_BELOW } from "@/lib/use-media-query"
+import { FOOTER_NAV_BELOW, PRESENTATION_FROM } from "@/lib/use-media-query"
 import { ResponsiveLab } from "@/components/ds/responsive-lab"
 import { DocsButton } from "@/components/ds/docs-dialog"
 import { TokenEditor } from "@/components/ds/token-editor"
@@ -237,8 +239,12 @@ import SearchPanelExample from "@/ds-examples/search-panel"
 import searchPanelExampleSrc from "@/ds-examples/search-panel.tsx?raw"
 import SongRailBasicExample from "@/ds-examples/song-rail-basic"
 import songRailBasicExampleSrc from "@/ds-examples/song-rail-basic.tsx?raw"
+import ReleaseCardBasicExample from "@/ds-examples/release-card-basic"
+import releaseCardBasicExampleSrc from "@/ds-examples/release-card-basic.tsx?raw"
 import ProductCardBasicExample from "@/ds-examples/product-card-basic"
+import ProductCardRowExample from "@/ds-examples/product-card-row"
 import productCardBasicExampleSrc from "@/ds-examples/product-card-basic.tsx?raw"
+import productCardRowExampleSrc from "@/ds-examples/product-card-row.tsx?raw"
 import CheckoutCardBasicExample from "@/ds-examples/checkout-card-basic"
 import checkoutCardBasicExampleSrc from "@/ds-examples/checkout-card-basic.tsx?raw"
 import MobileHeaderBasicExample from "@/ds-examples/mobile-header-basic"
@@ -267,7 +273,7 @@ import PlayerBarBasicExample from "@/ds-examples/player-bar-basic"
 import playerBarBasicExampleSrc from "@/ds-examples/player-bar-basic.tsx?raw"
 import PlayerOverlayBasicExample from "@/ds-examples/player-overlay-basic"
 import playerOverlayBasicExampleSrc from "@/ds-examples/player-overlay-basic.tsx?raw"
-import { SECTION_STATUS_BY_ID, LAST_GIT_PUSH, sectionLastChanged, sectionSourceUrl, formatStatusDate, type SectionStatus } from "./ds-status"
+import { LAST_GIT_PUSH, sectionLastChanged, sectionSourceUrl, formatStatusDate } from "./ds-changed"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Badge, ContentTypeBadge } from "@/components/ui/badge"
 import { StatusBadge } from "@/components/ui/status-badge"
@@ -299,7 +305,7 @@ import {
 import {
   Toolbar, ToolbarButton, ToolbarGroup, ToolbarSeparator,
 } from "@/components/ui/toolbar"
-import { SectionFilter } from "./section-filter"
+import { SectionFilter, ShowInApp } from "./section-filter"
 import {
   NavigationMenu, NavigationMenuList, NavigationMenuItem,
   NavigationMenuTrigger, NavigationMenuContent, NavigationMenuLink,
@@ -327,6 +333,7 @@ import {
   ChevronLeft, ChevronRight, Globe, X, Sun, Moon, MapPin, CircleCheckBig, BookOpen,
   ArrowUpRight,
   ListPlus, ListStart, ListEnd, Mic, Flag, Clock, Lock, ListMusic,
+  SquareMousePointer,
 } from "lucide-react"
 import { NavRow } from "@/components/ui/nav-row"
 import { SelectTrackButton } from "@/components/ui/select-track-button"
@@ -395,19 +402,10 @@ type SectionUsage  = ReadonlyArray<{ label: string; href: string }>
 export { SectionFilter }
 
 function Section({
-  id, title, status, phase, usage, children,
+  id, title, usage, children,
 }: {
   id:       string
   title:    string
-  /** Optional override. When omitted, falls back to the central
-   *  `SECTION_STATUS_BY_ID` map so adding/removing badges is a
-   *  one-place edit. Pass an explicit value only when a specific
-   *  showcase wants to deviate from the cycle-wide flag. */
-  status?:  SectionStatus
-  /** `2` marks a component tied to the Shop / Products experience —
-   *  scheduled for Phase 2 and not in the day-one build. Lets devs
-   *  triage what's actively in scope vs deferred. */
-  phase?:   2
   /** Where this component / pattern is used in the actual prototype.
    *  Rendered as a small muted "Used in: a · b · c" line under the
    *  title so a reader can jump straight from the docs into the
@@ -418,31 +416,28 @@ function Section({
   usage?:   SectionUsage
   children: React.ReactNode
 }) {
-  // Fall back to the cycle's central status map when no explicit
-  // prop is passed. Lets the prop API stay flexible while keeping
-  // 99% of usages driven by the single source of truth.
   const filter = React.useContext(SectionFilter)
-  const entry           = SECTION_STATUS_BY_ID[id]
-  const resolvedStatus  = status ?? entry?.status
+  const showInApp = React.useContext(ShowInApp)
   const docEntry        = componentDoc(id)
   const resolvedUsage   = usage ?? (docEntry?.usage.length ? docEntry.usage : undefined)
-  // "Changed …" date — auto-derived from git (last commit that
-  // touched this section's backing file, per `ds-sources.ts`). null
-  // when the section has no mapped file / git was missing at build.
-  const changedDate     = sectionLastChanged(id)
+  // "Changed …": the last commit that touched this section, from git (per
+  // `ds-sources.ts`). null when the section has no mapped file, the file is
+  // not committed yet, or git was missing at build.
+  const changed         = sectionLastChanged(id)
   // Deep link to this component's source on GitHub (auto-derived).
   const sourceUrl       = sectionSourceUrl(id)
   // A shell that asked for a subset gets a subset. No filter, everything.
   if (filter && !filter(id)) return null
+  // The first place the product uses it. Rules (typography, breakpoints) and
+  // components nothing uses yet have none, and get no button.
+  const inApp = resolvedUsage?.find((u): u is { label: string; href: string } => !!u.href)
   return (
     <section
       id={id}
-      data-phase={phase}
       className="mb-36 scroll-mt-6"
     >
       <div className="mb-5">
-        {/* One line — name, status labels (New / Updated / Not used
-             yet / Phase 2), then the auto "Changed …" date + GitHub
+        {/* One line — name and docs, then the auto "Changed …" date + GitHub
              source button pushed to the right. The border sits under
              this row; the "Used in" annotation drops below the line. */}
         <div className="flex items-center gap-2 flex-wrap pb-3 border-b border-border">
@@ -458,19 +453,43 @@ function Section({
               `docs/components/<id>.md` exists, so writing the doc is what
               turns it on. */}
           <DocsButton id={id} />
-          {resolvedStatus === "new"     && <Badge variant="new">New</Badge>}
-          {resolvedStatus === "updated" && <Badge variant="updated">Updated</Badge>}
-          {/* `concept` = built but not yet wired into the prototype.
-               Keep visible so we can iterate, but make it clear it's
-               not actually in use. */}
-          {resolvedStatus === "concept" && <Badge variant="outline">Not used yet</Badge>}
-          {phase === 2                  && <Badge variant="secondary">Phase 2 · Shop</Badge>}
+          {showInApp && inApp && (
+            <Button variant="secondary" size="sm" title={inApp.label} onClick={() => showInApp(id, inApp)}>
+              <SquareMousePointer />
+              Show in app
+            </Button>
+          )}
 
-          {(changedDate || sourceUrl) && (
+          {(changed || sourceUrl) && (
             <div className="ml-auto flex items-center gap-2">
-              {changedDate && (
+              {/* A date alone only raises the question what changed. The
+                  tooltip gives the commit's first line, the link its diff. */}
+              {changed && (
                 <span className="text-small text-muted-foreground tabular-nums">
-                  Changed{" "}<span className="text-foreground">{formatStatusDate(changedDate)}</span>
+                  Changed{" "}
+                  {changed.url ? (
+                    <Tooltip>
+                      <TooltipTrigger
+                        render={
+                          <a
+                            href={changed.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            aria-label={`${formatStatusDate(changed.date)}: ${changed.subject}. Open the diff on GitHub`}
+                            className="link-underline text-foreground outline-none focus-ring"
+                          />
+                        }
+                      >
+                        {formatStatusDate(changed.date)}
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom" className="flex-col items-start gap-0.5">
+                        <span>{changed.subject}</span>
+                        <span className="opacity-70">Open the diff</span>
+                      </TooltipContent>
+                    </Tooltip>
+                  ) : (
+                    <span className="text-foreground">{formatStatusDate(changed.date)}</span>
+                  )}
                 </span>
               )}
               {sourceUrl && (
@@ -507,7 +526,17 @@ function Section({
                     uses yet still ANSWERS "used in", instead of leaving the
                     line out and looking like an oversight. */}
                 {u.href ? (
-                  <a href={u.href} className="hover:text-foreground link-underline transition-colors">
+                  <a
+                    href={u.href}
+                    // In the shell the link opens the App view and outlines the
+                    // component there. With a modifier it stays a plain link.
+                    onClick={e => {
+                      if (!showInApp || e.metaKey || e.ctrlKey || e.shiftKey) return
+                      e.preventDefault()
+                      showInApp(id, { label: u.label, href: u.href! })
+                    }}
+                    className="hover:text-foreground link-underline transition-colors"
+                  >
                     {u.label}
                   </a>
                 ) : (
@@ -984,7 +1013,7 @@ export function ExploreView({ showHero = true, showQuickNav = true }: { showHero
           "Input","NumberField","Select","Filter Menu","Combobox","Menu","Sort Button","NavigationMenu",
           "DatePicker","Checkbox","Radio Card","Switch","Slider","Meter","Progress","Separator",
           "Avatar","Tabs","Tooltip","Collapsible","Accordion",
-          "Album Card","Artist Card","Playlist Card","Song List Item","Product Card","Page Section","Items","Alerts","AlertDialog","Dialog","Paywall","Drawer","Toast","Skeleton",
+          "Album Card","Artist Card","Playlist Card","Song List Item","Product Card","Release Card","Page Section","Items","Alerts","AlertDialog","Dialog","Paywall","Drawer","Toast","Skeleton",
           "Popover","Table","List Table","Pagination","Command","OTP Input","Form",
           "Player Bar","Player Overlay",
         ].map((s) => {
@@ -1293,7 +1322,7 @@ export function ExploreView({ showHero = true, showQuickNav = true }: { showHero
       </Section>
 
       {/* ══ ORDER STATUS BADGE (shop) ══ */}
-      <Section id="order-status-badge" title="Order Status Badge" phase={2}>
+      <Section id="order-status-badge" title="Order Status Badge">
         <Example
           title="All statuses · interactive transitions"
           doc="order-status-badge"
@@ -2115,7 +2144,7 @@ export function ExploreView({ showHero = true, showQuickNav = true }: { showHero
       </Section>
 
       {/* ══ PRODUCT CARD ══ */}
-      <Section id="product-card" title="Product Card" phase={2}>
+      <Section id="product-card" title="Product Card">
         <Example
           title="Shop grid — four tiles"
           doc="product-card"
@@ -2126,10 +2155,37 @@ export function ExploreView({ showHero = true, showQuickNav = true }: { showHero
         >
           <ProductCardBasicExample />
         </Example>
+        <Example
+          title="Row — the products on an album page"
+          doc="product-card"
+          align="stretch"
+          code={productCardRowExampleSrc}
+          codePath="src/ds-examples/product-card-row.tsx"
+        >
+          <ProductCardRowExample />
+        </Example>
+      </Section>
+
+      {/* ══ RELEASE CARD ══ */}
+      <Section id="release-card" title="Release Card">
+        <Example
+          title="My Music below 640"
+          doc="release-card"
+          /* Only the windows that show the card. From 640 up My Music is a
+             table, so a wider chip would show a rendering the app never
+             produces. */
+          widths={WINDOW_WIDTHS.filter(w => Number(w.label) < PRESENTATION_FROM)}
+          defaultWidth="375"
+          align="stretch"
+          code={releaseCardBasicExampleSrc}
+          codePath="src/ds-examples/release-card-basic.tsx"
+        >
+          <ReleaseCardBasicExample />
+        </Example>
       </Section>
 
       {/* ══ CHECKOUT CARD ══ */}
-      <Section id="checkout-card" title="Checkout Card" phase={2}>
+      <Section id="checkout-card" title="Checkout Card">
         <Example
           title="Purchases hub — three shops · payment failed"
           doc="checkout-card"
@@ -2311,7 +2367,7 @@ export function ExploreView({ showHero = true, showQuickNav = true }: { showHero
         labelled tax). Each line collapses to a single price at qty=1 and
         expands to muted "unit × qty" + line total at qty>1.
       */}
-      <Section id="items" title="Items" phase={2}>
+      <Section id="items" title="Items">
         <div className="flex flex-col gap-12">
           <Example
             title="Seller — variant · SKU · discount · labelled tax"
@@ -2904,6 +2960,12 @@ export default function Home() {
   const [params, setParams] = useSearchParams()
   const activeNav = params.get("page") ?? "Home"
   const searchQuery = params.get("q") ?? ""
+  // In the design-system shell's frame. Read once: a navigation may drop it.
+  const [embedded] = useState(() => params.get("embed") === "1")
+  // The way back from the design-system shell: see `app-place`.
+  useEffect(() => {
+    if (activeNav !== "DesignSystem") rememberAppPlace(params)
+  }, [activeNav, params])
   // Publishes the on-screen keyboard height as `--kb` so bottom sheets and
   // toasts sit above it instead of behind it (iOS doesn't resize the layout
   // viewport for the keyboard).
@@ -3109,6 +3171,7 @@ export default function Home() {
     {/* Viewport readout for chasing `--kb` on a real phone. Renders
         nothing without `?kbdebug` in the URL. */}
     <KeyboardProbe />
+    {embedded && <ShellBridge />}
     {/* Outer keyed wrapper — stable key="app" while inside the
         prototype, so internal navigation doesn't remount the
         AppShell (which would kill sidebar state). The animation

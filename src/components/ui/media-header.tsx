@@ -380,11 +380,16 @@ export function MediaHeader({
             {/* Single line — when the title is too long to fit, it
                  slowly scrolls back and forth so the full name stays
                  readable (see MarqueeText). leading + py give descenders
-                 room inside the marquee's overflow-clip. */}
+                 room inside the marquee's overflow-clip.
+                 Beside the cover the capitals start on its top edge: `text-box`
+                 trims the space the line box holds above them (Firefox keeps
+                 it). The marquee clips, so its box starts 10px higher for the
+                 dots of an Ä. Product dialog does the same, change both. */}
             <MarqueeText
               as="h1"
               title={title}
-              className="text-large @min-[560px]:text-2xlarge font-semibold leading-[1.2] text-foreground"
+              containerClassName="@min-[560px]:-mt-2.5 @min-[560px]:pt-2.5"
+              className="text-large @min-[560px]:text-2xlarge font-semibold leading-[1.2] text-foreground @min-[560px]:[text-box:trim-start_cap_alphabetic]"
             >
               {title}
             </MarqueeText>

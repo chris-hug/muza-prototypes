@@ -6,6 +6,12 @@
  * real catalog's albums and the artists on them, then two actions with
  * their shortcuts. The border is the call site's — `Command` draws none,
  * because inside `CommandDialog` the dialog's border is the border.
+ *
+ * `defaultValue` matches no row, so nothing is selected until you type, hover
+ * or press an arrow. On mount cmdk scrolls its selected row into view, and that
+ * walks every scrollable ancestor: with a row selected, the whole
+ * design-system page opened in the middle, here. A palette in a dialog does
+ * not have the problem and keeps its first row selected.
  */
 
 import { Music2, Settings, Upload, User } from "lucide-react"
@@ -21,7 +27,7 @@ const ARTISTS = Array.from(new Set(ALBUMS.map(a => a.artist)))
 
 export default function CommandBasicExample() {
   return (
-    <Command className="border border-border rounded-xl w-full max-w-sm">
+    <Command defaultValue="none" className="border border-border rounded-xl w-full max-w-sm">
       <CommandInput placeholder="Search albums, artists…" />
       <CommandList>
         <CommandEmpty>No results.</CommandEmpty>
