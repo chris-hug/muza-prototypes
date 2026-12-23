@@ -200,7 +200,7 @@ Each entry links the styleguide section, the source on GitHub, the commits, and 
 
 - **Styleguide:** [Button](https://muza.imjustsittingherelookingatprettycolours.help/?page=DesignSystem&tab=components#button)
 - **Code:** [button.tsx](https://github.com/chris-hug/muza-prototypes/blob/main/src/components/ui/button.tsx) (`ButtonRow`)
-- **Commits:** not committed yet
+- **Commits:** [5bdbf3b](https://github.com/chris-hug/muza-prototypes/commit/5bdbf3b)
 - **Changed:** Buttons that share a line go in `ButtonRow`. They fill it in equal widths; when the labels do not fit they stack, the main action on top. No button gets narrower than its label plus padding.
 - **Why:** On a narrow phone "Buy for US$ 36.11" ran to the edge of its button.
 - **Where:** [Album](https://muza.imjustsittingherelookingatprettycolours.help/?page=Album&album=lanquidity) (click a product), [Purchases](https://muza.imjustsittingherelookingatprettycolours.help/?page=Purchases)
@@ -209,7 +209,7 @@ Each entry links the styleguide section, the source on GitHub, the commits, and 
 
 - **Styleguide:** [Dialog](https://muza.imjustsittingherelookingatprettycolours.help/?page=DesignSystem&tab=components#dialog)
 - **Code:** [dialog.tsx](https://github.com/chris-hug/muza-prototypes/blob/main/src/components/ui/dialog.tsx)
-- **Commits:** not committed yet
+- **Commits:** [5bdbf3b](https://github.com/chris-hug/muza-prototypes/commit/5bdbf3b)
 - **Changed:** A dialog keeps at least 24px to both sides of the window. On a phone, a sheet longer than the screen reaches to 8px below the top.
 - **Why:** Wide dialogs touched the edges in a small window. Some sheets stopped early although they had more to show.
 - **Where:** every dialog; [Album](https://muza.imjustsittingherelookingatprettycolours.help/?page=Album&album=lanquidity) (click a product) shows both
@@ -321,7 +321,7 @@ Each entry links the styleguide section, the source on GitHub, the commits, and 
 
 - **Styleguide:** [Badge](https://muza.imjustsittingherelookingatprettycolours.help/?page=DesignSystem&tab=components#badge), [Product Card](https://muza.imjustsittingherelookingatprettycolours.help/?page=DesignSystem&tab=components#product-card)
 - **Code:** [product-type-badge.tsx](https://github.com/chris-hug/muza-prototypes/blob/main/src/components/app/product-type-badge.tsx)
-- **Commits:** not committed yet
+- **Commits:** [5bdbf3b](https://github.com/chris-hug/muza-prototypes/commit/5bdbf3b)
 - **Changed:** Vinyl, CD, Cassette, Apparel and Other always show as the badge with its icon. New: a `glass` version for dark panels.
 - **Why:** Cart and purchases printed plain text, product cards and the shop table a badge without the icon.
 - **Where:** product cards, product dialog, cart, purchase details
@@ -330,7 +330,7 @@ Each entry links the styleguide section, the source on GitHub, the commits, and 
 
 - **Styleguide:** [Input](https://muza.imjustsittingherelookingatprettycolours.help/?page=DesignSystem&tab=components#input), [Select](https://muza.imjustsittingherelookingatprettycolours.help/?page=DesignSystem&tab=components#select)
 - **Code:** [control-size.ts](https://github.com/chris-hug/muza-prototypes/blob/main/src/lib/control-size.ts), [select.tsx](https://github.com/chris-hug/muza-prototypes/blob/main/src/components/ui/select.tsx), [qty-stepper.tsx](https://github.com/chris-hug/muza-prototypes/blob/main/src/components/ui/qty-stepper.tsx)
-- **Commits:** not committed yet
+- **Commits:** [5bdbf3b](https://github.com/chris-hug/muza-prototypes/commit/5bdbf3b)
 - **Changed:** The value, a "US$" in front of it, a colour dot and the stepper's number sit on the same line, in all three sizes.
 - **Why:** The line height was taller than the field's inside, so some texts sat 1px higher than others.
 - **Where:** every form, most visible in the cart
@@ -339,7 +339,7 @@ Each entry links the styleguide section, the source on GitHub, the commits, and 
 
 - **Styleguide:** [Number Field](https://muza.imjustsittingherelookingatprettycolours.help/?page=DesignSystem&tab=components#numberfield)
 - **Code:** [cart-drawer.tsx](https://github.com/chris-hug/muza-prototypes/blob/main/src/components/app/cart-drawer.tsx), [product-dialog.tsx](https://github.com/chris-hug/muza-prototypes/blob/main/src/components/app/product-dialog.tsx)
-- **Commits:** not committed yet
+- **Commits:** [5bdbf3b](https://github.com/chris-hug/muza-prototypes/commit/5bdbf3b)
 - **Changed:** With a mouse, colour, size, price and quantity use the existing `sm` size. On touch they stay `lg`. The dialog's price has the size it has on the card. The dialog has no quantity any more, it is set in the cart; "Add to cart" and "Buy" are two equal buttons in one row, "Buy" on the right as in the album dialog. It lists every song of the linked release to play, with the player's waveform instead of a slider, and links to the album. The waveform can now be moved with the arrow keys, in the player too. The large picture shows the whole photo, not a square cut out of it; it is smaller, and so are the thumbnails.
 - **Why:** The price was larger than anything around it, and the controls had different heights.
 - **Where:** cart, [Artist › Shop](https://muza.imjustsittingherelookingatprettycolours.help/?page=Artist&artist=sun-ra&artist-tab=products) (click a product)
@@ -347,7 +347,7 @@ Each entry links the styleguide section, the source on GitHub, the commits, and 
 ### Prices: a space after the currency
 
 - **Code:** [cart.tsx](https://github.com/chris-hug/muza-prototypes/blob/main/src/lib/cart.tsx)
-- **Commits:** not committed yet
+- **Commits:** [5bdbf3b](https://github.com/chris-hug/muza-prototypes/commit/5bdbf3b)
 - **Changed:** "US$ 34.00" instead of "US$34.00", everywhere. The space does not break across lines.
 - **Why:** Price fields already had the space, text did not.
 - **Where:** [Album](https://muza.imjustsittingherelookingatprettycolours.help/?page=Album), cart, [Shop](https://muza.imjustsittingherelookingatprettycolours.help/?page=Shop), [My Music](https://muza.imjustsittingherelookingatprettycolours.help/?page=Music)
@@ -356,7 +356,7 @@ Each entry links the styleguide section, the source on GitHub, the commits, and 
 
 - **Styleguide:** [Badge](https://muza.imjustsittingherelookingatprettycolours.help/?page=DesignSystem&tab=components#badge), [Tabs](https://muza.imjustsittingherelookingatprettycolours.help/?page=DesignSystem&tab=components#tabs)
 - **Code:** [badge.tsx](https://github.com/chris-hug/muza-prototypes/blob/main/src/components/ui/badge.tsx), [tabs.tsx](https://github.com/chris-hug/muza-prototypes/blob/main/src/components/ui/tabs.tsx)
-- **Commits:** not committed yet
+- **Commits:** [5bdbf3b](https://github.com/chris-hug/muza-prototypes/commit/5bdbf3b)
 - **Changed:** The number sits in the middle of the circle, and one digit makes a true circle.
 - **Why:** It sat up to half a pixel too high.
 - **Where:** [Shop › Orders](https://muza.imjustsittingherelookingatprettycolours.help/?page=Shop&shop-tab=orders)
@@ -365,7 +365,7 @@ Each entry links the styleguide section, the source on GitHub, the commits, and 
 
 - **Styleguide:** [Mobile Header](https://muza.imjustsittingherelookingatprettycolours.help/?page=DesignSystem&tab=components#mobile-header)
 - **Code:** [topbar.tsx](https://github.com/chris-hug/muza-prototypes/blob/main/src/components/app/topbar.tsx), [mobile-app-header.tsx](https://github.com/chris-hug/muza-prototypes/blob/main/src/components/app/mobile-app-header.tsx)
-- **Commits:** not committed yet
+- **Commits:** [5bdbf3b](https://github.com/chris-hug/muza-prototypes/commit/5bdbf3b)
 - **Changed:** Signed out, the bar shows a small "Log in" button. No cart, no profile.
 - **Why:** There was no signed-out version.
 - **Where:** [Home, signed out](https://muza.imjustsittingherelookingatprettycolours.help/?page=Home&signedout=1)
@@ -374,7 +374,7 @@ Each entry links the styleguide section, the source on GitHub, the commits, and 
 
 - **Styleguide:** [Product Card](https://muza.imjustsittingherelookingatprettycolours.help/?page=DesignSystem&tab=components#product-card)
 - **Code:** [product-card.tsx](https://github.com/chris-hug/muza-prototypes/blob/main/src/components/ui/product-card.tsx), [product-facts.tsx](https://github.com/chris-hug/muza-prototypes/blob/main/src/components/app/product-facts.tsx)
-- **Commits:** not committed yet
+- **Commits:** [5bdbf3b](https://github.com/chris-hug/muza-prototypes/commit/5bdbf3b)
 - **Changed:** Product cards show a "Pre-order" badge. The product dialog and the cart show the shipping date.
 - **Why:** Buyers could not see that a product ships later.
 - **Where:** [Artist › Shop](https://muza.imjustsittingherelookingatprettycolours.help/?page=Artist&artist=sun-ra&artist-tab=products)
@@ -383,7 +383,7 @@ Each entry links the styleguide section, the source on GitHub, the commits, and 
 
 - **Styleguide:** [Product Card](https://muza.imjustsittingherelookingatprettycolours.help/?page=DesignSystem&tab=components#product-card)
 - **Code:** [product-dialog.tsx](https://github.com/chris-hug/muza-prototypes/blob/main/src/components/app/product-dialog.tsx)
-- **Commits:** not committed yet
+- **Commits:** [5bdbf3b](https://github.com/chris-hug/muza-prototypes/commit/5bdbf3b)
 - **Changed:** Same order for records, apparel and everything else: title, price, a muted panel with the choices or the songs, description, facts, buttons. The song player no longer repeats the title and time that stand in its list.
 - **Why:** Apparel had its choices behind a rule at the end and looked like another dialog.
 - **Where:** [Artist shop](https://muza.imjustsittingherelookingatprettycolours.help/?page=Artist&artist=sun-ra&artist-tab=products) (click a product)
@@ -392,7 +392,7 @@ Each entry links the styleguide section, the source on GitHub, the commits, and 
 
 - **Styleguide:** [Gallery Dots](https://muza.imjustsittingherelookingatprettycolours.help/?page=DesignSystem&tab=components#gallery-dots)
 - **Code:** [gallery-dots.tsx](https://github.com/chris-hug/muza-prototypes/blob/main/src/components/ui/gallery-dots.tsx)
-- **Commits:** not committed yet
+- **Commits:** [5bdbf3b](https://github.com/chris-hug/muza-prototypes/commit/5bdbf3b)
 - **Changed:** Small dots under pictures that show one at a time: how many there are, which one shows. A press on a dot goes to its picture. On hover the strip gets a light surface.
 - **Why:** The highlighted product can have several pictures, and nothing said so.
 - **Where:** [Album](https://muza.imjustsittingherelookingatprettycolours.help/?page=Album&album=lanquidity) ("Shop this release")
@@ -402,7 +402,7 @@ Each entry links the styleguide section, the source on GitHub, the commits, and 
 - **Styleguide:** [Release Shop](https://muza.imjustsittingherelookingatprettycolours.help/?page=DesignSystem&tab=components#release-shop)
 - **Rule:** a release page shows one highlight, however many products are linked. In stock before sold out, vinyl before CD before cassette, a limited edition before the plain repress. One or two others follow as list rows, three or four as normal product cards in one line, on a phone always as rows; from six products on, "All products" leads to the shop.
 - **Code:** [product-highlight.tsx](https://github.com/chris-hug/muza-prototypes/blob/main/src/components/app/product-highlight.tsx), [release-shop.tsx](https://github.com/chris-hug/muza-prototypes/blob/main/src/components/app/release-shop.tsx)
-- **Commits:** not committed yet
+- **Commits:** [5bdbf3b](https://github.com/chris-hug/muza-prototypes/commit/5bdbf3b)
 - **Changed:** The first linked product on an album page is a large dark glass panel in the colours of its own picture. Any others follow below it. The section is called "Shop this release", whatever the formats. A long description is cut after three lines, the dialog shows all of it.
 - **Why:** One slim row left most of the column empty and was easy to miss.
 - **Where:** [Album](https://muza.imjustsittingherelookingatprettycolours.help/?page=Album&album=lanquidity) ("Shop this release"), [My Music](https://muza.imjustsittingherelookingatprettycolours.help/?page=Music) (upload, preview)
