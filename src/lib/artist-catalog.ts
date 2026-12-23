@@ -15,6 +15,7 @@
  * pressing rather than the release.
  */
 
+import { sampleDetails } from "@/lib/sample-products"
 import { registerAlbums } from "@/lib/album-catalog"
 import { registerPlaylists } from "@/lib/playlist-catalog"
 import { artistImage } from "@/lib/artist-data"
@@ -157,6 +158,13 @@ const imgs = (...srcs: string[]): ProductImage[] => srcs.map(src => ({ src }))
 /** The 200px sleeves above, at the 600px the gallery needs. */
 const big = (cover: string) => cover.replace("200x200bb", "600x600bb")
 
+/** Photos of the thing itself, for the mock products of other releases. */
+export const FORMAT_PHOTOS = {
+  Vinyl: imgs(PHOTO.vinylTeal, PHOTO.lpSleeve),
+  "Compact Disc": imgs(PHOTO.cdJewel, PHOTO.cdClear),
+  Cassette: imgs(PHOTO.tapeTable, PHOTO.tapeStack),
+}
+
 const APPAREL_COLORS = (["Black", "Teal", "Coral", "Cream"] as const).map(name => ({ name, value: COLOR_SWATCHES[name] }))
 const APPAREL_SIZES = [{ label: "XS" }, { label: "S", soldOut: true }, { label: "M" }, { label: "L" }, { label: "XL" }]
 
@@ -167,33 +175,47 @@ function songRef(artist: string, song: { title: string; album: string; year: num
 const SUN_RA_COVER = "https://is1-ssl.mzstatic.com/image/thumb/Music118/v4/e7/31/78/e731786e-eba2-2d1c-6ff6-ff6e2354d48c/00011105024921.rgb.jpg/600x600bb.jpg"
 // A record linked to a song is a pressing of that song's album.
 const sunRa = (p: Omit<ShopProduct, "artist" | "artistImage">): ShopProduct => ({
-  ...p, release: p.linkedSong?.album, artist: ARTIST.name, artistImage: ARTIST.cover,
+  shipsIn: "3 to 5 days", ...p, release: p.linkedSong?.album, artist: ARTIST.name, artistImage: ARTIST.cover,
 })
 // Every category the listing editor offers (Vinyl, Compact Disc, Cassette,
 // Apparel, Other) and every shape the product dialog has: records linked to a
 // song on muza, fixed prices with and without a sale, minimum prices,
 // apparel with colours and sizes.
+//
+// A record is titled like its release: linking one on the listing fills the
+// title in, and few sellers change it. The format has its own badge and the
+// pressing its own line, so "— LP" in the title would say it twice.
 const PRODUCTS: ShopProduct[] = [
-  sunRa({ id: "p1",  title: "Space Is the Place — Vinyl Reissue", kind: "Vinyl",        price: 32,  priceMode: "min",   linkedSong: songRef(ARTIST.name, TOP_SONGS[0]),
-    images: imgs(SUN_RA_COVER, PHOTO.vinylSpin, PHOTO.lpSleeve, PHOTO.vinylGroove, PHOTO.vinylTeal, PHOTO.vinylGold) }),
-  sunRa({ id: "p2",  title: "Lanquidity — Deluxe 4LP Box",        kind: "Vinyl",        price: 120, priceMode: "fixed", compareAt: 150, linkedSong: songRef(ARTIST.name, TOP_SONGS[1]),
-    images: imgs(big(COVER_LANQUIDITY), PHOTO.vinylGold, PHOTO.vinylTeal) }),
-  sunRa({ id: "p3",  title: "Sleeping Beauty — CD",               kind: "Compact Disc", price: 14,  priceMode: "fixed", linkedSong: songRef(ARTIST.name, TOP_SONGS[2]),
-    images: imgs(big(COVER_SLEEPING), PHOTO.cdJewel, PHOTO.cdClear) }),
-  sunRa({ id: "p4",  title: "Lanquidity — Limited Cassette",      kind: "Cassette",     price: 10,  priceMode: "min",   isNew: true,   linkedSong: songRef(ARTIST.name, TOP_SONGS[1]),
-    images: imgs(PHOTO.tapeTable, PHOTO.tapeStack) }),
+  sunRa({ id: "p1",  title: "Space Is the Place", kind: "Vinyl",        price: 32,  priceMode: "min",   linkedSong: songRef(ARTIST.name, TOP_SONGS[0]),
+    images: imgs(SUN_RA_COVER, PHOTO.vinylSpin, PHOTO.lpSleeve, PHOTO.vinylGroove, PHOTO.vinylTeal, PHOTO.vinylGold),
+    description: "Cut from the original tapes and pressed on heavyweight vinyl, in a printed inner sleeve.", variant: "LP, 180g", edition: 500, stock: 120, includesDigital: true, shipsIn: "3 to 5 days" }),
+  sunRa({ id: "p2",  title: "Lanquidity (Deluxe Edition)",        kind: "Vinyl",        price: 120, priceMode: "fixed", compareAt: 150, linkedSong: songRef(ARTIST.name, TOP_SONGS[1]),
+    images: imgs(big(COVER_LANQUIDITY), PHOTO.vinylGold, PHOTO.vinylTeal),
+    description: "The complete 1978 sessions on four records, with the alternate mixes and a 24-page booklet of photos and notes.", variant: "4LP box, 180g", edition: 1000, stock: 38, includesDigital: true, shipsIn: "3 to 5 days" }),
+  sunRa({ id: "p3",  title: "Sleeping Beauty",               kind: "Compact Disc", price: 14,  priceMode: "fixed", linkedSong: songRef(ARTIST.name, TOP_SONGS[2]),
+    images: imgs(big(COVER_SLEEPING), PHOTO.cdJewel, PHOTO.cdClear),
+    description: "The album in a gatefold sleeve with a 12-page booklet.", variant: "CD, gatefold sleeve", stock: 80, includesDigital: true, shipsIn: "1 to 2 days" }),
+  sunRa({ id: "p4",  title: "Lanquidity",      kind: "Cassette",     price: 10,  priceMode: "min",   isNew: true,   linkedSong: songRef(ARTIST.name, TOP_SONGS[1]),
+    images: imgs(PHOTO.tapeTable, PHOTO.tapeStack),
+    description: "The whole album on tape, dubbed in real time, with a fold-out sleeve.", variant: "Gold shell, fold-out sleeve", edition: 200, stock: 4, includesDigital: true, shipsIn: "3 to 5 days" }),
   sunRa({ id: "p5",  title: "Arkestra Tour Tee",                  kind: "Apparel",      price: 35,  priceMode: "min",   colors: [APPAREL_COLORS[0], APPAREL_COLORS[3]], sizes: APPAREL_SIZES,
-    images: imgs(PHOTO.teeFront, PHOTO.teeSide) }),
+    images: imgs(PHOTO.teeFront, PHOTO.teeSide),
+    description: "The shirt from the last tour, printed by hand in small batches. Runs a little large.", variant: "Organic cotton, unisex fit" }),
   sunRa({ id: "p6",  title: "Astro-Black Mythology Hoodie",       kind: "Apparel",      price: 65,  priceMode: "fixed", compareAt: 80, colors: APPAREL_COLORS, sizes: APPAREL_SIZES,
-    images: imgs(PHOTO.hoodieBack, PHOTO.hoodieFlat) }),
+    images: imgs(PHOTO.hoodieBack, PHOTO.hoodieFlat),
+    description: "Heavy hoodie with a large back print. The ink is water-based and gets softer with every wash.", variant: "Brushed cotton, 400g", stock: 6 }),
   sunRa({ id: "p7",  title: "Saturn Records Cap",                 kind: "Apparel",      price: 28,  priceMode: "fixed", colors: [{ name: "Navy", value: COLOR_SWATCHES.Navy }, { name: "Plaid", value: COLOR_SWATCHES.Plaid }],
-    images: imgs(PHOTO.capNavy, PHOTO.capPlaid) }),
+    images: imgs(PHOTO.capNavy, PHOTO.capPlaid),
+    description: "Six-panel cap with a curved brim and a metal clasp. One size fits most.", variant: "Cotton twill, adjustable" }),
   sunRa({ id: "p8",  title: "Space Is the Place Tote Bag",        kind: "Other",        price: 22,  priceMode: "min",
-    images: imgs(PHOTO.toteYellow, PHOTO.toteWorn) }),
+    images: imgs(PHOTO.toteYellow, PHOTO.toteWorn),
+    description: "Holds about twenty records.", variant: "Heavy canvas, long handles" }),
   sunRa({ id: "p9",  title: "Arkestra at the Opera — Poster",     kind: "Other",        price: 18,  priceMode: "fixed",
-    images: imgs(PHOTO.posterOpera, PHOTO.posterPiano) }),
+    images: imgs(PHOTO.posterOpera, PHOTO.posterPiano),
+    description: "Printed on matt paper and shipped rolled in a tube, never folded.", variant: "50 × 70 cm", edition: 200 }),
   sunRa({ id: "p10", title: "Sun Ra Arkestra Enamel Pin",         kind: "Other",        price: 12,  priceMode: "fixed",
-    images: imgs(PHOTO.pinSingle, PHOTO.pinBoard) }),
+    images: imgs(PHOTO.pinSingle, PHOTO.pinBoard),
+    variant: "Hard enamel, 25 mm" }),
 ]
 
 // 2×2 composite covers for the Curated Playlists row.
@@ -1149,18 +1171,23 @@ function buildProfile(s: ArtistSeed): ArtistProfile {
     discography,
     topAlbums: featured.map(r => ({ id: r.id, title: r.title, cover: r.cover, artist: s.name, year: r.year })),
     products: [
-      { id: `${s.prefix}-p1`, title: `${lead.title} \u2014 Vinyl Reissue`, kind: "Vinyl" as const, price: 32, priceMode: "min" as const, release: lead.title,
+      { id: `${s.prefix}-p1`, title: lead.title, kind: "Vinyl" as const, price: 32, priceMode: "min" as const, release: lead.title,
         images: imgs(lead.cover, PHOTO.vinylSpin, PHOTO.lpSleeve),
         linkedSong: songRef(s.name, { title: s.songs[0][0], album: s.songs[0][1], year: s.songs[0][2], duration: s.songs[0][3], cover: s.songs[0][4] }) },
-      { id: `${s.prefix}-p2`, title: `${next.title} \u2014 CD`, kind: "Compact Disc" as const, price: 14, priceMode: "fixed" as const, release: next.title,
+      { id: `${s.prefix}-p2`, title: next.title, kind: "Compact Disc" as const, price: 14, priceMode: "fixed" as const, release: next.title,
         images: imgs(next.cover, PHOTO.cdJewel) },
-      { id: `${s.prefix}-p3`, title: `${next.title} \u2014 Cassette`, kind: "Cassette" as const, price: 9, priceMode: "min" as const, release: next.title,
+      { id: `${s.prefix}-p3`, title: next.title, kind: "Cassette" as const, price: 9, priceMode: "min" as const, release: next.title,
         images: imgs(PHOTO.tapeTable, PHOTO.tapeStack) },
       { id: `${s.prefix}-p4`, title: `${s.name} Tee`, kind: "Apparel" as const, price: 35, priceMode: "min" as const,
+        description: "Printed by hand in small batches. Runs a little large.", variant: "Organic cotton, unisex fit",
         images: imgs(PHOTO.teeFront, PHOTO.teeSide), colors: [APPAREL_COLORS[0], APPAREL_COLORS[3]], sizes: APPAREL_SIZES },
       { id: `${s.prefix}-p5`, title: `${s.name} Tote Bag`, kind: "Other" as const, price: 22, priceMode: "fixed" as const,
+        description: "Holds about twenty records.", variant: "Heavy canvas, long handles",
         images: imgs(PHOTO.toteYellow, PHOTO.toteWorn) },
-    ].map((p): ShopProduct => ({ ...p, artist: s.name, artistImage: s.cover })),
+    ].map((p): ShopProduct => ({
+      ...p, artist: s.name, artistImage: s.cover, shipsIn: "3 to 5 days",
+      ...(p.kind === "Vinyl" || p.kind === "Compact Disc" || p.kind === "Cassette" ? sampleDetails(p.kind, p.title) : {}),
+    })),
     playlists: [`${s.name} Essentials`, `${lead.title} and After`, `${s.name}: Deep Cuts`, `Late Night ${s.name}`, `${s.name} Live`, `Starting with ${s.name}`].map((title, i) => ({
       id: `${s.prefix}-cp${i + 1}`, title, songCount: 18 + i * 7, owner: OWNERS[i % OWNERS.length], covers: composite(i * 2),
     })),
@@ -1201,12 +1228,13 @@ export function getArtistProfile(slug?: string | null): ArtistProfile {
 /** The formats a release can be bought in: the products linked to it, from
  *  the shop of the artist whose discography holds it. The link is one fact
  *  with two readers — the product dialog plays the release (`linkedSong`), the
- *  album page lists the products. Matched on the release, not on the artist's
- *  name: an album is credited to its band ("Sun Ra and his Arkestra"), which
- *  is not the name the profile is filed under. An artist without a profile
+ *  album page lists the products. Matched on the release plus either credit: the
+ *  band ("Sun Ra and his Arkestra") or the profile's own name. The same record
+ *  is registered by the profile and by the Studio, whichever module loads first,
+ *  and with the band alone the products vanished when the Studio won. An artist without a profile
  *  has no shop, so nothing is invented for them. */
 export function productsForRelease(title: string, artist: string): ShopProduct[] {
   const profile = Object.values(PROFILES).find(p =>
-    p.discography.some(r => r.title === title && (r.band ?? p.name) === artist))
+    p.discography.some(r => r.title === title && (r.band === artist || p.name === artist)))
   return profile?.products.filter(p => p.release === title) ?? []
 }

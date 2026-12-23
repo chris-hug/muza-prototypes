@@ -156,4 +156,26 @@ function Button({
   )
 }
 
-export { Button, buttonVariants }
+/**
+ * ButtonRow — two or more buttons that share one line and fill it. Equal widths
+ * while that fits, then each as wide as its label needs, and when even that is
+ * too much they stack at full width, the last one (the main action) on top.
+ *
+ * No button in it gets narrower than its label plus padding. `flex-1 min-w-0`
+ * at a call site took that away: at 347px "Buy for US$ 36.11" ran to the pill's
+ * very edge. There is no breakpoint, because the label decides, and labels
+ * carry prices, currencies and translations. The side padding is 16px on a
+ * phone and 24px from `sm` up, less than an `lg` button's own 40, so that two
+ * ordinary labels still share a line.
+ */
+function ButtonRow({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="button-row"
+      className={cn("flex flex-wrap-reverse gap-2 *:min-w-max *:flex-1 *:px-4 sm:*:px-6", className)}
+      {...props}
+    />
+  )
+}
+
+export { Button, ButtonRow, buttonVariants }

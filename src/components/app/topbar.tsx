@@ -10,6 +10,8 @@ import { useToast } from "@/components/ui/toast"
 import { SearchPanel } from "@/components/ui/search-panel"
 import { useSearchNav } from "@/lib/use-search-nav"
 import { useCart } from "@/lib/cart"
+import { setSignedIn, useSignedIn } from "@/lib/signed-in"
+import { LoginDialog } from "@/components/app/login-dialog"
 import { CartDrawer } from "@/components/app/cart-drawer"
 import {
   DropdownMenu,
@@ -290,7 +292,7 @@ export function ProfileMenu({ avatarClassName, triggerClassName, onOpenCart }: {
           Settings
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem variant="destructive">
+        <DropdownMenuItem variant="destructive" onClick={() => setSignedIn(false)}>
           <LogOut className="size-4" />
           Sign out
         </DropdownMenuItem>
@@ -340,12 +342,37 @@ function InstallAppButton() {
   )
 }
 
+/*
+ * "Log in" — what stands where the avatar stands once you are in. `sm`, the
+ * height of "Install app" beside it: the fill already makes it the first thing
+ * in the bar, and a 48px button in a 54px bar left 3px above and below. The
+ * phone header uses the same one, with a 44px target around it.
+ */
+export function LoginButton({ className }: { className?: string }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Button size="sm" className={className} onClick={() => setOpen(true)}>Log in</Button>
+      <LoginDialog open={open} onOpenChange={setOpen} onSubmitted={() => setSignedIn(true)} />
+    </>
+  )
+}
+
 export function TopbarDefaultActions() {
+  const signedIn = useSignedIn()
   const ref = useRef<HTMLDivElement>(null)
   const compact = useCompactHeader(ref)
   // The drawer is owned here so BOTH triggers (button and menu item) open the
   // same one — swapping trigger must not swap drawer state.
   const [cartOpen, setCartOpen] = useState(false)
+
+  // Signed out: no cart and no profile menu, both belong to an account.
+  if (!signedIn) return (
+    <div ref={ref} className="flex items-center gap-2">
+      {!compact && <InstallAppButton />}
+      <LoginButton />
+    </div>
+  )
 
   return (
     <div ref={ref} className="flex items-center gap-2">

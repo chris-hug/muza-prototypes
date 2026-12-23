@@ -31,7 +31,7 @@ export default function AlbumCardVariantsExample() {
           <AlbumCard cover={OWNED.cover} title={OWNED.title} artist={OWNED.artist} year={OWNED.year} owned onEdit={() => {}} />
         </li>
         <li>
-          <AlbumCard cover="" title="Untitled Release" artist="Unknown Artist" year={2026} streamPrice="US$1.99" />
+          <AlbumCard cover="" title="Untitled Release" artist="Unknown Artist" year={2026} streamPrice="US$&nbsp;1.99" />
         </li>
         <li>
           <AlbumCard cover="" title="Lost Tapes, Vol. 2" artist="Various Artists" purchased />

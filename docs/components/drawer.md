@@ -137,7 +137,7 @@ Where it is used: the **cart** (`cart-drawer.tsx`, `side="right"`, `w-full
 max-w-[640px] p-0 gap-0`), the **Studio switcher** in the footer tab bar
 (`footer-nav.tsx`, `side="bottom"`), the phone surface of
 [Detail Menu](detail-more-button.md) (`side="bottom"`), and the **filter
-sheet** (`filter-sheet.tsx`, `side="bottom" max-h-[85svh]`), which stands in for a
+sheet** (`filter-sheet.tsx`, `side="bottom" max-h-[calc(100svh-8px-env(safe-area-inset-top))]`), which stands in for a
 filter toolbar on a phone: one section of chips per category, applied as you
 tap, and a closing button that says what is left ("Show 12 releases").
 

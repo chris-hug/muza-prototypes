@@ -77,6 +77,8 @@ export const SECTION_SOURCE: Record<string, string> = {
   "song-rail":        "src/components/app/song-rail.tsx",
   "product-card":     "src/components/ui/product-card.tsx",
   "release-card":     "src/components/ui/release-card.tsx",
+  "release-shop":     "src/components/app/release-shop.tsx",
+  "gallery-dots":     "src/components/ui/gallery-dots.tsx",
   "checkout-card":    "src/components/app/purchases-view.tsx",
 
   // Page composition

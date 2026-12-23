@@ -44,7 +44,7 @@ The visible heading is a plain `<h2>`; an `sr-only` `DialogTitle` /
 
 ### The amount picker
 
-`AmountPillRow`: a `grid grid-cols-3 gap-2` of preset pills (`US$5 · US$10 · US$20`,
+`AmountPillRow`: a `grid grid-cols-3 gap-2` of preset pills (`US$ 5 · US$ 10 · US$ 20`,
 `h-11 rounded-full text-base tabular-nums bg-background`) and a full-width
 custom row beneath (`h-11 rounded-full`, a `$` prefix, placeholder "choose
 your own", `inputMode="decimal"`, digits and a dot only). The active pill is
@@ -71,10 +71,10 @@ action with the sentinel `"free"`, not a $0 amount.
 | Band | Paid | Free month (`initialAmount="free"`) |
 |---|---|---|
 | Header | "Subscribe to Muza" | "Start your free month" |
-| Amount | `AmountPillRow` + "Pay what feels right — US$1 and up." | an explainer card (`rounded-lg border bg-muted/40 p-4`): free for 30 days, no charge today |
+| Amount | `AmountPillRow` + "Pay what feels right — US$ 1 and up." | an explainer card (`rounded-lg border bg-muted/40 p-4`): free for 30 days, no charge today |
 | Contact | email `Input` with a `Mail` glyph; "Receipts + cancellation emails go here." | same |
 | Payment | `SquareContainer` + the `ShieldCheck` line | none — no card to start a free month |
-| Totals `dl` | "Muza membership · monthly" `$x/mo`; **Total today** `$x.xx` in `text-large font-medium tabular-nums` | "· first month" Free; Total today US$0.00 |
+| Totals `dl` | "Muza membership · monthly" `$x/mo`; **Total today** `$x.xx` in `text-large font-medium tabular-nums` | "· first month" Free; Total today US$ 0.00 |
 | Footer | Cancel (`ghost`) · **Subscribe — $x/mo**, enabled when the email is valid and the amount ≥ 1 | · **Start free month** |
 
 Processing (`Spinner`, 1.4s) sets the account tier to `premium` and resets

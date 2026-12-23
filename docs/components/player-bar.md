@@ -53,6 +53,20 @@ disc can overhang it.
 | `onPrevious` · `onNext` | the skips; without them the buttons are disabled. The app walks the playing source, as the overlay does |
 | `onExpand` | mobile only: a tap on the pill outside its buttons |
 
+### The waveform on its own
+
+`Waveform` (`src/components/ui/waveform.tsx`) also stands in the overlay and in
+the product dialog.
+
+| Prop | What it does |
+|---|---|
+| `peaks` · `duration` | the drawn shape and its length in seconds, when there is no `url` to decode. Without `peaks` it draws a demo shape |
+| `onTimeUpdate` | reports position and length while its own audio plays |
+| `label` | what a screen reader calls it. Name the song where two can be on screen, as in the dialog |
+| `progressColor` · `waveColor` | played and unplayed. The defaults follow light and dark; no call site sets them |
+| `barWidth` · `barGap` · `barRadius` | the bars. One look everywhere, so no call site sets these either |
+| `hoverLineHeight` | how tall the line under the pointer is; in the bar it runs the bar's full height |
+
 ## Usage
 
 ```tsx
@@ -133,6 +147,10 @@ image and the tap expands the bar.
   disc, the glyph and `aria-pressed` follow.
 - **Seek** on the waveform calls `onSeek(seconds)` and, unbound, starts
   playback.
+- **The waveform is a slider to a keyboard.** It takes focus; the arrow keys
+  move five seconds, Home and End go to either end, and a screen reader hears
+  the position. It is built into `Waveform`, so the overlay and the product
+  dialog have it too.
 - **Shuffle** through `shuffle.onToggle` when bound (so it flips together
   with the [Media Header](media-header.md)'s Shuffle); the shared pop /
   halo animation runs on every toggle-on. **Repeat** and **volume** are

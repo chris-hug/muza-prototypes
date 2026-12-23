@@ -106,6 +106,9 @@ interface WaveformProps {
   /** Total height (in px) of the hover-cursor line. If larger than `height`, the
    *  line extends above/below the waveform (e.g. full player-bar height).       */
   hoverLineHeight?: number
+  /** What a screen reader calls it. With `onSeek` it is a slider; name the song
+   *  where more than one can be on screen.                                      */
+  label?:         string
   className?:     string
 }
 
@@ -133,6 +136,7 @@ export function Waveform({
   barRadius       = 0,
   height          = 24,
   hoverLineHeight,
+  label           = "Position in the song",
   className,
 }: WaveformProps) {
   const containerRef = useRef<HTMLDivElement>(null)
@@ -288,5 +292,45 @@ export function Waveform({
 
   // `cursor-none` hides the OS cursor so the hover plugin's 1px line *is*
   // the seek indicator while hovering the waveform.
-  return <div ref={containerRef} className={cn("w-full cursor-none", className)} />
+  const canvas = <div ref={containerRef} className="w-full" />
+  if (!onSeek) return <div className={cn("w-full cursor-none", className)}>{canvas}</div>
+
+  // The waveform is a canvas a pointer can click and nothing else can reach,
+  // so the box round it is the slider a keyboard and a screen reader get:
+  // arrows move five seconds, Home and End go to either end. The position is
+  // the caller's `currentTime`; with a `url` and no clock it is wavesurfer's.
+  const total = duration ?? (wavesurfer?.getDuration() || 0)
+  const now   = Math.min(currentTime ?? (wavesurfer?.getCurrentTime() || 0), total)
+  return (
+    <div
+      role="slider"
+      tabIndex={0}
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={Math.floor(total)}
+      aria-valuenow={Math.floor(now)}
+      aria-valuetext={`${clock(now)} of ${clock(total)}`}
+      onKeyDown={e => {
+        const to = {
+          ArrowRight: now + 5, ArrowUp: now + 5,
+          ArrowLeft: now - 5, ArrowDown: now - 5,
+          Home: 0, End: total - 1,
+        }[e.key]
+        if (to === undefined || total <= 0) return
+        e.preventDefault()
+        const t = Math.max(0, Math.min(to, total))
+        // With its own audio wavesurfer holds the clock and must be moved too.
+        if (url) wavesurfer?.setTime(t)
+        onSeek(t)
+      }}
+      className={cn("w-full cursor-none rounded-sm outline-none focus-ring", className)}
+    >
+      {canvas}
+    </div>
+  )
+}
+
+function clock(s: number): string {
+  const t = Math.max(0, Math.floor(s))
+  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`
 }

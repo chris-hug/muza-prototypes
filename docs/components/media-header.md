@@ -51,17 +51,13 @@ left and the cluster on the right. The "…" is pinned right and **stays in
 every horizontal tier**; the rest of the cluster — heart / Edit, Share,
 Info — appears only from 780.
 
-## Physical formats: `formats`
+## No product buttons in the header
 
-An album with linked shop products shows them under the meta line, one
-`secondary` `sm` button per format with its icon and price ("Vinyl $38", "from"
-when there are several pressings or the price is a minimum). Before, they were
-only a rail under the tracklist, below the fold on any long album. A format
-with one pressing opens its product; with several the button scrolls to the
-rail. These are not a second headline buy button: that stays the digital
-**Buy**, and each format only opens its product. No linked product, no row.
-Both the album page and the preview in Upload music build the buttons with
-`releaseFormats` (`src/components/app/release-formats.tsx`).
+An album's vinyl, CD or cassette is not offered up here. For a while a small
+button per format sat under the meta line ("Vinyl", "Cassette", each with its
+price); the idea was dropped. Linked products live in the product list under
+the tracklist (see [Product Card](product-card.md)), on the album page and in
+the preview in Upload music alike.
 
 ## One buy button
 

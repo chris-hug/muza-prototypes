@@ -242,7 +242,7 @@ function PriceTag({ point, icon }: { point: PricePoint; icon?: React.ReactNode }
   return (
     <span className="flex items-center gap-0.5 tabular-nums">
       {point.priceType === "min" && <span className="opacity-50">≥</span>}
-      <span>US${point.price.toFixed(2)}</span>
+      <span>US$&nbsp;{point.price.toFixed(2)}</span>
       {icon && <span className="opacity-40">{icon}</span>}
     </span>
   )

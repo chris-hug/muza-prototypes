@@ -86,7 +86,7 @@ export function FilterSheet({ sections, onClear, resultLabel }: {
       </SheetTrigger>
       {/* Capped so a strip of the page stays visible above: the sheet is a
           layer, and the list it filters is still there. */}
-      <SheetContent side="bottom" className="max-h-[85svh]">
+      <SheetContent side="bottom" className="max-h-[calc(100svh-8px-env(safe-area-inset-top))]">
         {/* "Clear all" is always there, disabled while nothing is picked:
             mounted on the first pick, it made the header 8px taller and
             moved every chip from under the finger. */}

@@ -20,11 +20,10 @@ import { InputSelect } from "@/components/ui/input-select"
 import { ChipDismiss, ChipGroup } from "@/components/ui/chip"
 import { ChipInput } from "@/components/ui/chip-input"
 import { SellerShare } from "@/components/app/seller-share"
-import { formatList, releaseFormats } from "@/components/app/release-formats"
 import { MUSIC_PRODUCTS } from "@/components/app/shop-my-products"
+import { type ShopProduct } from "@/lib/shop-product"
 import { MediaHeader } from "@/components/ui/media-header"
-import { ProductCard } from "@/components/ui/product-card"
-import { ProductList } from "@/components/app/product-list"
+import { ReleaseShop } from "@/components/app/release-shop"
 import { SongListItem } from "@/components/ui/song-list-item"
 import { useCart } from "@/lib/cart"
 import { ProductPicker } from "@/components/app/product-picker"
@@ -1532,11 +1531,13 @@ function StepConfirmation({
   const type    = isNew ? newForm.type : (release?.type ?? "album")
   const year    = isNew ? newForm.recordingDate : release?.year
   const linked   = MUSIC_PRODUCTS.filter(p => productIds.includes(p.id)).map(p => ({ ...p, kind: p.type }))
-  const products = linked.filter(p => p.status === "public")
+  const products = linked.filter(p => p.status === "public").map((p): ShopProduct => ({
+    id: p.id, title: p.title, artist: artists, kind: p.kind, price: p.price, priceMode: p.priceMode,
+    stock: p.stock ?? undefined, images: [{ src: p.image.replace("/80/80", "/600/600") }],
+  }))
   // Listeners never see a private product. Said out loud, or a product just
   // linked would be missing here without a reason.
   const hidden   = linked.filter(p => p.status !== "public")
-  const formats  = releaseFormats(products, buyer, () => {})
   const buyingPrice = price ? buyer.priceText(price) : undefined
 
   return (
@@ -1558,7 +1559,6 @@ function StepConfirmation({
         aria-label={[
           title, artists, TYPE_LABELS[type], year, `${tracks.length} tracks`,
           buyingPrice && `Buy ${buyingPrice}`,
-          ...formats.map(f => `${f.label} ${f.price}`),
         ].filter(Boolean).join(", ")}
       >
         <div inert className="flex flex-col gap-10">
@@ -1572,7 +1572,6 @@ function StepConfirmation({
             year={year}
             hasBuyingOption={!!buyingPrice}
             buyingPrice={buyingPrice}
-            formats={formats}
           />
           <ul className="flex flex-col gap-2">
             {tracks.map((t, i) => (
@@ -1586,23 +1585,7 @@ function StepConfirmation({
 
       {/* The album page's product list, inert like the rest of the preview.
           The pill is there because buyers will see it. */}
-      {products.length > 0 && (
-          <ProductList title={`Buy on ${formatList(products)}`}>
-            {products.map(p => (
-              <li key={p.id} inert>
-                <ProductCard
-                  layout="row"
-                  onAddToCart={() => {}}
-                  cover={p.image.replace("/80/80", "/600/600")}
-                  title={p.title}
-                  price={buyer.format(buyer.price(p.price))}
-                  priceLabel={p.priceMode === "min" ? "or more" : ""}
-                  badge={p.kind}
-                />
-              </li>
-            ))}
-          </ProductList>
-      )}
+      <ReleaseShop inert products={products} onShowAll={() => {}} />
     </div>
   )
 }

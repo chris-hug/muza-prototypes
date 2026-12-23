@@ -15,6 +15,9 @@
  * Sizes:
  *   - default → h-10 (40px), aligned with Input
  *   - sm      → h-8  (32px), aligned with sm SelectTrigger / sm Button
+ *   - lg      → h-12 (48px), aligned with lg
+ * The number takes the step's type size too (`lib/control-size`), or it is the
+ * one big thing in a row of small fields.
  *
  * The `value` lives in the underlying input as a number; we expose a
  * controlled `(value, onChange)` API in the same shape callers had before
@@ -47,12 +50,13 @@ export interface QtyStepperProps {
 const SIZE = {
   // On a coarse pointer the row is 44 tall and the field fills it, because an
   // input cannot carry a pseudo-element. The ± stay small and grow by target.
-  default: { wrap: "h-10 pointer-coarse:h-11", btn: "relative touch-target size-8", icon: "size-3.5", input: "w-10 pointer-coarse:self-stretch" },
-  sm:      { wrap: "h-8 pointer-coarse:h-11",  btn: "relative touch-target size-6", icon: "size-3",   input: "w-8 pointer-coarse:self-stretch" },
+  default: { wrap: "h-10 pointer-coarse:h-11", btn: "relative touch-target size-8", icon: "size-3.5", input: "w-10 pb-0.5 text-small pointer-coarse:self-stretch" },
+  sm:      { wrap: "h-8 pointer-coarse:h-11",  btn: "relative touch-target size-6", icon: "size-3",   input: "w-8 text-2xsmall pointer-coarse:self-stretch" },
+  // `pb-0.5` puts the 19px number on the line of the value in a field beside it.
   // 48px, the `lg` step of Input / SelectTrigger / Button: a stepper sharing
   // a row with any of them takes their height. Already 44+ on a coarse
   // pointer, so it does not grow there.
-  lg:      { wrap: "h-12",                       btn: "relative size-10",              icon: "size-4",   input: "w-10" },
+  lg:      { wrap: "h-12",                       btn: "relative size-10",              icon: "size-4",   input: "w-10 pb-0.5 text-small" },
 } as const
 
 export function QtyStepper({
@@ -82,6 +86,7 @@ export function QtyStepper({
       className={cn(block ? "w-full" : "shrink-0", className)}
     >
       <NumberField.Group
+        data-slot="qty-stepper"
         className={cn(
           "flex items-center gap-0.5 border border-border rounded-full px-1",
           s.wrap,
@@ -105,7 +110,7 @@ export function QtyStepper({
         <NumberField.Input
           readOnly
           className={cn(
-            "bg-transparent text-center text-small text-foreground tabular-nums outline-none border-0 focus-visible:outline-none cursor-default",
+            "bg-transparent text-center text-foreground tabular-nums outline-none border-0 focus-visible:outline-none cursor-default",
             s.input,
           )}
         />

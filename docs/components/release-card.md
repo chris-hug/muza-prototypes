@@ -36,7 +36,7 @@ cover and its title, because listeners do not see that release.
   status={status}
   onStatusChange={setStatus}
   issues={["No musicians"]}
-  price="US$8.50"
+  price="US$ 8.50"
   onOpen={openEditor}
 />
 ```

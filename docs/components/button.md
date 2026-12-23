@@ -282,7 +282,18 @@ confirming action in a `mobile="form"` dialog — the call site says so with
 size that responds to anything is the hit area, and that is a pointer concern,
 not a width one.
 
+**Buttons that share a line go in `ButtonRow`**, exported beside `Button`. They
+fill the line in equal widths; a longer label takes more of it; when the labels
+do not fit they stack at full width, the last one (the main action) on top.
+A button in it is never narrower than its label plus padding, so a long price
+or a translation cannot run to the pill's edge. The padding is 16px a side
+under `sm` and 24px above. `check:visual` measures every button for this (`button/room`), on a
+phone at 320px too.
+
 ## Do not
+
+- **Do not put `min-w-0` or `flex-1` on a Button.** That lets it shrink below
+  its label. Use `ButtonRow`.
 
 - **Do not reach for `text-primary` on a button label.** Use `link` or
   `outline-primary`, which carry `text-primary-text`.
@@ -324,12 +335,12 @@ and the doc, not about the frame.
 | `variant` | `secondary` | `upload-music-dialog` ×5 · `product-dialog` ×3 · `home` ×2 · `order-detail-view` ×2 · `toast` ×2 · `musicians-field` · +10 more |
 | `variant` | `outline` | `settings-view` ×10 · `media-header` ×8 · `playlist-edit-drawer` ×4 · `purchases-view` ×4 · `vinyl-create-listing` ×4 · `cart-drawer` ×3 · +28 more |
 | `variant` | `outline-primary` | `media-header` ×2 |
-| `variant` | `ghost` | `vinyl-create-listing` ×10 · `player-overlay` ×7 · `song-list-item` ×6 · `media-list-table` ×5 · `shipping-zone-editor` ×5 · `upload-music-dialog` ×5 · +37 more |
+| `variant` | `ghost` | `vinyl-create-listing` ×10 · `player-overlay` ×7 · `song-list-item` ×6 · `media-list-table` ×5 · `shipping-zone-editor` ×5 · `upload-music-dialog` ×5 · +39 more |
 | `variant` | `link` | `manage-v2` ×2 · `manage-view` ×2 |
 | `variant` | `destructive` | `manage-v2` · `refund-flow` · `alert-dialog` |
 | `size` | `default` | *no call site* |
-| `size` | `sm` | `settings-view` ×12 · `vinyl-create-listing` ×10 · `shop-settings-view` ×6 · `token-editor` ×6 · `design-system` ×5 · `upload-music-dialog` ×4 · +29 more |
-| `size` | `lg` | `upload-music-dialog` ×8 · `subscription-dialogs` ×7 · `purchase-album-dialog` ×5 · `media-header` ×5 · `cart-drawer` ×4 · `manage-v2` ×4 · +24 more |
+| `size` | `sm` | `settings-view` ×12 · `vinyl-create-listing` ×10 · `shop-settings-view` ×6 · `token-editor` ×6 · `design-system` ×5 · `upload-music-dialog` ×4 · +30 more |
+| `size` | `lg` | `upload-music-dialog` ×8 · `subscription-dialogs` ×7 · `purchase-album-dialog` ×5 · `media-header` ×5 · `cart-drawer` ×4 · `manage-v2` ×4 · +25 more |
 | `size` | `icon` | `playlist-edit-drawer` ×3 · `upload-music-dialog` ×3 · `design-system` · `add-music-dialog` · `add-to-playlist-dialog` · `create-playlist-dialog` · +6 more |
 | `size` | `icon-sm` | `song-list-item` ×6 · `player-overlay` ×5 · `media-list-table` ×4 · `order-detail-view` ×3 · `card-rail` ×2 · `product-dialog` ×2 · +26 more |
 | `size` | `icon-lg` | `media-header` ×6 · `search-results-view` · `settings-view` · `vinyl-create-listing` · `player-overlay` |

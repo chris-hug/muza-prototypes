@@ -40,7 +40,7 @@ export function shippingChanges(was: ShippingSettings, now: ShippingSettings, sy
   const out: string[] = []
   const money = (v?: string) => {
     const n = Number(v || 0)
-    return `${symbol}${Number.isInteger(n) ? n : n.toFixed(2)}`
+    return `${symbol}\u00a0${Number.isInteger(n) ? n : n.toFixed(2)}`
   }
   const rest = now.zones.length ? "Everywhere else" : "Worldwide"
   const zoneName = (id: string) =>

@@ -45,6 +45,8 @@ import {
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { QtyStepper } from "@/components/ui/qty-stepper"
+import { CONTROL_SIZE, type ControlSize } from "@/lib/control-size"
+import { useCoarsePointer } from "@/lib/use-media-query"
 import { cn } from "@/lib/utils"
 import {
   Sheet, SheetContent, SheetHeader, SheetTitle, SheetFooter,
@@ -70,6 +72,7 @@ import {
 import { useToast } from "@/components/ui/toast"
 import { ColorDot } from "@/components/app/color-dot"
 import { PaymentMethodPicker, type PayMethod } from "@/components/app/purchase-album-dialog"
+import { ProductTypeBadge } from "@/components/app/product-type-badge"
 
 // ─── Drawer root ─────────────────────────────────────────────────────────────
 
@@ -229,6 +232,12 @@ function ShopCard({ group }: { group: ShopGroup }) {
   )
 }
 
+/** The controls of a line. They are details of a row, not a form, so they are
+ *  small beside a mouse. A finger keeps the 48px. */
+function useLineControlSize(): ControlSize {
+  return useCoarsePointer() ? "lg" : "sm"
+}
+
 // ─── Line row ────────────────────────────────────────────────────────────────
 
 function LineRow({ line }: { line: CartLine }) {
@@ -236,6 +245,7 @@ function LineRow({ line }: { line: CartLine }) {
   const hasColor = (line.variants?.colors?.length ?? 0) > 0
   const hasSize  = (line.variants?.sizes?.length  ?? 0) > 0
   const blocked = !shipsToCountry(line, cart.shippingAddress.country)
+  const size = useLineControlSize()
 
   return (
     // Image left, title and controls right. On a phone the controls take the
@@ -262,6 +272,7 @@ function LineRow({ line }: { line: CartLine }) {
             <p className="text-small text-foreground leading-snug [text-box:trim-start_cap_alphabetic]">
               {line.productTitle}
             </p>
+            {line.format && <div className="flex pt-0.5"><ProductTypeBadge type={line.format} /></div>}
             {blocked ? (
               <span className="text-2xsmall font-medium text-destructive">
                 Doesn’t ship to {countryName(cart.shippingAddress.country)}. Not included in the total.
@@ -295,7 +306,7 @@ function LineRow({ line }: { line: CartLine }) {
                 value={line.selected.color ?? ""}
                 onValueChange={v => v && cart.setColor(line.id, v)}
               >
-                <SelectTrigger className="w-full">
+                <SelectTrigger size={size} className="w-full">
                   <SelectValue placeholder="Color" />
                 </SelectTrigger>
                 <SelectContent>
@@ -312,7 +323,7 @@ function LineRow({ line }: { line: CartLine }) {
                 value={line.selected.size ?? ""}
                 onValueChange={v => v && cart.setSize(line.id, v)}
               >
-                <SelectTrigger className="w-full">
+                <SelectTrigger size={size} className="w-full">
                   <SelectValue placeholder="Size" />
                 </SelectTrigger>
                 <SelectContent>
@@ -327,24 +338,23 @@ function LineRow({ line }: { line: CartLine }) {
 
         {/* Price input + qty stepper — same 2-column grid as variants so
              the four inputs read as one tidy 2×2 grid. Stepper uses
-             `block` to stretch across its grid cell, matching price width,
-             and `lg` to match its height: the price field is an `lg` Input,
-             and two controls in one row are one height. */}
+             `block` to stretch across its grid cell, matching price width.
+             All four take one size, so they are one height and one type size. */}
           <div className="grid grid-cols-2 gap-2 items-start">
-            <PriceInput line={line} />
+            <PriceInput line={line} size={size} />
             <QtyStepper
               value={line.qty}
               onChange={n => cart.setQty(line.id, n)}
               max={line.stock ?? Number.POSITIVE_INFINITY}
               ariaLabel={`quantity for ${line.productTitle}`}
-              size="lg"
+              size={size}
               block
             />
           </div>
 
         {/* Only from two up: at one, it repeats the price right above it. */}
         {line.qty > 1 && (
-          <p className="text-xsmall text-muted-foreground tabular-nums text-right">
+          <p className="text-2xsmall text-muted-foreground tabular-nums text-right">
             {line.qty} × {cart.format(cart.price(line.unitPrice))} ={" "}
             <span className="text-foreground">{cart.format(cart.price(line.unitPrice) * line.qty)}</span>
           </p>
@@ -385,7 +395,7 @@ function StockPill({ line }: { line: CartLine }) {
 
 // ─── Price input (name-your-price) ───────────────────────────────────────────
 
-function PriceInput({ line }: { line: CartLine }) {
+function PriceInput({ line, size }: { line: CartLine; size: ControlSize }) {
   const cart = useCart()
   const minimum = cart.price(line.minPrice)
   const displayValue = cart.price(line.unitPrice).toFixed(2)
@@ -395,11 +405,12 @@ function PriceInput({ line }: { line: CartLine }) {
   React.useEffect(() => { setDraft(displayValue) }, [displayValue])
 
   // A fixed price is text, not a field: it stood in a filled pill the shape
-  // of the input beside it and read as a control that was switched off. `h-12`
-  // keeps it on the stepper's line.
+  // of the input beside it and read as a control that was switched off. The
+  // ladder's height and type keep it on the stepper's line and the size of
+  // the prices in the fields.
   if (line.fixedPrice) {
     return (
-      <p className="flex h-12 min-w-0 items-center text-base tabular-nums text-foreground">
+      <p className={cn(CONTROL_SIZE[size], "flex min-w-0 items-center tabular-nums text-foreground")}>
         {cart.format(cart.price(line.unitPrice))}
       </p>
     )
@@ -416,6 +427,7 @@ function PriceInput({ line }: { line: CartLine }) {
         cart.setPrice(line.id, cart.toSeller(clamped))
         setDraft(clamped.toFixed(2))
       }}
+      size={size}
       startText={cart.currency.symbol}
       className="tabular-nums"
       aria-label={`Price for ${line.productTitle}`}

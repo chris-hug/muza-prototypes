@@ -3,7 +3,7 @@ title: Login
 source: src/components/app/login-dialog.tsx
 related: [dialog, otp-input, input, paywall]
 usage:
-  - Account entry — sign in / create account (passwordless) | /?page=Settings
+  - Account entry — "Log in" in the top bar, signed out | /?page=Home&signedout=1
 ---
 
 `LoginDialog` is the passwordless account entry — one email field and one
@@ -56,6 +56,10 @@ const [open, setOpen] = useState(false)
 <LoginDialog open={open} onOpenChange={setOpen} />
 ```
 
+It opens from "Log in" in the top bar, which shows only while nobody is
+signed in (`src/lib/signed-in.ts`; `?signedout=1` opens any page that way).
+`onSubmitted` fires when the form is sent.
+
 Single step by design: email → "we sent you a code". The code-entry step
 reuses the [OTP Input](otp-input.md) once a real auth backend is wired.
 
@@ -99,5 +103,4 @@ change the other.
 
 ## Open questions
 
-- `LoginDialog` is mounted nowhere in the prototype — only the design-system page imports it (`home.tsx`). The section's "Used in: Settings" link points at a page that does not open it.
 - login-dialog.tsx:34–35 (comment) says `preview` "swaps the live `<Input>` for a styled placeholder so the kitchen-sink render stays inert" · `LoginBody` has no `preview` prop and always renders the live `Input`; the preview's field is live but its `setEmail` is absent, so typing into it changes nothing — inert by accident, not by the described mechanism.

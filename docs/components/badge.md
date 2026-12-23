@@ -29,6 +29,7 @@ borderless badge are the same height and a row of mixed badges aligns.
 |---|---|---|
 | `secondary` (default) | `bg-muted text-foreground border-border` | a content-type label |
 | `outline` | `bg-background/50 backdrop-blur-[8px] border-border text-muted-foreground` — glass | a status label over artwork |
+| `glass` | `bg-foreground/5 border-foreground/30 text-foreground` | a label on a dark glass panel: format, "New" and "Pre-order" on the album page's [product highlight](product-card.md) |
 | `primary` | `bg-primary text-primary-foreground border-primary` | active pill chrome; loud — no call site today |
 | `success` | a saturated mint fill with dark ink | "Beta" / "Recommended"; no call site today |
 | `new` / `updated` | pale tint + dark ink in light mode, flipped in dark (the `user-avatar` palette's Mint and Honey). Mint is exported as `BADGE_MINT` and is the one green for every "good" state: a sale, an order Delivered, a full match in the upload dialog. Tailwind's `green-*` was a second green with no place in the palette | the design-system page's section flags — `Section` in `home.tsx` |
@@ -63,6 +64,11 @@ not `px-1.5`: a single digit then lands inside `min-w-[18px]` and the pill is
 a true circle — at `px-1.5` a "3" measured 22.8×20 on the old 20px pill, a
 slight oval that read as a mis-centred number. Two digits widen it on their
 own.
+
+**The digit sits in the middle.** Both counts (`count`, `inverse`) drop the
+pill's `pb-px` and use `px-0.5`, so one digit is a true circle. On a pill tab
+the badge also carries `mt-px`: without it the circle stood on half a pixel
+while the digit snapped to a whole one, and the number read as too high.
 
 **One count size.** There were two, `pill` (20px, 17px numeral) for a 40px
 Chip and `pill-sm` (18px, 15px) for a 32px one. In the product only the small
@@ -150,11 +156,12 @@ handler).
 
 | Prop | Value | Passed in |
 |---|---|---|
-| `variant` | `secondary` | `artist-profile-view` ×3 · `vinyl-create-listing` ×2 · `local-badge` ×2 · `product-card` ×2 · `research-credits` · `product-type-badge` · +4 more |
+| `variant` | `secondary` | `vinyl-create-listing` ×2 · `local-badge` ×2 · `research-credits` · `artist-profile-view` · `settings-view` · `media-list-item` · +2 more |
 | `variant` | `outline` | `product-card` ×2 |
+| `variant` | `glass` | `product-highlight` |
 | `variant` | `primary` | *no call site* |
 | `variant` | `success` | *no call site* |
-| `variant` | `new` | `product-card` ×2 · `artist-profile-view` · `product-dialog` · `shipping-zone-editor` · `studio-music` |
+| `variant` | `new` | `artist-profile-view` ×2 · `product-card` ×2 · `product-dialog` · `shipping-zone-editor` · `studio-music` |
 | `variant` | `updated` | `shipping-zone-editor` ×2 |
 | `variant` | `count` | `shop-view` · `chip` |
 | `variant` | `inverse` | `filter-sheet` · `topbar` · `filter-button` |

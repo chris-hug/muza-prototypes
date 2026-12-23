@@ -45,6 +45,11 @@ const badgeVariants = cva(
         // Glassmorphism outline (node 26:181) — used for status labels
         outline:
           "backdrop-blur-[8px] bg-background/50 border-border text-muted-foreground",
+        // The label on a dark glass panel (the album page's product highlight):
+        // an outline in the panel's own light, next to no fill. `outline`
+        // tints with `--background`, which on a panel that dark is a smudge.
+        glass:
+          "bg-foreground/5 border-foreground/30 text-foreground",
         // Primary fill — uses the brand colour. Used for "active"
         // pill chrome (e.g. selected Chip). Strong, but loud, so
         // prefer `success` for low-stakes "new / beta" labels.
@@ -144,6 +149,8 @@ const badgeVariants = cva(
     // as a numeral off centre, the very thing this was reported for.
     compoundVariants: [
       { variant: "inverse", shape: "pill", class: "pb-0 px-0.5" },
+      // The quiet count had missed that correction: 0.5px high on a pill tab.
+      { variant: "count", shape: "pill", class: "pb-0 px-0.5" },
       // The inline label's fill is the count's (`bg-accent`), not
       // secondary's `bg-muted`: on the near-white page `muted` all but
       // vanished at 18px, and `accent` is the one step up that still reads

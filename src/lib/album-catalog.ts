@@ -123,7 +123,7 @@ const ALBUMS: AlbumDetail[] = [
   {
     id: "a07", cover: COVERS.aLoveSupreme,
     title: "A Love Supreme", artist: "John Coltrane", artistAvatar: avatar("John Coltrane"),
-    year: 1965, format: "Album", buyingPrice: "US$2.99", downloadPrice: "US$4.99",
+    year: 1965, format: "Album", buyingPrice: "US$\u00a02.99", downloadPrice: "US$\u00a04.99",
     label: "Impulse!", recordingDate: "December 9, 1964",
     tracks: [
       { id: "t1", title: "Acknowledgement", duration: "7:47" },
@@ -187,7 +187,7 @@ const ALBUMS: AlbumDetail[] = [
   {
     id: "a02", cover: COVERS.speakNoEvil,
     title: "Speak No Evil", artist: "Wayne Shorter", artistAvatar: avatar("Wayne Shorter"),
-    year: 1966, format: "Album", buyingPrice: "US$2.99", downloadPrice: "US$5.99",
+    year: 1966, format: "Album", buyingPrice: "US$\u00a02.99", downloadPrice: "US$\u00a05.99",
     label: "Blue Note", recordingDate: "December 24, 1964",
     tracks: [
       { id: "t1", title: "Witch Hunt",       duration: "8:08" },
@@ -230,7 +230,7 @@ const ALBUMS: AlbumDetail[] = [
   {
     id: "a04", cover: COVERS.coolStruttin,
     title: "Cool Struttin'", artist: "Sonny Clark", artistAvatar: avatar("Sonny Clark"),
-    year: 1958, format: "Album", buyingPrice: "US$2.49", downloadPrice: "US$4.99",
+    year: 1958, format: "Album", buyingPrice: "US$\u00a02.49", downloadPrice: "US$\u00a04.99",
     label: "Blue Note", recordingDate: "January 5, 1958",
     tracks: [
       { id: "t1", title: "Cool Struttin'",   duration: "9:21" },
@@ -250,7 +250,7 @@ const ALBUMS: AlbumDetail[] = [
   {
     id: "a05", cover: COVERS.empyrean,
     title: "Empyrean Isles", artist: "Herbie Hancock", artistAvatar: avatar("Herbie Hancock"),
-    year: 1964, format: "Album", buyingPrice: "US$1.49",
+    year: 1964, format: "Album", buyingPrice: "US$\u00a01.49",
     label: "Blue Note", recordingDate: "June 17, 1964",
     tracks: [
       { id: "t1", title: "One Finger Snap",   duration: "7:23" },
@@ -270,7 +270,7 @@ const ALBUMS: AlbumDetail[] = [
   {
     id: "a08", cover: COVERS.karma,
     title: "Karma", artist: "Pharoah Sanders", artistAvatar: avatar("Pharoah Sanders"),
-    year: 1969, format: "Album", buyingPrice: "US$1.99",
+    year: 1969, format: "Album", buyingPrice: "US$\u00a01.99",
     label: "Impulse!", recordingDate: "February 14, 1969",
     tracks: [
       { id: "t1", title: "The Creator Has a Master Plan", duration: "32:48" },
@@ -293,7 +293,7 @@ const ALBUMS: AlbumDetail[] = [
     id: "a30",
     cover: "https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/2f/d7/e6/2fd7e69c-d339-050a-cbe8-80295d68cfd0/13UABIM02211.rgb.jpg/600x600bb.jpg",
     title: "Black Radio", artist: "Robert Glasper", artistAvatar: avatar("Robert Glasper"),
-    year: 2012, format: "Album", buyingPrice: "US$2.99", downloadPrice: "US$5.99",
+    year: 2012, format: "Album", buyingPrice: "US$\u00a02.99", downloadPrice: "US$\u00a05.99",
     label: "Blue Note",
     tracks: [
       { id: "t1",  title: "Lift Off / Mic Check",         duration: "3:58" },
@@ -364,6 +364,14 @@ const SIDEMEN = [
   "Freddie Hubbard", "Jimmy Garrison", "Philly Joe Jones", "Art Blakey", "Hank Mobley",
 ]
 
+// The albums with products on sale: their dialog lists the songs, and one of
+// them is named in the artist's Top Songs. Generated titles contradicted both.
+const KNOWN_TRACKS: Record<string, [title: string, duration: string][]> = {
+  "lanquidity": [["Lanquidity", "9:11"], ["Where Pathways Meet", "6:14"], ["That's How I Feel", "8:02"], ["Twin Stars of Thence", "9:28"], ["There Are Other Worlds", "7:51"]],
+  "space-is-the-place": [["Space Is the Place", "21:14"], ["Images", "6:12"], ["Discipline", "4:48"], ["Sea of Sound", "7:39"], ["Rocket Number Nine", "2:47"]],
+  "sleeping-beauty": [["Springtime Again", "9:20"], ["Door of the Cosmos", "9:03"], ["Sleeping Beauty", "11:51"]],
+}
+
 const hash = (s: string) => {
   let h = 0
   for (let i = 0; i < s.length; i++) h = ((h << 5) - h + s.charCodeAt(i)) | 0
@@ -373,7 +381,9 @@ const hash = (s: string) => {
 function synthDetail(base: AlbumEntry): AlbumDetail {
   const seed = hash(base.title)
   const n = base.trackCount ?? 4 + (seed % 3) // 4–6 tracks
-  const tracks: AlbumTrack[] = Array.from({ length: n }, (_, i) => ({
+  const known = KNOWN_TRACKS[slug(base.title)]
+  const tracks: AlbumTrack[] = known ? known.map(([title, duration], i) => ({ id: `t${i + 1}`, title, duration }))
+    : Array.from({ length: n }, (_, i) => ({
     id:       `t${i + 1}`,
     // A single is its one song.
     title:    n === 1 ? base.title : TRACK_TITLES[(seed + i) % TRACK_TITLES.length],
@@ -454,7 +464,7 @@ export function filesPurchasePrice(album: AlbumDetail): string | undefined {
   const delta =
     Number(album.downloadPrice.replace(/[^0-9.]/g, "")) -
     Number((album.buyingPrice ?? "").replace(/[^0-9.]/g, ""))
-  return delta > 0 ? `US$${delta.toFixed(2)}` : undefined
+  return delta > 0 ? `US$\u00a0${delta.toFixed(2)}` : undefined
 }
 
 /** True when the key resolves to a real album page (rich or synthesized

@@ -30,7 +30,13 @@ export const TYPE_LABEL: Record<ProductCategory, string> = {
   "Other":        "Other",
 }
 
-export function ProductTypeBadge({ type }: { type: ProductCategory }) {
-  const Icon = TYPE_ICON[type]
-  return <Badge variant="secondary"><Icon />{TYPE_LABEL[type]}</Badge>
+/** `CD` is accepted as well: orders and cart lines carry the short name. */
+export function ProductTypeBadge({ type, variant = "secondary" }: {
+  type: ProductCategory | "CD"
+  /** `glass` on a dark glass panel. */
+  variant?: "secondary" | "glass"
+}) {
+  const key = type === "CD" ? "Compact Disc" : type
+  const Icon = TYPE_ICON[key]
+  return <Badge variant={variant}><Icon />{TYPE_LABEL[key]}</Badge>
 }

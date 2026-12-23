@@ -1,11 +1,11 @@
 ---
 title: Product Card
 source: src/components/ui/product-card.tsx
-related: [card-rail, album-card, button, checkout-card]
+related: [release-shop, card-rail, album-card, button, checkout-card]
 usage:
   - Artist › Shop tab | /?page=Artist
   - Artist › Products rail | /?page=Artist
-  - Album › Buy on … (row) | /?page=Album&album=space-is-the-place
+  - Album › Shop this release (row) | /?page=Album&album=space-is-the-place
 ---
 
 A `ProductCard` is a product for sale: a tile on an artist's Shop tab and
@@ -31,8 +31,9 @@ linked from the Artist page section `8971:98290`.
 |---|---|
 | `images` | every product image (`ProductImage`: `src` + the seller's `crop`), cover first. The cover is drawn with its crop; with two or more, a pointer that can hover sees the second one fade in over it (200ms) |
 | `cover` `title` `price` | required; `price` is a **formatted string** (`"32 $"`, `"€ 25"`) — formatting is the caller's, so the card carries no currency logic |
-| `badge` | the category ("Vinyl", "Compact Disc", "Cassette", "Apparel", "Other") as a `secondary` Badge under the price, the same label the dialog shows beside the artist, under its title. It is what the Shop tab's filter chips filter by, so the card says which chip it belongs to |
+| `badge` | the category under the price. Pass a `ProductTypeBadge`: icon and short name ("CD"), the same label the dialog shows beside the artist, under its title. It is what the Shop tab's filter chips filter by, so the card says which chip it belongs to |
 | `compareAt` · `discount` | on sale: the old price (formatted like `price`) struck through after it, and the saving ("20% off") as a `new` (Mint) Badge on the image, top-left — the badge the dialog shows, so a sale reads the same on the tile and inside. The artist page passes both only when `discountPercent()` is above 0 |
+| `isPreorder` | a "Pre-order" flag in the same place, instead of "New": the product is not out yet |
 | `isNew` | a "New" flag on the image, top-left, before the saving: `outline` (glass) so it reads on any photo. Rare by intent — a flag on every tile is a flag on none. Flags sit on the picture rather than in the text block so they cost the tile no height |
 | `priceLabel` | the tail; defaults to `"or more"`, pass `""` for none |
 | `onClick` | the card and the title; on the artist page and the album page it opens the product dialog (`product-dialog.tsx`), where every image is in a gallery. On a coarse pointer the title is plain text and the card takes the tap |
@@ -44,14 +45,15 @@ linked from the Artist page section `8971:98290`.
 | `layout` | Where | Shape |
 |---|---|---|
 | `tile` (default) | grids and rails | the anatomy above |
-| `row` | the album page's "Buy on …" list and its preview in the upload flow (`product-list.tsx`) | square cover (80px, 96px from a 480px card up), text beside it, pill at the right end; below 480px the pill takes its own line under both |
+| `row` | the album page's "Shop this release", when one or two products follow the highlighted one, and always on a phone; the same in the upload flow's preview (`release-shop.tsx`) | a line of the shop's list view: 48px picture, title, type, price at the right end, then the pill. Below 480px of its own width the type moves under the title and the pill goes: the line opens the product |
 
-A release has one or two products. As tiles in a [Card Rail](card-rail.md) they
-left most of the line empty, so there each product takes the whole column. The
-row steps by its own width, not the page's. Its cover is square with
-`rounded-xs` inside 12px of padding, which is concentric with the card's 16px
-corner. "New" and the saving sit beside the category badge: on a picture this
-small they would cover it. The second image does not fade in on hover.
+A row has no border. It was a card of its own first, and under the large dark
+panel that made a third kind of box. "New" and the saving sit beside the
+category badge: on a picture this small they would cover it. The second image
+does not fade in on hover.
+
+Which of a release's products looks how is decided in
+[Release Shop](release-shop.md).
 
 ## Usage
 
@@ -79,23 +81,42 @@ the second image. That is the whole of the tile's job: say there is more than
 one picture. Dots on a 192px tile were the alternative and would have been the
 loudest thing on it. Touch never hovers, so a phone sees the cover and gets
 every image in the product dialog: a swipeable strip, a row of every thumbnail
-under it (past four it scrolls, and the fifth is cut at the edge to say so),
+under it, small squares that scroll when they do not fit,
 and chevrons where a pointer can hover.
 
-**The product dialog has one height for every product** from `md` up, so it
-does not change size between a CD and a shirt. The picture on the left is
+**The product dialog is as tall as its content** from `md` up: never less than
+the picture, and in a tall window up to a limit from which the details scroll.
+A description is optional, and at one fixed
+height a listing without one was half empty. The picture on the left is
 square and stands still; only the details on the right scroll, and the buy
 buttons stay in view. An edge with more behind it fades. The artist under the
 title opens their page, on touch too. Title and artist line are cut like the
 release page's head ([Media Header](media-header.md)): same sizes, weight and gaps. On a phone
 it is a sheet that scrolls as a whole, with the two buy buttons side by side and
-always in view at its bottom edge; title and thumbnails are smaller there.
+always in view at its bottom edge, stacked when a long price needs the width; title and thumbnails are smaller there.
+
+**Every product has the same dialog.** Title, artist and format, price, then a
+muted panel with what this product lets the buyer do, then description, facts
+and the two buttons. On a shirt the panel holds colour and size, on a record
+the songs. A minimum price reads "or more" as on the card, and the field to pay
+more is in the panel with the other choices. What a product does not have is
+left out; nothing changes place.
+
+**A record can be heard in the dialog, all of it.** A product linked to a
+release lists that release's songs under a small player; a click plays one, a
+second click pauses it. The player is a button and the waveform; the song's
+name and time stand in the list, marked, and above the waveform only when the
+list does not show that song. Up to six stand there, a longer record shows five and
+"Show all 9 songs". "Go to album" leads to the release, except on the release's
+own page. Free plays count as they do there.
 
 **Each image carries the seller's crop** — a focal point and a zoom, set per
 image in the listing editor (`image-crop-dialog.tsx`), applied with
 `cropStyle()` from `shop-product.ts`. A focal point rather than a cut-out, so
-the tile's 4:3 and the gallery's square crop around the same place
-without one crop per shape.
+the tile's 4:3 and a square thumbnail crop around the same place
+without one crop per shape. The dialog's large picture ignores it: there the
+photo is shown whole, on a muted square, because it is the one place a buyer
+can see what was uploaded.
 
 The card prints `price` as given; on the artist page that is
 `cart.format(cart.price(product.price))` — what the buyer pays, the artist's price with the service fee, the figure the dialog and the cart show too — and `priceLabel` is `"or more"` only for a

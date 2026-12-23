@@ -35,11 +35,19 @@
 
 export type ControlSize = "sm" | "default" | "lg"
 
-/** Height + type step. The part that MUST match across controls. */
+/** Height + type step. The part that MUST match across controls.
+ *
+ * The line height is part of the step, because it has to FIT: `CONTROL_PAD_Y`
+ * and the border leave 20px at `sm` and 22px above it. The inherited 1.5 is
+ * 22.5 and 28.5px, and a line taller than its box is not handled the same way
+ * everywhere: an `<input>` centres it, a Select's value and a "US$" in front
+ * of a price hang from the top. Those sat 1px higher than the number beside
+ * them, at every step, until `check:visual` learned to compare them
+ * (field/line). */
 export const CONTROL_SIZE: Record<ControlSize, string> = {
-  sm: "h-8 text-2xsmall",
-  default: "h-10 text-small",
-  lg: "h-12 text-small",
+  sm: "h-8 text-2xsmall leading-5",
+  default: "h-10 text-small leading-5.5",
+  lg: "h-12 text-small leading-5.5",
 }
 
 /** Symmetric padding for a field with nothing on its edges. Grows with the
@@ -92,8 +100,8 @@ export const CONTROL_LABEL_LIFT: Record<ControlSize, string> = {
  * chevron sat 9px from the edge against the text's 21, inside the curve.
  *
  * NUDGE. `CONTROL_PAD_Y` lifts the text, so a 16px glyph centred in the same
- * box sits high against it and is pushed back down — by ONE pixel at 40 and
- * 48px, by nothing at 32. Measured against the cap height of the value, icon
+ * box sits high against it and is pushed back down — by ONE pixel at 40
+ * and 48px, by half of one at 32. Measured against the cap height of the value, icon
  * centre minus cap centre, at 40 / 48px:
  *
  *   top 0     −1.01px   (high)
@@ -115,10 +123,9 @@ export const CONTROL_PAD_GLYPH: Record<ControlSize, { end: string; both: string 
 }
 
 export const CONTROL_GLYPH_NUDGE: Record<ControlSize, string> = {
-  // 32px, 16px type: the lift is smaller and the capitals land on the box's
-  // centre by themselves. With the 1px the glyph sat 0.97px LOW (found by
-  // check:visual on the design-system page the day the ladder was measured).
-  sm: "relative",
+  // Half a pixel at 32: the lift is half as large there. Zero left the glyph
+  // 0.9px high on a 4x screenshot, a whole one 0.7px low on a 1x screen.
+  sm: "relative top-[0.5px]",
   default: "relative top-px",
   lg: "relative top-px",
 }

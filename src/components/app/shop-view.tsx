@@ -31,7 +31,8 @@ import { OrdersView } from "@/components/app/orders-view"
 import { ShopSettingsView } from "@/components/app/shop-settings-view"
 import { ShopSettingsProvider, useShopSettings, MANAGED_SHOPS } from "@/lib/shop-settings"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { VinylCreateListing, type VinylDraft } from "@/components/app/vinyl-create-listing"
+import { TYPE_LABEL } from "@/components/app/product-type-badge"
+import { VinylCreateListing, isRecordKind, type VinylDraft } from "@/components/app/vinyl-create-listing"
 import { publishListing } from "@/lib/shop-listings"
 import { getArtistProfile } from "@/lib/artist-catalog"
 import { slugify } from "@/lib/media-nav"
@@ -132,15 +133,16 @@ function EditingChrome({ onClose }: { onClose: () => void }) {
     const amount = Number(d.price ?? "")
     publishListing({
       id:          d.id ?? `listing-${Date.now()}`,
-      title:       d.title.trim() || "Untitled vinyl",
+      title:       d.title.trim() || `Untitled ${TYPE_LABEL[d.kind]}`,
       artist:      profile.name,
       artistImage: profile.cover,
-      kind:        "Vinyl",
+      kind:        d.kind,
       images:      images.length ? images : [{ src: "https://picsum.photos/seed/new-listing/1200/900" }],
       price:       Number.isFinite(amount) && amount > 0 ? amount : 1,
       priceMode:   d.nameYourPrice ? "min" : "fixed",
       linkedSong:  d.linkedSong,
       release:     d.linkedSong?.album,
+      ...d.details,
     })
     onClose()
     setParams(prev => {
@@ -155,12 +157,14 @@ function EditingChrome({ onClose }: { onClose: () => void }) {
     })
   }
 
-  if (editing.productType === "Vinyl") {
+  if (isRecordKind(editing.productType)) {
     return (
       <VinylCreateListing
+        kind={editing.productType}
         mode={editing.productId ? "edit" : "create"}
         initial={editing.productId ? {
           id:      editing.productId,
+          kind:    editing.productType,
           title:   "",
           type:    "Album",
           year:    "",

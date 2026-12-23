@@ -24,7 +24,7 @@
  * spec'd 12px horizontal padding. The "Add to cart" button is a
  * full-width pill using the design-system Secondary variant.
  *
- * `layout="row"` puts the same facts side by side: the album page's list.
+ * `layout="row"` is the same product as a line of a list: the album page.
  */
 
 import { ShoppingCart } from "lucide-react"
@@ -47,9 +47,9 @@ export interface ProductCardProps {
   price:        string
   /** Tail label after the price (e.g. "or more"). Optional. */
   priceLabel?:  string
-  /** The product's category ("Vinyl", "Apparel" …), as a Badge under the
-   *  price — the same label the product dialog shows above its title. */
-  badge?:       string
+  /** The product's category: a `ProductTypeBadge`, under the price. An element
+   *  and not a string, so the card cannot give the format a look of its own. */
+  badge?:       React.ReactNode
   /** On sale: the old price, formatted like `price`, struck through after it. */
   compareAt?:   string
   /** On sale: the saving ("20% off"), as a Mint badge on the image. */
@@ -57,23 +57,26 @@ export interface ProductCardProps {
   /** Newly listed — a "New" badge on the image. Meant to be rare: a flag on
    *  every tile is a flag on none. */
   isNew?:       boolean
+  /** Not out yet — a "Pre-order" badge, in place of "New". */
+  isPreorder?:  boolean
   onClick?:     () => void
   onAddToCart?: () => void
   /** Buying is off — the shop is paused (lib/shop-status). The pill stays,
    *  so a row of cards keeps its shape, but does not take an order. */
   addDisabled?: boolean
-  /** `"tile"` — the vertical card for grids and rails. `"row"` — the same
-   *  facts side by side, as wide as its column: for a list of one or two,
-   *  where a tile leaves the rest of its line empty. */
+  /** `"tile"` — the vertical card for grids and rails. `"row"` — a line of a
+   *  list, as wide as its column: for a single product, where a tile leaves
+   *  the rest of its line empty, and for a phone. */
   layout?:      "tile" | "row"
   className?: string
 }
 
 export function ProductCard({
-  cover, images, title, price, priceLabel = "or more", badge, compareAt, discount, isNew,
+  cover, images, title, price, priceLabel = "or more", badge, compareAt, discount, isNew, isPreorder,
   onClick, onAddToCart, addDisabled = false, layout = "tile", className,
 }: ProductCardProps) {
   const coarse = useCoarsePointer()
+  const flag = isPreorder ? "Pre-order" : isNew ? "New" : null
   const stop = (fn?: () => void) => (e: React.MouseEvent) => {
     e.stopPropagation()
     fn?.()
@@ -85,7 +88,7 @@ export function ProductCard({
       size="sm"
       onClick={stop(onAddToCart)}
       disabled={addDisabled}
-      className={layout === "row" ? "w-full @min-[480px]/row:w-auto" : "w-full"}
+      className={layout === "row" ? undefined : "w-full"}
     >
       <ShoppingCart />
       Add to cart
@@ -93,59 +96,49 @@ export function ProductCard({
   )
 
   if (layout === "row") return (
-    // The wrapper is the container: the row steps by its own width, since it
-    // fills whatever column it is put in.
+    // A line of the shop's list view, not a card: no border, the list's 48px
+    // picture and type size, the price at the right end, a muted ground on
+    // hover. The wrapper is the container: the row steps by its own width.
     <div className={cn("@container/row min-w-0", className)}>
       <div
         onClick={onClick}
         className={cn(
-          "group/product flex flex-wrap items-start gap-3 rounded-2xl border border-border bg-background p-3 @min-[480px]/row:flex-nowrap @min-[480px]/row:items-center @min-[480px]/row:gap-4",
+          "group/product flex items-center gap-4 rounded-md py-1.5 text-xsmall text-foreground @min-[480px]/row:px-2 hover:bg-muted",
           onClick && "cursor-pointer",
         )}
       >
-        {/* Square, and 2px corners inside a 16px card with 12px of padding:
-             concentric, and the corner every artwork has. */}
-        <div className="relative size-20 shrink-0 overflow-hidden rounded-xs bg-accent @min-[480px]/row:size-24">
-          <img
-            src={cover}
-            alt=""
-            draggable={false}
-            style={cropStyle(images?.[0]?.crop)}
-            className="size-full rounded-xs object-cover art-edge"
-          />
-        </div>
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <img
+          src={cover}
+          alt=""
+          draggable={false}
+          style={cropStyle(images?.[0]?.crop)}
+          className="size-12 shrink-0 rounded-xs bg-accent object-cover art-edge"
+        />
+        <div className="flex min-w-0 flex-1 flex-col gap-1 @min-[480px]/row:flex-row @min-[480px]/row:items-center @min-[480px]/row:gap-2">
           {coarse ? (
-            <p className="text-small font-normal leading-5 text-foreground line-clamp-2 pb-[6px] -mb-[6px]">{title}</p>
+            <p className="min-w-0 truncate">{title}</p>
           ) : (
-            <button
-              type="button"
-              onClick={stop(onClick)}
-              className="self-start text-small font-normal leading-5 text-foreground text-left line-clamp-2 link-underline pb-[6px] -mb-[6px] outline-none cursor-pointer"
-            >
+            <button type="button" onClick={stop(onClick)} className="min-w-0 max-w-full self-start truncate text-left link-underline outline-none cursor-pointer @min-[480px]/row:self-auto">
               {title}
             </button>
           )}
-          <div className="flex flex-wrap items-baseline gap-x-1 text-small leading-5">
-            <span className="font-medium text-foreground">{price}</span>
-            {compareAt && (
-              <span className="text-xsmall font-normal text-muted-foreground line-through">{compareAt}</span>
-            )}
-            {priceLabel && (
-              <span className="text-xsmall font-normal text-muted-foreground">{priceLabel}</span>
-            )}
-          </div>
-          {/* The flags join the category here: on an 80px picture they would
+          {/* The flags join the category here: on a 48px picture they would
                cover the picture. */}
-          {(badge || isNew || discount) && (
-            <div className="flex flex-wrap gap-1.5">
-              {badge && <Badge variant="secondary">{badge}</Badge>}
-              {isNew && <Badge variant="outline" className="text-foreground">New</Badge>}
+          {(badge || flag || discount) && (
+            <div className="flex shrink-0 flex-wrap gap-1.5">
+              {badge}
+              {flag && <Badge variant="outline" className="text-foreground">{flag}</Badge>}
               {discount && <Badge variant="new">{discount}</Badge>}
             </div>
           )}
         </div>
-        {onAddToCart && <div className="w-full @min-[480px]/row:w-auto">{add}</div>}
+        <div className="flex shrink-0 flex-col items-end leading-5 @min-[480px]/row:flex-row @min-[480px]/row:items-baseline @min-[480px]/row:gap-1">
+          <span className="font-medium">{price}</span>
+          {compareAt && <span className="text-muted-foreground line-through">{compareAt}</span>}
+          {priceLabel && <span className="text-muted-foreground">{priceLabel}</span>}
+        </div>
+        {/* A phone has no room for it; the line itself opens the product. */}
+        {onAddToCart && <div className="hidden shrink-0 @min-[480px]/row:block">{add}</div>}
       </div>
     </div>
   )
@@ -161,8 +154,9 @@ export function ProductCard({
     >
       {/* Cover — aspect mirrors Figma (188.8/142 ≈ 1.33). The accent
            fill behind the image shows through if the asset is
-           transparent or fails to load. */}
-      <div className="relative w-full bg-accent aspect-[188.8/142] overflow-hidden">
+           transparent or fails to load. `max-h`: a card half a page wide would
+           be mostly picture; from there on it gets wider, not taller. */}
+      <div className="relative w-full bg-accent aspect-[188.8/142] max-h-70 overflow-hidden">
         <img
           src={cover}
           alt={title}
@@ -191,9 +185,9 @@ export function ProductCard({
              the saving (Mint, the badge the dialog shows by the price). On
              the picture, not in the text block, so they cost the tile no
              height and a sale no longer wraps the price row. */}
-        {(isNew || discount) && (
+        {(flag || discount) && (
           <div className="pointer-events-none absolute left-2 top-2 flex gap-1.5">
-            {isNew && <Badge variant="outline" className="text-foreground">New</Badge>}
+            {flag && <Badge variant="outline" className="text-foreground">{flag}</Badge>}
             {discount && <Badge variant="new">{discount}</Badge>}
           </div>
         )}
@@ -236,7 +230,7 @@ export function ProductCard({
             <span className="text-xsmall font-normal text-muted-foreground">{priceLabel}</span>
           )}
         </div>
-        {badge && <Badge variant="secondary">{badge}</Badge>}
+        {badge}
       </div>
 
       {/* Add-to-cart — full-width pill. Stop propagation so the

@@ -19,6 +19,7 @@ export default function BadgeBasicExample() {
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="secondary">Secondary</Badge>
         <Badge variant="outline">Outline</Badge>
+        <div className="dark rounded-sm bg-background p-2"><Badge variant="glass">Glass</Badge></div>
         <Badge variant="destructive">Destructive</Badge>
         <Badge variant="primary">Primary</Badge>
         <Badge variant="success">Success</Badge>

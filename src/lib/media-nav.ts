@@ -59,6 +59,20 @@ export function useMediaNav() {
   // Resolved by `getArtistProfile`; a slug without a profile shows Sun Ra.
   const openArtist   = useCallback((key: string) => go("Artist", "artist", key), [go])
 
+  /** The artist page, open on its Shop tab. */
+  const openArtistShop = useCallback((key: string) => {
+    setParams(
+      prev => {
+        const next = new URLSearchParams(prev)
+        for (const k of ["album", "playlist", "artist-kind", "artist-view"]) next.delete(k)
+        next.set("page", "Artist")
+        next.set("artist", key)
+        next.set("artist-tab", "products")
+        return next
+      },
+    )
+  }, [setParams])
+
   // An album's "All albums": the artist's Discography, already narrowed to
   // that kind. Read once when the artist page mounts — after that the tab and
   // the filter are the page's own state.
@@ -97,5 +111,5 @@ export function useMediaNav() {
     )
   }, [setParams])
 
-  return { openAlbum, openPreview, openPlaylist, openArtist, openArtistDiscography, openLocalSettings }
+  return { openAlbum, openPreview, openPlaylist, openArtist, openArtistDiscography, openArtistShop, openLocalSettings }
 }

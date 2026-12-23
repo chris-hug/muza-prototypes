@@ -107,11 +107,6 @@ export interface MediaHeaderProps {
   addDownloadPrice?: string
   onAddDownload?: () => void
 
-  /** The physical formats this album can be bought in, one entry per format:
-   *  a small button each under the meta line ("Vinyl US$38"). Omit when there
-   *  are none. Not a second buy button: each opens its product. */
-  formats?: { label: string; price: string; icon: React.ReactNode; onClick: () => void }[]
-
   onPlay?:        () => void
   onShuffle?:     () => void
   /** Global shuffle mode — when true the Shuffle button shows the active
@@ -169,14 +164,13 @@ export function MediaHeader({
   visibility,
   onVisibilityChange,
   hasBuyingOption = false,
-  buyingPrice = "US$2.99",
+  buyingPrice = "US$\u00a02.99",
   purchased = false,
   downloadable = false,
   downloaded = false,
   onDownload,
   addDownloadPrice,
   onAddDownload,
-  formats,
   onPlay, onShuffle, shuffleActive = false, playing = false, onAdd,
   libraryType, libraryId, libraryName,
   onInfo, onMore, onEdit, onAddMusic, onBuy, onOwnerClick,
@@ -394,20 +388,6 @@ export function MediaHeader({
               {title}
             </MarqueeText>
             {metaLine}
-            {/* The record itself, where the listener is already looking. It
-                was only a rail under the tracklist, so on a long album nobody
-                learned there was a vinyl. Under the meta and not beside the
-                CTA: "Buy" there is the digital album, and the page keeps one
-                headline buy action. */}
-            {!!formats?.length && (
-              <div className="flex flex-wrap gap-2">
-                {formats.map(f => (
-                  <Button key={f.label} variant="secondary" size="sm" onClick={f.onClick} className="touch-target">
-                    {f.icon}{f.label} {f.price}
-                  </Button>
-                ))}
-              </div>
-            )}
             {/* "Imported" on a line of its own, under the meta: it is not a
                 fact about the release (owner, type, year) but where this copy
                 comes from, and in the meta line it read as one more of them.

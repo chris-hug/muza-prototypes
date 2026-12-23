@@ -29,7 +29,7 @@ import * as React from "react"
 import { Upload } from "lucide-react"
 
 import { cn } from "@/lib/utils"
-import { CONTROL_SIZE, type ControlSize } from "@/lib/control-size"
+import { CONTROL_GLYPH_NUDGE, CONTROL_SIZE, type ControlSize } from "@/lib/control-size"
 
 /* The trigger pill per step, and the shell padding that keeps its shoulder
  * EVEN on all three sides.
@@ -94,7 +94,7 @@ export function FileField({
           step.pill,
         )}
       >
-        <Upload className="size-3.5" />
+        <Upload className={cn(CONTROL_GLYPH_NUDGE[size], "size-3.5")} />
         {label}
       </span>
       {/* The filename is the field's VALUE, so it reads like one: muted while

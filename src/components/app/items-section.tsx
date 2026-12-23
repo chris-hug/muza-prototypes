@@ -24,8 +24,10 @@ import { formatTotal } from "@/components/app/orders-view"
 export interface ItemLine {
   image:     string
   title:     string
-  /** Second line — variant on seller side, format/type on buyer side. */
+  /** Second line — variant on the seller's side. */
   subtitle?: string
+  /** The product's format, as a `ProductTypeBadge`. */
+  badge?: React.ReactNode
   /** Third line — SKU, batch code, etc. Skipped when missing. */
   meta?:     string
   unitPrice: number
@@ -113,6 +115,7 @@ function ItemRow({ item }: { item: ItemLine }) {
         {item.subtitle && (
           <p className="text-xsmall text-muted-foreground truncate">{item.subtitle}</p>
         )}
+        {item.badge && <div className="flex pt-1">{item.badge}</div>}
         {item.meta && (
           <p className="text-2xsmall text-muted-foreground tabular-nums">{item.meta}</p>
         )}

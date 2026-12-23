@@ -18,8 +18,8 @@ import { ReleaseCard } from "@/components/ui/release-card"
 import { useIsMobile } from "@/lib/use-media-query"
 
 const RELEASES = [
-  { id: "1", title: "Duke Ellington & John Coltrane", meta: "John Coltrane · 1962", type: "album",  price: "US$8.50", seed: "ep45",    issues: [] },
-  { id: "2", title: "Focus",                          meta: "Stan Getz · 1961",     type: "ep",     price: "US$8.50", seed: "focus",   issues: [] },
+  { id: "1", title: "Duke Ellington & John Coltrane", meta: "John Coltrane · 1962", type: "album",  price: "US$\u00a08.50", seed: "ep45",    issues: [] },
+  { id: "2", title: "Focus",                          meta: "Stan Getz · 1961",     type: "ep",     price: "US$\u00a08.50", seed: "focus",   issues: [] },
   { id: "3", title: "The Sidewinder",                 meta: "Lee Morgan · 1964",    type: "single", price: "Streaming", seed: "sidewinder", issues: ["Artist without image"] },
 ] as const
 

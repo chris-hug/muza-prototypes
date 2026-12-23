@@ -153,7 +153,7 @@ export function formatDate(iso: string) {
 
 export function formatTotal(n: number) {
   // Always 2 decimals so partial refunds / tax don't render as "$73.2".
-  return `US$${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  return `US$\u00a0${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 }
 
 function sortOrders(orders: Order[], key: SortKey, dir: SortDir, statuses: Record<string, OrderStatus>): Order[] {

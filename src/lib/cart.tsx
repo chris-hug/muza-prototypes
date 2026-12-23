@@ -41,6 +41,9 @@ export interface CartLine {
   shopId:       string
   shopName:     string
   productTitle: string
+  /** "Vinyl", "CD", "Cassette" for a record. The LP and the tape of one
+   *  release share its title, so the line has to say which one it is. */
+  format?: "Vinyl" | "CD" | "Cassette"
   image:        string
   kind:         LineKind
   /** Available variant axes — undefined axes are simply not shown. */
@@ -114,7 +117,7 @@ export const CURRENCIES: Record<string, Currency> = {
   AUD: { code: "AUD", symbol: "A$", rate: 1.52,    side: "prefix", decimals: 2 },
 }
 
-/** What each country pays with, for the "≈ €31.86" line under the total. The
+/** What each country pays with, for the "≈ € 31.86" line under the total. The
  *  card is always charged in US dollars (Square); this is an estimate only. */
 const LOCAL_CURRENCY: Record<string, string> = {
   DE: "EUR", FR: "EUR", ES: "EUR", NL: "EUR", IT: "EUR", AT: "EUR", BE: "EUR",
@@ -373,7 +376,8 @@ const SEED: CartLine[] = [
   {
     id: "sun-ra-disc-27-11",
     shopId: "sun-ra", shopName: "Sun Ra",
-    productTitle: "Discipline 27-II — Vinyl Reissue",
+    productTitle: "Discipline 27-II",
+    format: "Vinyl",
     image: "https://images.unsplash.com/photo-1542728928-1413d1894ed1?w=400&q=80",
     kind: "physical",
     selected: {},
@@ -396,7 +400,8 @@ const SEED: CartLine[] = [
   {
     id: "pharoah-meditations",
     shopId: "pharoah", shopName: "Pharoah Sanders",
-    productTitle: "Karma — 50th Anniversary Reissue",
+    productTitle: "Karma (50th Anniversary Edition)",
+    format: "Vinyl",
     image: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=400&q=80",
     kind: "physical",
     selected: {},
@@ -566,13 +571,16 @@ export function useCart(): CartContextValue {
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
+/** Every price in the app: symbol, space, amount ("US$ 34.00", the way a price
+ *  FIELD shows it). The space does not break, so an amount never leaves its
+ *  currency at a line end. A price written by hand uses the same `\u00a0`. */
 export function formatMoney(n: number, currency: Currency = CURRENCIES.USD): string {
   // Render with the currency's preferred decimal count and symbol position.
   // For mocked rates we don't bother with locale-specific thousand separators.
   const fixed = n.toFixed(currency.decimals)
   return currency.side === "prefix"
-    ? `${currency.symbol}${fixed}`
-    : `${fixed} ${currency.symbol}`
+    ? `${currency.symbol}\u00a0${fixed}`
+    : `${fixed}\u00a0${currency.symbol}`
 }
 
 /** Human-readable date for pre-order ship dates. e.g. "14 Jun" */

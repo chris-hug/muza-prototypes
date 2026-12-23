@@ -119,6 +119,10 @@ mounted once in the app shell. Chrome and Android are handled declaratively by
 `interactive-widget=resizes-content` in the viewport meta, so `--kb` stays 0
 there.
 
+**A sheet longer than the screen reaches almost to the top**: 8px short of it.
+The base class does this. A call site that caps the height for the desktop
+scopes it to `sm:`, or the phone sheet stops early too.
+
 **`svh`, never `dvh`.** On iOS the *dynamic* viewport unit reports the height
 with the browser chrome collapsed, so while the URL bar is expanded a sheet
 sized to `100dvh` is taller than the screen and its top — title, tabs, ✕ —
@@ -168,6 +172,7 @@ bar looks like a mistake; the bar's edge doing the cutting does not.
 |---|---|---|
 | Gutter (`p-…`) | 12px | 24px |
 | Gap between bands | 8px | 20px |
+| Distance to the window's sides | none, it is a sheet | at least 24px, from the width (`sm:w-[calc(100%-3rem)]`), so a dialog's own `sm:max-w-*` cannot lose it |
 | Header height | `min-h-8` (matches the ✕) | same |
 | ✕ offset | `top-3` | `sm:top-6` |
 

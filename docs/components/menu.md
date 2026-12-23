@@ -141,7 +141,7 @@ bottom, swipe **down** to dismiss (`swipeDirection="down"` set on the root, as
 
 ```tsx
 <SheetContent side="bottom" showCloseButton={false}
-  className="rounded-t-[28px] px-1 pb-[max(12px,env(safe-area-inset-bottom))] max-h-[80svh]">
+  className="rounded-t-[28px] px-1 pb-[max(12px,env(safe-area-inset-bottom))] max-h-[calc(100svh-8px-env(safe-area-inset-top))]">
   <SheetGrabber className="mx-auto mb-2" />                                    {/* drag handle */}
   <SheetTitle className="sr-only">Actions</SheetTitle>
   <div className="flex flex-col overflow-y-auto">{children}</div>

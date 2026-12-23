@@ -144,7 +144,7 @@ export function ArtistHero({ name, cover, avatar, bio, artistId, isPlaying, onPl
         a divider, then the bio in a roomy, easy-to-read body. Wider than the
         default modal so long copy isn't cramped. */}
     <Dialog open={bioOpen} onOpenChange={setBioOpen}>
-      <DialogContent className="sm:max-w-xl p-0 gap-0 overflow-hidden flex flex-col max-h-[92vh] sm:max-h-[85vh]">
+      <DialogContent className="sm:max-w-xl p-0 gap-0 overflow-hidden flex flex-col sm:max-h-[85vh]">
         {/* Header — avatar + name / type, mirroring the search Top-result row. */}
         <div className="flex items-center gap-4 px-6 pt-6 pb-5 sm:px-8 sm:pt-8">
           <img

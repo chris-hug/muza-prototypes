@@ -48,7 +48,11 @@ export const dialogChromeClass =
   // the list — so the gap only has to keep them from touching; anything
   // more is rows the list doesn't get. Desktop modals are small and
   // floating, where the wider rhythm still reads.
-  "grid w-full max-w-[calc(100%-2rem)] gap-2 sm:gap-5 rounded-xl sm:rounded-2xl bg-popover p-3 sm:p-6 text-small text-popover-foreground border border-border outline-none overflow-hidden sm:max-w-sm"
+  // From `sm` up the WIDTH keeps 24px to the window on both sides. It was the
+  // `max-w-[calc(100%-2rem)]` alone, and every dialog that sets its own
+  // `sm:max-w-*` replaced that: at 960px a 1000px dialog touched both edges.
+  // A dialog sets its widest size; the distance is not its business.
+  "grid w-full sm:w-[calc(100%-3rem)] max-w-[calc(100%-2rem)] gap-2 sm:gap-5 rounded-xl sm:rounded-2xl bg-popover p-3 sm:p-6 text-small text-popover-foreground border border-border outline-none overflow-hidden sm:max-w-sm"
 
 // App-wide rule: every Dialog is a BOTTOM SHEET on mobile and a centered
 // modal on desktop (sm+, 640). Mobile → pinned to the bottom edge, full-width,

@@ -158,14 +158,14 @@ A Chip is a bespoke button, so it opts into the app's press by hand: `press-ripp
 | Prop | Value | Passed in |
 |---|---|---|
 | `activeStyle` | `fill` | *no call site* |
-| `activeStyle` | `outline` | `product-dialog` · `product-picker` · `vinyl-create-listing` |
+| `activeStyle` | `outline` | `vinyl-create-listing` ×2 · `product-dialog` · `product-picker` |
 | `variant` | `default` | *no call site* |
 | `variant` | `secondary` | *no call site* |
 | `variant` | `selected` | *no call site* |
 | `variant` | `selected-outline` | *no call site* |
 | `variant` | `ghost` | *no call site* |
 | `size` | `sm` | *no call site* |
-| `size` | `md` | `product-dialog` ×2 · `filter-sheet` · `mobile-header` |
+| `size` | `md` | `filter-sheet` · `mobile-header` |
 
 Counted where the value is written out at a call site; a component left at its default is not listed.
 

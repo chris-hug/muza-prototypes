@@ -993,11 +993,19 @@ the optical centre. That is a FIELD's lift. A button's label has a smaller one
 per height, `CONTROL_LABEL_LIFT`, shared by `Button`, `Chip`, `Toggle`, `Tabs`
 and `FilterButton`; `npm run check:visual` compares them on the page.
 
+**The line height belongs to the step.** `CONTROL_SIZE` sets it so one line
+fits inside the padding: `leading-5` at `sm`, `leading-5.5` above. The
+inherited 1.5 is taller than that room, and a line that does not fit is
+centred by an `<input>` but hangs from the top in a Select's value and in the
+"US$" before a price, so the two sat on different lines in one field.
+`check:visual` measures every value and prefix against the middle of its field
+(`field/line`).
+
 **A glyph in a lifted control: one inset, one nudge, from `lib/control-size`.**
 A chevron, a search or a calendar icon on a pill's edge takes
 `CONTROL_PAD_GLYPH[size]` — 10 / 12 / 16px, tighter than text and growing
-with the height — and `CONTROL_GLYPH_NUDGE[size]`: `top-px` at 40 and 48px,
-nothing at 32. The nudge puts the glyph on the cap height of the value beside
+with the height — and `CONTROL_GLYPH_NUDGE[size]`: `top-px` at 40
+and 48px, half of that at 32. The nudge puts the glyph on the cap height of the value beside
 it, and it is **measured**, not derived: for months it was 2px in `Select`,
 `Combobox`, `DatePicker` and `FilterButton` ("the padding moves 2px"), each
 with its own copy, and every one of them hung its icon 1px low; `Select`'s

@@ -41,7 +41,8 @@ import { useSearchNav } from "@/lib/use-search-nav"
 import { useLibraryFilter } from "@/lib/use-library-filter"
 import { useLibraryStatus } from "@/lib/use-library-status"
 import { useCreatePlaylist } from "@/lib/create-playlist-context"
-import { ProfileMenu } from "@/components/app/topbar"
+import { LoginButton, ProfileMenu } from "@/components/app/topbar"
+import { useSignedIn } from "@/lib/signed-in"
 import { LogoHorizontalAnimated } from "@/components/app/logo-animated"
 import { useSearchParams } from "react-router"
 import { getRailList } from "@/lib/rail-list"
@@ -51,7 +52,10 @@ import { getRailList } from "@/lib/rail-list"
 // (Your profile / purchases / Wallet / Settings / Sign out).
 // `relative touch-target`: 36 of paint, 44 of target. It stands alone at the
 // end of the title row, so the pseudo-element has nothing to reach into.
-const Avatar = () => <ProfileMenu avatarClassName="size-9" triggerClassName="relative touch-target" />
+// Signed out, "Log in" takes its place.
+const Account = () => useSignedIn()
+  ? <ProfileMenu avatarClassName="size-9" triggerClassName="relative touch-target" />
+  : <LoginButton />
 
 // Mobile library filters: ONE row that changes with what is active. At rest
 // it offers the types and Local; pick a type and it becomes ✕ · that type ·
@@ -110,7 +114,7 @@ export function MobileAppHeader({ activeNav, onNavChange, onBack }: MobileAppHea
             phone, so this is the only place the logo lives in the chrome.
             The lit tab below already says which page this is. It mounts with
             the page, so the mark spins once each time Home is opened. */}
-        <MobileTitleRow title="Home" logo={<LogoHorizontalAnimated height={24} />} trailing={<Avatar />} />
+        <MobileTitleRow title="Home" logo={<LogoHorizontalAnimated height={24} />} trailing={<Account />} />
       </MobileHeader>
     )
   }
@@ -130,7 +134,7 @@ export function MobileAppHeader({ activeNav, onNavChange, onBack }: MobileAppHea
         title={railList?.title ?? PAGE_TITLE[activeNav] ?? activeNav}
         trailing={onBack
           ? <MobileIconButton label="Back" onClick={onBack}><ChevronLeft /></MobileIconButton>
-          : <Avatar />}
+          : <Account />}
       />
     </MobileHeader>
   )
@@ -180,6 +184,10 @@ function DetailHeader({ onBack }: { onBack?: () => void }) {
       className={cn(
         "sticky top-0 z-30 select-none transition-[background-color,backdrop-filter] duration-200",
         "px-3 pt-[max(8px,env(safe-area-inset-top))] pb-2",
+        // The round buttons' 44px touch area reaches past the screen's edge
+        // and let the page slide 2px sideways. `clip`, not `hidden`: that
+        // would make the bar a scroller and cut it at the bottom too.
+        "overflow-x-clip",
         // Negative bottom margin → the bar reserves NO band of its own;
         // the cover beneath pulls up so back / "…" sit in the side
         // gutters beside the top of the (centered) cover. Figma uses the
@@ -399,7 +407,7 @@ function ExploreHeader({ onBack }: { onBack?: () => void }) {
   return (
     <MobileHeader>
       {/* Title only in the idle state (no query, not focused). */}
-      {!focused && !query && <MobileTitleRow title="Explore" trailing={<Avatar />} />}
+      {!focused && !query && <MobileTitleRow title="Explore" trailing={<Account />} />}
       <MobileSearchBar
         value={q}
         onChange={setQ}

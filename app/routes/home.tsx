@@ -142,6 +142,8 @@ import SortHeaderBasicExample from "@/ds-examples/sort-header-basic"
 import sortHeaderBasicExampleSrc from "@/ds-examples/sort-header-basic.tsx?raw"
 import ControlSizeLadderExample from "@/ds-examples/control-size-ladder"
 import controlSizeLadderExampleSrc from "@/ds-examples/control-size-ladder.tsx?raw"
+import GalleryDotsBasicExample from "@/ds-examples/gallery-dots-basic"
+import galleryDotsBasicExampleSrc from "@/ds-examples/gallery-dots-basic.tsx?raw"
 import StepperBasicExample from "@/ds-examples/stepper-basic"
 import stepperBasicExampleSrc from "@/ds-examples/stepper-basic.tsx?raw"
 import InputComposedExample from "@/ds-examples/input-composed"
@@ -239,6 +241,10 @@ import SearchPanelExample from "@/ds-examples/search-panel"
 import searchPanelExampleSrc from "@/ds-examples/search-panel.tsx?raw"
 import SongRailBasicExample from "@/ds-examples/song-rail-basic"
 import songRailBasicExampleSrc from "@/ds-examples/song-rail-basic.tsx?raw"
+import ReleaseShopBasicExample from "@/ds-examples/release-shop-basic"
+import releaseShopBasicExampleSrc from "@/ds-examples/release-shop-basic.tsx?raw"
+import ReleaseShopManyExample from "@/ds-examples/release-shop-many"
+import releaseShopManyExampleSrc from "@/ds-examples/release-shop-many.tsx?raw"
 import ReleaseCardBasicExample from "@/ds-examples/release-card-basic"
 import releaseCardBasicExampleSrc from "@/ds-examples/release-card-basic.tsx?raw"
 import ProductCardBasicExample from "@/ds-examples/product-card-basic"
@@ -1013,7 +1019,7 @@ export function ExploreView({ showHero = true, showQuickNav = true }: { showHero
           "Input","NumberField","Select","Filter Menu","Combobox","Menu","Sort Button","NavigationMenu",
           "DatePicker","Checkbox","Radio Card","Switch","Slider","Meter","Progress","Separator",
           "Avatar","Tabs","Tooltip","Collapsible","Accordion",
-          "Album Card","Artist Card","Playlist Card","Song List Item","Product Card","Release Card","Page Section","Items","Alerts","AlertDialog","Dialog","Paywall","Drawer","Toast","Skeleton",
+          "Album Card","Artist Card","Playlist Card","Song List Item","Product Card","Release Shop","Release Card","Gallery Dots","Page Section","Items","Alerts","AlertDialog","Dialog","Paywall","Drawer","Toast","Skeleton",
           "Popover","Table","List Table","Pagination","Command","OTP Input","Form",
           "Player Bar","Player Overlay",
         ].map((s) => {
@@ -1754,6 +1760,17 @@ export function ExploreView({ showHero = true, showQuickNav = true }: { showHero
         </Example>
       </Section>
 
+      {/* ══ GALLERY DOTS ══ */}
+      <Section id="gallery-dots" title="Gallery Dots">
+        <Example
+          doc="gallery-dots"
+          code={galleryDotsBasicExampleSrc}
+          codePath="src/ds-examples/gallery-dots-basic.tsx"
+        >
+          <GalleryDotsBasicExample />
+        </Example>
+      </Section>
+
       {/* ══ SEPARATOR ══ */}
       <Section id="separator" title="Separator">
         <Example
@@ -2156,13 +2173,35 @@ export function ExploreView({ showHero = true, showQuickNav = true }: { showHero
           <ProductCardBasicExample />
         </Example>
         <Example
-          title="Row — the products on an album page"
+          title="Row — a single product on an album page"
           doc="product-card"
           align="stretch"
           code={productCardRowExampleSrc}
           codePath="src/ds-examples/product-card-row.tsx"
         >
           <ProductCardRowExample />
+        </Example>
+      </Section>
+
+      {/* ══ RELEASE SHOP ══ */}
+      <Section id="release-shop" title="Release Shop">
+        <Example
+          title="One product, long description"
+          doc="release-shop"
+          align="stretch"
+          code={releaseShopBasicExampleSrc}
+          codePath="src/ds-examples/release-shop-basic.tsx"
+        >
+          <ReleaseShopBasicExample />
+        </Example>
+        <Example
+          title="From one product to five"
+          doc="release-shop"
+          align="stretch"
+          code={releaseShopManyExampleSrc}
+          codePath="src/ds-examples/release-shop-many.tsx"
+        >
+          <ReleaseShopManyExample />
         </Example>
       </Section>
 

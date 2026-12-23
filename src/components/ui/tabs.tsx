@@ -345,7 +345,7 @@ function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
 
         // ── Pill variant ────────────────────────────────────────────────
         "group-data-[variant=pill]/tabs-list:rounded-full",
-        "group-data-[variant=pill]/tabs-list:h-[38px] group-data-[variant=pill]/tabs-list:px-[18px]",
+        "group-data-[variant=pill]/tabs-list:h-[38px] group-data-[variant=pill]/tabs-list:[&>[data-slot=badge]]:mt-px group-data-[variant=pill]/tabs-list:px-[18px]",
         "group-data-[variant=pill]/tabs-list:pb-[3px]",
         "group-data-[variant=pill]/tabs-list:text-small group-data-[variant=pill]/tabs-list:font-medium",
         "group-data-[variant=pill]/tabs-list:text-muted-foreground",

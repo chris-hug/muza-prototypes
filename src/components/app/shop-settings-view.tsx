@@ -539,10 +539,17 @@ function SetupPanel({
         {SETUP_STEPS.map(s => {
           const done = checklist[s.key]
           return (
-            <li key={s.key} className="flex items-center gap-3">
-              {done
-                ? <CheckCircle2 className="size-5 shrink-0 text-success" aria-label="Done" />
-                : <Circle className="size-5 shrink-0 text-muted-foreground" aria-label="To do" />}
+            // Circle, name and button share ONE axis: the first line. Centred on
+            // the row, the explanation pulled circle and button below the name.
+            // Each side sits in a box one line of the name high. The 2px on the
+            // circle is optical: it aims at the middle of the lowercase letters,
+            // which make up the line, not at the capitals (there it looked high).
+            <li key={s.key} className="flex items-start gap-3">
+              <span className="flex h-[1lh] shrink-0 translate-y-0.5 items-center text-small">
+                {done
+                  ? <CheckCircle2 className="size-5 text-success" aria-label="Done" />
+                  : <Circle className="size-5 text-muted-foreground" aria-label="To do" />}
+              </span>
               <div className="min-w-0 flex-1">
                 <p className={cn("text-small", done ? "text-muted-foreground line-through" : "text-foreground")}>
                   {s.label}
@@ -551,8 +558,9 @@ function SetupPanel({
               </div>
               {/* `sm`: a row action in a list, like Edit on a zone — not the
                   form's own lg action. */}
+              <span className="flex h-[1lh] shrink-0 translate-y-px items-center text-small">
               {done
-                ? <span className="shrink-0 text-xsmall text-muted-foreground">Done</span>
+                ? <span className="text-xsmall text-muted-foreground">Done</span>
                 : (
                   s.key === "shipping" && shippingVisited ? (
                     <Button variant="outline" size="sm" onClick={onShippingDone}>Mark as done</Button>
@@ -566,6 +574,7 @@ function SetupPanel({
                     </Button>
                   )
                 )}
+              </span>
             </li>
           )
         })}

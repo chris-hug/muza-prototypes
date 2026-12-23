@@ -1,6 +1,7 @@
 "use client"
 
 import React, { useState } from "react"
+import { LOW_STOCK } from "@/lib/shop-product"
 import {
   Globe, MoreHorizontal, Pencil, Copy, Trash2,
   Ghost, Disc3, Disc, CassetteTape, Shirt,
@@ -59,31 +60,31 @@ const PIC = (seed: string) =>
   `https://picsum.photos/seed/${seed}/80/80`
 
 export const PRODUCTS: Product[] = [
-  { id: "1",  type: "Vinyl",        status: "public",  title: "City Lights — LP",       image: PIC("citylights"),   price: 28, priceMode: "fixed", stock: 48,   sold: 142, shippingRegions: 3, muzaLink: "City Lights",        lastEdited: "2026-04-14" },
-  { id: "2",  type: "Cassette",     status: "public",  title: "City Lights — Cassette", image: PIC("cassette12"),   price: 14, priceMode: "fixed", stock: 30,   sold: 89,  shippingRegions: 2, muzaLink: "City Lights",        lastEdited: "2026-04-14" },
+  { id: "1",  type: "Vinyl",        status: "public",  title: "City Lights",       image: PIC("citylights"),   price: 28, priceMode: "fixed", stock: 48,   sold: 142, shippingRegions: 3, muzaLink: "City Lights",        lastEdited: "2026-04-14" },
+  { id: "2",  type: "Cassette",     status: "public",  title: "City Lights", image: PIC("cassette12"),   price: 14, priceMode: "fixed", stock: 30,   sold: 89,  shippingRegions: 2, muzaLink: "City Lights",        lastEdited: "2026-04-14" },
   { id: "3",  type: "Compact Disc", status: "public",  title: "Echoes of Tomorrow",     image: PIC("echoes"),       price: 16, priceMode: "fixed", stock: 65,   sold: 204, shippingRegions: 3, muzaLink: "Echoes of Tomorrow", lastEdited: "2026-03-28" },
   { id: "4",  type: "Compact Disc", status: "private", title: "Night Sessions",         image: PIC("nightsess"),    price: 16, priceMode: "fixed", stock: 20,   sold: 0,   shippingRegions: 3, muzaLink: "Night Sessions",     lastEdited: "2026-03-10" },
-  { id: "5",  type: "Vinyl",        status: "public",  title: "Golden Hour — 12\"",     image: PIC("goldenhour"),   price: 32, priceMode: "fixed", stock: 7,    sold: 318, shippingRegions: 2, muzaLink: "Golden Hour",        lastEdited: "2026-02-19" },
+  { id: "5",  type: "Vinyl",        status: "public",  title: "Golden Hour",     image: PIC("goldenhour"),   price: 32, priceMode: "fixed", stock: 7,    sold: 318, shippingRegions: 2, muzaLink: "Golden Hour",        lastEdited: "2026-02-19" },
   { id: "6",  type: "Apparel",      status: "public",  title: "Logo Tee",               image: PIC("logotee"),      price: 30, priceMode: "fixed", stock: null, sold: 521, shippingRegions: 2, muzaLink: null,                 lastEdited: "2026-04-01", variants: 6 },
   { id: "7",  type: "Apparel",      status: "public",  title: "Golden Hour Hoodie",     image: PIC("hoodie77"),     price: 55, priceMode: "fixed", stock: 12,   sold: 76,  shippingRegions: 1, muzaLink: null,                 lastEdited: "2026-03-22", variants: 4 },
   { id: "8",  type: "Apparel",      status: "private", title: "Tour Cap",               image: PIC("tourcap"),      price: 25, priceMode: "min",   stock: 4,    sold: 38,  shippingRegions: 2, muzaLink: null,                 lastEdited: "2026-01-15", variants: 3 },
   { id: "9",  type: "Other",        status: "public",  title: "Limited Edition Poster", image: PIC("poster99"),     price: 18, priceMode: "fixed", stock: 3,    sold: 97,  shippingRegions: 2, muzaLink: null,                 lastEdited: "2026-04-10" },
   { id: "10", type: "Other",        status: "public",  title: "Enamel Pin Set",         image: PIC("pinset"),       price: 12, priceMode: "fixed", stock: 100,  sold: 183, shippingRegions: 3, muzaLink: null,                 lastEdited: "2026-02-05" },
-  { id: "11", type: "Vinyl",        status: "public",  title: "Autumn Leaves — LP",     image: PIC("autumnleaves"), price: 30, priceMode: "fixed", stock: 22,   sold: 67,  shippingRegions: 2, muzaLink: "Autumn Leaves",      lastEdited: "2026-03-15" },
+  { id: "11", type: "Vinyl",        status: "public",  title: "Autumn Leaves",     image: PIC("autumnleaves"), price: 30, priceMode: "fixed", stock: 22,   sold: 67,  shippingRegions: 2, muzaLink: "Autumn Leaves",      lastEdited: "2026-03-15" },
   { id: "12", type: "Apparel",      status: "public",  title: "Jazz Club Hoodie",       image: PIC("jazzclub"),     price: 60, priceMode: "fixed", stock: 8,    sold: 34,  shippingRegions: 1, muzaLink: null,                 lastEdited: "2026-02-28", variants: 3 },
   { id: "13", type: "Other",        status: "public",  title: "Blue Note Enamel Pin",   image: PIC("bluenote"),     price: 10, priceMode: "fixed", stock: 150,  sold: 211, shippingRegions: 3, muzaLink: null,                 lastEdited: "2026-04-08" },
 
-  { id: "14", type: "Vinyl",        status: "public",  title: "Kind of Blue — LP",             image: PIC("kindofblue"),   price: 34, priceMode: "fixed", stock: 15,   sold: 94,  shippingRegions: 3, muzaLink: "Kind of Blue",        lastEdited: "2026-04-02" },
-  { id: "15", type: "Vinyl",        status: "public",  title: "Blue Train — LP",               image: PIC("bluetrain"),    price: 34, priceMode: "fixed", stock: 18,   sold: 78,  shippingRegions: 2, muzaLink: "Blue Train",          lastEdited: "2026-03-20" },
-  { id: "16", type: "Vinyl",        status: "public",  title: "Giant Steps — LP",              image: PIC("giantsteps"),   price: 36, priceMode: "fixed", stock: 10,   sold: 55,  shippingRegions: 2, muzaLink: "Giant Steps",         lastEdited: "2026-03-05" },
-  { id: "17", type: "Vinyl",        status: "public",  title: "A Love Supreme — LP",           image: PIC("lovesupreme"),  price: 38, priceMode: "fixed", stock: 5,    sold: 43,  shippingRegions: 2, muzaLink: "A Love Supreme",      lastEdited: "2026-02-14" },
-  { id: "18", type: "Vinyl",        status: "public",  title: "Mingus Ah Um — LP",             image: PIC("mingus"),       price: 32, priceMode: "fixed", stock: 12,   sold: 61,  shippingRegions: 3, muzaLink: "Mingus Ah Um",        lastEdited: "2026-02-08" },
-  { id: "19", type: "Vinyl",        status: "public",  title: "Maiden Voyage — LP",            image: PIC("maidenvoyage"), price: 30, priceMode: "fixed", stock: 9,    sold: 48,  shippingRegions: 2, muzaLink: "Maiden Voyage",       lastEdited: "2026-01-29" },
-  { id: "20", type: "Vinyl",        status: "public",  title: "Speak No Evil — LP",            image: PIC("speaknoevil"),  price: 34, priceMode: "fixed", stock: 14,   sold: 52,  shippingRegions: 2, muzaLink: "Speak No Evil",       lastEdited: "2026-01-12" },
-  { id: "21", type: "Vinyl",        status: "public",  title: "Moanin' — LP",                  image: PIC("moanin"),       price: 32, priceMode: "fixed", stock: 7,    sold: 37,  shippingRegions: 2, muzaLink: "Moanin'",             lastEdited: "2025-12-20" },
-  { id: "22", type: "Vinyl",        status: "public",  title: "Modal Jazz — 7\" Single",       image: PIC("modaljazz"),    price: 18, priceMode: "fixed", stock: 40,   sold: 129, shippingRegions: 2, muzaLink: "Modal Jazz",          lastEdited: "2026-04-11" },
-  { id: "23", type: "Cassette",     status: "public",  title: "Kind of Blue — Cassette",       image: PIC("kobcassette"),  price: 12, priceMode: "fixed", stock: 25,   sold: 72,  shippingRegions: 2, muzaLink: "Kind of Blue",        lastEdited: "2026-03-18" },
-  { id: "24", type: "Cassette",     status: "public",  title: "Autumn Leaves — Cassette",      image: PIC("alcassette"),   price: 12, priceMode: "fixed", stock: 20,   sold: 45,  shippingRegions: 2, muzaLink: "Autumn Leaves",       lastEdited: "2026-03-01" },
+  { id: "14", type: "Vinyl",        status: "public",  title: "Kind of Blue",             image: PIC("kindofblue"),   price: 34, priceMode: "fixed", stock: 15,   sold: 94,  shippingRegions: 3, muzaLink: "Kind of Blue",        lastEdited: "2026-04-02" },
+  { id: "15", type: "Vinyl",        status: "public",  title: "Blue Train",               image: PIC("bluetrain"),    price: 34, priceMode: "fixed", stock: 18,   sold: 78,  shippingRegions: 2, muzaLink: "Blue Train",          lastEdited: "2026-03-20" },
+  { id: "16", type: "Vinyl",        status: "public",  title: "Giant Steps",              image: PIC("giantsteps"),   price: 36, priceMode: "fixed", stock: 10,   sold: 55,  shippingRegions: 2, muzaLink: "Giant Steps",         lastEdited: "2026-03-05" },
+  { id: "17", type: "Vinyl",        status: "public",  title: "A Love Supreme",           image: PIC("lovesupreme"),  price: 38, priceMode: "fixed", stock: 5,    sold: 43,  shippingRegions: 2, muzaLink: "A Love Supreme",      lastEdited: "2026-02-14" },
+  { id: "18", type: "Vinyl",        status: "public",  title: "Mingus Ah Um",             image: PIC("mingus"),       price: 32, priceMode: "fixed", stock: 12,   sold: 61,  shippingRegions: 3, muzaLink: "Mingus Ah Um",        lastEdited: "2026-02-08" },
+  { id: "19", type: "Vinyl",        status: "public",  title: "Maiden Voyage",            image: PIC("maidenvoyage"), price: 30, priceMode: "fixed", stock: 9,    sold: 48,  shippingRegions: 2, muzaLink: "Maiden Voyage",       lastEdited: "2026-01-29" },
+  { id: "20", type: "Vinyl",        status: "public",  title: "Speak No Evil",            image: PIC("speaknoevil"),  price: 34, priceMode: "fixed", stock: 14,   sold: 52,  shippingRegions: 2, muzaLink: "Speak No Evil",       lastEdited: "2026-01-12" },
+  { id: "21", type: "Vinyl",        status: "public",  title: "Moanin'",                  image: PIC("moanin"),       price: 32, priceMode: "fixed", stock: 7,    sold: 37,  shippingRegions: 2, muzaLink: "Moanin'",             lastEdited: "2025-12-20" },
+  { id: "22", type: "Vinyl",        status: "public",  title: "Modal Jazz",       image: PIC("modaljazz"),    price: 18, priceMode: "fixed", stock: 40,   sold: 129, shippingRegions: 2, muzaLink: "Modal Jazz",          lastEdited: "2026-04-11" },
+  { id: "23", type: "Cassette",     status: "public",  title: "Kind of Blue",       image: PIC("kobcassette"),  price: 12, priceMode: "fixed", stock: 25,   sold: 72,  shippingRegions: 2, muzaLink: "Kind of Blue",        lastEdited: "2026-03-18" },
+  { id: "24", type: "Cassette",     status: "public",  title: "Autumn Leaves",      image: PIC("alcassette"),   price: 12, priceMode: "fixed", stock: 20,   sold: 45,  shippingRegions: 2, muzaLink: "Autumn Leaves",       lastEdited: "2026-03-01" },
   { id: "25", type: "Compact Disc", status: "public",  title: "Modal Moods",                   image: PIC("modalmoods"),   price: 15, priceMode: "fixed", stock: 40,   sold: 88,  shippingRegions: 3, muzaLink: "Modal Moods",         lastEdited: "2026-02-22" },
   { id: "26", type: "Compact Disc", status: "public",  title: "Bossa Nova Midnight",           image: PIC("bossanova"),    price: 15, priceMode: "fixed", stock: 35,   sold: 102, shippingRegions: 3, muzaLink: "Bossa Nova Midnight",  lastEdited: "2026-02-10" },
   { id: "27", type: "Apparel",      status: "public",  title: "Blue Note Crewneck",            image: PIC("crewneck"),     price: 65, priceMode: "fixed", stock: 6,    sold: 28,  shippingRegions: 2, muzaLink: null,                  lastEdited: "2026-03-30", variants: 4 },
@@ -124,7 +125,6 @@ export const SHOP_STATS = {
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 
-const LOW_STOCK_THRESHOLD = 10
 
 // ─── Product type picker options ──────────────────────────────────────────────
 
@@ -145,7 +145,7 @@ const PRODUCT_TYPE_OPTIONS: ProductTypeOption[] = [
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function formatPrice(p: Product) {
-  const base = `US$${p.price}`
+  const base = `US$\u00a0${p.price}`
   return p.priceMode === "min" ? `from ${base}` : base
 }
 
@@ -323,7 +323,7 @@ function ProductRow({ product, isSelected, onSelect, status, onStatusChange, onE
 }) {
   const [hovered, setHovered] = useState(false)
   const muzaLink   = linkedReleaseTitle(product, useReleaseLinks())
-  const isLowStock = product.stock !== null && product.stock <= LOW_STOCK_THRESHOLD
+  const isLowStock = product.stock !== null && product.stock <= LOW_STOCK
   const isDimmed   = status === "private"
 
   return (
@@ -469,6 +469,10 @@ function AddProductDialog({ open, onOpenChange, onSelect }: {
   )
 }
 
+/** The types the listing editor covers. Not imported from it: it imports
+ *  this file for the product counts. */
+const RECORDS: ProductType[] = ["Vinyl", "Compact Disc", "Cassette"]
+
 // ─── ShopMyProductsView ───────────────────────────────────────────────────────
 
 export function ShopMyProductsView() {
@@ -538,12 +542,12 @@ export function ShopMyProductsView() {
   }
 
   function handleProductTypeSelected(type: ProductType) {
-    // For now only Vinyl has a dedicated form; other types can be wired later.
-    if (type === "Vinyl") startEditing({ productType: type })
+    // Records share one form. Apparel and Other have none yet.
+    if (RECORDS.includes(type)) startEditing({ productType: type })
   }
 
   function handleEditProduct(product: Product) {
-    if (product.type === "Vinyl") startEditing({ productType: "Vinyl", productId: product.id })
+    if (RECORDS.includes(product.type)) startEditing({ productType: product.type, productId: product.id })
   }
 
   const q = searchQuery.trim().toLowerCase()

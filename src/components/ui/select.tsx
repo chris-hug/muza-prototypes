@@ -161,7 +161,9 @@ function SelectTrigger({
         // The shared form-control recipe — see the "Form controls" section of
         // DESIGN_SYSTEM.md. (This line claimed `rounded-xl, text-base` for years
         // while the class beside it said `rounded-full` and `text-small`.)
-        "flex w-fit items-center justify-between gap-1.5 rounded-full border border-border hover:border-foreground/30 bg-background font-normal whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive invalid-ring data-placeholder:text-muted-foreground *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:aria-invalid:border-destructive/50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "flex w-fit items-center justify-between gap-1.5 rounded-full border border-border hover:border-foreground/30 bg-background font-normal whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive invalid-ring data-placeholder:text-muted-foreground *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 [&_[data-slot=select-value]>[aria-hidden]]:relative [&_[data-slot=select-value]>[aria-hidden]]:top-px dark:aria-invalid:border-destructive/50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        /* A mark in front of the value (a colour dot) sits on the capitals,
+           like the chevron: the text is lifted, the mark goes 1px back down. */
         /* Height, type, the optical lift and the chevron's inset all come
            from the shared ladder (`lib/control-size`), so a trigger is the
            same row as the Input and the Button beside it. Only the LEFT

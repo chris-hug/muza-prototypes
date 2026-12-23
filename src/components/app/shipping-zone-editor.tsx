@@ -384,7 +384,7 @@ function RatesList({
      reads faster than "$5.00" in a list. The dialog keeps the decimals. */
   const money = (v?: string) => {
     const n = Number(v || 0)
-    return `${currencySymbol}${Number.isInteger(n) ? n : n.toFixed(2)}`
+    return `${currencySymbol}\u00a0${Number.isInteger(n) ? n : n.toFixed(2)}`
   }
 
   const save = (set: RateSet) => {

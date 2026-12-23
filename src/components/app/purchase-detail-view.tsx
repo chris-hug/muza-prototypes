@@ -32,6 +32,7 @@ import { OrderStatusBadge } from "@/components/ui/order-status-badge"
 import { ItemsSection as SharedItemsSection } from "@/components/app/items-section"
 import { RefundFlow } from "@/components/app/refund-flow"
 import type { Checkout, Fulfillment } from "@/components/app/purchases-view"
+import { ProductTypeBadge } from "@/components/app/product-type-badge"
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 //
@@ -306,7 +307,7 @@ function ItemsSection({ lines, subtotal, shipping, tax, total }: {
       items={lines.map(({ item, unit }) => ({
         image:     item.image,
         title:     item.productTitle,
-        subtitle:  item.type,
+        badge:     <ProductTypeBadge type={item.type} />,
         unitPrice: unit,
         quantity:  item.quantity,
       }))}

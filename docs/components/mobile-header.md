@@ -193,6 +193,11 @@ Focusing the Explore field opens the recent-searches / suggestions panel
 
 ## The arrangements in the app
 
+Signed out, a small "Log in" button stands where the account avatar stands in
+the table below, and opens the [Login](login.md) dialog. The desktop `Topbar`
+does the same and keeps "Install app"; cart and profile menu are gone, both
+belong to an account.
+
 | Route | Arrangement |
 |---|---|
 | Home | logo (mark and wordmark) + account avatar (the trigger for the shared `ProfileMenu`, a bottom sheet on touch) |

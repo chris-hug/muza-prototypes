@@ -71,6 +71,7 @@ import { CardRail } from "@/components/app/card-rail"
 import { usePublishDetailHeader } from "@/lib/detail-actions"
 import { useShopStatus, returnLabel } from "@/lib/shop-status"
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert"
+import { ProductTypeBadge, TYPE_LABEL } from "@/components/app/product-type-badge"
 import { CirclePause } from "lucide-react"
 
 // ─── View ───────────────────────────────────────────────────────────────────
@@ -111,8 +112,8 @@ function ArtistProfilePage({ profile }: { profile: ArtistProfile }) {
   const shopKinds = PRODUCT_KINDS.filter(k => PRODUCTS.some(p => p.kind === k))
   const shownProducts = PRODUCTS.filter(p => kindFilter === "all" || p.kind === kindFilter)
   const [shopView, setShopView] = useState<"grid" | "list">(() => params.get("artist-view") === "list" ? "list" : "grid")
-  // In-page reflow, the same step Discography folds its Type column at.
-  const shopShowType = useMediaQuery("(min-width: 640px)")
+  // In-page reflow. At 640 the type and price columns left 60px for the title.
+  const shopShowType = useMediaQuery("(min-width: 1024px)")
   const shopCompact = useIsMobile()
   // The route shell only resets the scroll when `page` changes, and an
   // artist-to-artist hop keeps it. Same reset the album page does.
@@ -305,7 +306,7 @@ function ArtistProfilePage({ profile }: { profile: ArtistProfile }) {
                        line and its pill sat lower than its neighbours'. The
                        tile is `h-full`, so a stretched <li> makes every one
                        in the rail as tall as the tallest. */}
-                  <ProductCard cover={p.images[0]?.src ?? ""} images={p.images} title={p.title} price={cart.format(cart.price(p.price))} priceLabel={p.priceMode === "min" ? "or more" : ""} badge={p.kind} compareAt={discountPercent(p) ? cart.format(cart.price(p.compareAt!)) : undefined} discount={discountPercent(p) ? `${discountPercent(p)}% off` : undefined} isNew={p.isNew} onClick={() => setOpenProduct(p)} onAddToCart={() => setOpenProduct(p)} addDisabled={shop.status !== "open"} />
+                  <ProductCard cover={p.images[0]?.src ?? ""} images={p.images} title={p.title} price={cart.format(cart.price(p.price))} priceLabel={p.priceMode === "min" ? "or more" : ""} badge={<ProductTypeBadge type={p.kind} />} compareAt={discountPercent(p) ? cart.format(cart.price(p.compareAt!)) : undefined} discount={discountPercent(p) ? `${discountPercent(p)}% off` : undefined} isNew={p.isNew} isPreorder={!!p.preorder} onClick={() => setOpenProduct(p)} onAddToCart={() => setOpenProduct(p)} addDisabled={shop.status !== "open"} />
                 </li>
               ))}
             </CardRail>
@@ -380,14 +381,14 @@ function ArtistProfilePage({ profile }: { profile: ArtistProfile }) {
                     value={kindFilter}
                     onChange={setKindFilter}
                     icon={null}
-                    options={[{ value: "all" as const, label: "All products" }, ...shopKinds.map(k => ({ value: k, label: k }))]}
+                    options={[{ value: "all" as const, label: "All products" }, ...shopKinds.map(k => ({ value: k, label: TYPE_LABEL[k] }))]}
                   />
                 ) : (
                   <ChipChoice
                     aria-label="Filter products"
                     value={kindFilter}
                     onChange={setKindFilter}
-                    options={[{ value: "all", label: "All" }, ...shopKinds.map(k => ({ value: k, label: k }))]}
+                    options={[{ value: "all", label: "All" }, ...shopKinds.map(k => ({ value: k, label: TYPE_LABEL[k] }))]}
                   />
                 ))}
               </div>
@@ -414,7 +415,7 @@ function ArtistProfilePage({ profile }: { profile: ArtistProfile }) {
             <ul className="grid grid-cols-1 gap-x-4 gap-y-6 @min-[464px]/shop:grid-cols-2 @min-[692px]/shop:grid-cols-3 @min-[928px]/shop:grid-cols-4 @min-[1164px]/shop:grid-cols-5">
               {shownProducts.map(p => (
                 <li key={p.id}>
-                  <ProductCard cover={p.images[0]?.src ?? ""} images={p.images} title={p.title} price={cart.format(cart.price(p.price))} priceLabel={p.priceMode === "min" ? "or more" : ""} badge={p.kind} compareAt={discountPercent(p) ? cart.format(cart.price(p.compareAt!)) : undefined} discount={discountPercent(p) ? `${discountPercent(p)}% off` : undefined} isNew={p.isNew} onClick={() => setOpenProduct(p)} onAddToCart={() => setOpenProduct(p)} addDisabled={shop.status !== "open"} className="max-w-none" />
+                  <ProductCard cover={p.images[0]?.src ?? ""} images={p.images} title={p.title} price={cart.format(cart.price(p.price))} priceLabel={p.priceMode === "min" ? "or more" : ""} badge={<ProductTypeBadge type={p.kind} />} compareAt={discountPercent(p) ? cart.format(cart.price(p.compareAt!)) : undefined} discount={discountPercent(p) ? `${discountPercent(p)}% off` : undefined} isNew={p.isNew} isPreorder={!!p.preorder} onClick={() => setOpenProduct(p)} onAddToCart={() => setOpenProduct(p)} addDisabled={shop.status !== "open"} className="max-w-none" />
                 </li>
               ))}
             </ul>
@@ -427,10 +428,10 @@ function ArtistProfilePage({ profile }: { profile: ArtistProfile }) {
                  a table that scrolls sideways. */
             <table className="w-full table-fixed">
               <colgroup>
-                <col style={{ width: 64 }} />
+                <col style={{ width: shopCompact ? 48 : 64 }} />
                 <col />
                 {shopShowType && <col style={{ width: 200 }} />}
-                <col style={{ width: shopShowType ? 240 : 112 }} />
+                <col style={{ width: shopShowType ? 256 : 124 }} />
               </colgroup>
               {/* The Discography table's head classes: sticky per <th>
                    under the page scroll. */}
@@ -464,40 +465,45 @@ function ArtistProfilePage({ profile }: { profile: ArtistProfile }) {
                         "[&_td]:py-1.5",
                       )}
                     >
-                      <TableCell className="px-2">
+                      <TableCell className={shopCompact ? "px-0" : "px-2"}>
                         {/* 48px, `rounded-xs` (2px): list artwork everywhere — song and
                              album rows, Studio's products, Orders. */}
                         <img src={p.images[0]?.src} alt="" style={cropStyle(p.images[0]?.crop)} className="size-12 rounded-xs object-cover art-edge" />
                       </TableCell>
                       <TableCell className="text-foreground truncate">
                         <button type="button" onClick={e => { e.stopPropagation(); setOpenProduct(p) }} className="block w-full min-w-0 text-left outline-none focus-ring cursor-pointer">
-                          <span className="block truncate link-underline">{p.title}</span>
+                          <span className="flex min-w-0 items-center gap-2">
+                            <span className="truncate link-underline">{p.title}</span>
+                            {off > 0 && shopShowType && <Badge variant="new">{off}% off</Badge>}
+                          </span>
                           {/* Folded under the title, still as the category
                                Badge: the same label the tile and the dialog
                                use, not plain text. */}
                           {!shopShowType && (
-                            <Badge variant="secondary" className="mt-1">{p.kind}</Badge>
+                            <span className="mt-1 flex flex-wrap gap-1.5">
+                              <ProductTypeBadge type={p.kind} />
+                              {off > 0 && <Badge variant="new">{off}% off</Badge>}
+                            </span>
                           )}
                         </button>
                       </TableCell>
                       {shopShowType && (
                         <TableCell>
-                          <Badge variant="secondary">{p.kind}</Badge>
+                          <ProductTypeBadge type={p.kind} />
                         </TableCell>
                       )}
-                      {/* The sale lives with the price: the saving is about
-                           what it costs, not what it is. The badge drops
-                           below 640px, where the struck price says it alone. */}
-                      <TableCell className={cn("text-right tabular-nums whitespace-nowrap", !shopShowType && "pl-2")}>
-                        {/* Narrow, 112px: "US$120.00" plus the cell's right
-                             padding and an 8px left, nothing spare. */}
-                        {/* Narrow: the price and its tail stack, right-
-                             aligned, so "US$34.00 or more" never gets cut by
-                             the fixed column. */}
-                        <span className={cn("inline-flex justify-end gap-1.5", shopShowType ? "items-center" : "flex-col items-end gap-0")}>
+                      {/* The product card's order, the old price or "or more"
+                           behind the price, in the table's own type size: at
+                           the card's 19px the column outshouted the titles.
+                           The saving is a flag and stands with the title, as
+                           it stands on the card's picture: a third thing in
+                           this column pushed it past the table's edge. */}
+                      <TableCell className={cn("text-right whitespace-nowrap", !shopShowType && "pl-2", shopCompact && "pr-0")}>
+                        {/* On a phone the two stack, so "US$ 34.00 or more"
+                             is never cut by the narrow column. */}
+                        <span className={cn("inline-flex justify-end leading-5", shopShowType ? "items-baseline gap-1" : "flex-col items-end")}>
                           <span className="font-medium text-foreground">{cart.format(cart.price(p.price))}</span>
                           {off > 0 && <span className="text-xsmall text-muted-foreground line-through">{cart.format(cart.price(p.compareAt!))}</span>}
-                          {off > 0 && shopShowType && <Badge variant="new">{off}% off</Badge>}
                           {p.priceMode === "min" && <span className="text-xsmall text-muted-foreground">or more</span>}
                         </span>
                       </TableCell>

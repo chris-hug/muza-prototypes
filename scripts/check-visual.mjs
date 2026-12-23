@@ -26,10 +26,18 @@
  *   label/line       buttons of one height and one type size set their label
  *                    at one height, whichever component drew them.
  *                                              (40px Chip, 1px below Button)
+ *   field/line       a value, and a "US$" in front of it, sit on one line,
+ *                    1px above the middle of their field at most.
+ *                                              (Select value, 2px)
  *   edge/line        at 375px, whatever fills the window starts its content on
  *                    the page gutter.          (every Sheet, 24px against 12)
+ *   dialog/margin    a centred dialog keeps 24px to both sides of the window.
+ *                                       (product dialog at 960px: 0)
+ *   button/room      a label stays 11px or more from both ends of its button,
+ *                    at 375px and at 320px.
+ *                              (product dialog, "Buy for US$ 36.11" at 2px)
  *
- * The last two name no component on purpose. The Sheet's gutter was wrong
+ * The last three name no component on purpose. The Sheet's gutter was wrong
  * while the rule for it sat in the Dialog's doc, and the answer is not a
  * second rule for sheets: a check that knows a list of components is blind to
  * the next one. They look at what is on screen and ask if it lines up.
@@ -71,6 +79,7 @@ const ALL = [
   ...new Set(routed.map(p => `/?page=${p}`)),
   ...["orders", "products", "settings"].map(t => `/?page=Shop&shop-tab=${t}`),
   // Behind a menu item, where the discovery below does not reach.
+  "/?page=Album&album=lanquidity::Lanquidity (Deluxe Edition)",
   "/?page=Album::Buy::Add to cart",
   "/?page=Album::Buy::Add to cart::Buy::View cart",
 ]
@@ -262,7 +271,7 @@ const measure = page => page.evaluate(() => {
     return baseline - m.actualBoundingBoxAscent / 2
   }
 
-  const out = { glyphs: [], sizes: [], counts: [], hovers: [], labels: [] }
+  const out = { glyphs: [], sizes: [], counts: [], hovers: [], labels: [], fields: [] }
 
   // Every one-line button with a word in it. Fields are left out: a typed
   // value has its own, larger lift (`CONTROL_PAD_Y`).
@@ -312,6 +321,21 @@ const measure = page => page.evaluate(() => {
     }
   }
 
+  // Every value in a one-line field, the text set in front of or behind it, and
+  // the number in a stepper: how far its capitals are from the pill's middle.
+  const onLine = (el, pill) => {
+    const r = pill.getBoundingClientRect()
+    if (!rendered(el) || Math.round(r.height) > 48 || r.height < 28) return
+    const cap = capCentre(el)
+    if (cap != null) out.fields.push({ name: name(pill), off: +(cap - r.top - r.height / 2).toFixed(2) })
+  }
+  for (const el of controls) if (el.matches('input, [data-slot="select-trigger"]')) onLine(el, el)
+  for (const box of document.querySelectorAll('[data-slot="input-affordances"]')) {
+    const input = box.querySelector("input")
+    for (const s of box.children) if (input && s !== input && s.matches("span, div") && s.textContent.trim() && !s.querySelector("button, input")) onLine(s, input)
+  }
+  for (const g of document.querySelectorAll('[data-slot="qty-stepper"]')) onLine(g.querySelector("input"), g)
+
   for (const b of document.querySelectorAll('[data-slot="badge"]')) {
     if (!visible(b) || !/rounded-full/.test(b.className)) continue
     const r = b.getBoundingClientRect()
@@ -336,7 +360,7 @@ const measure = page => page.evaluate(() => {
 // ─── Run ─────────────────────────────────────────────────────────────────────
 
 const findings = []
-const stats = { glyphs: 0, sizes: 0, counts: 0, hovers: 0, labels: 0, edges: 0, surfaces: 0 }
+const stats = { glyphs: 0, sizes: 0, counts: 0, hovers: 0, labels: 0, fields: 0, edges: 0, surfaces: 0 }
 const labels = []
 const desktopMissing = new Set(), phoneMissing = new Map()
 const add = (rule, where, what) => findings.push({ rule, where, what })
@@ -350,6 +374,18 @@ const wide = pool(PAGES, { width: 1280, height: 900 }, async (page, path) => {
   if (missing) desktopMissing.add(path)
   await page.mouse.move(0, 0)
   const m = await measure(page)
+  // A dialog in a window about its own width, where its largest size does not
+  // fit. Centred ones only: a side sheet belongs to one edge.
+  if (names.length && !missing) {
+    await page.setViewportSize({ width: 800, height: 900 })
+    await page.waitForTimeout(120)
+    const tight = await page.evaluate(() => [...document.querySelectorAll('[role="dialog"],[role="alertdialog"]')].flatMap(d => {
+      const r = d.getBoundingClientRect(), right = innerWidth - r.right
+      return r.width && Math.abs(r.left - right) < 2 && r.left < 23.5 ? [{ name: (d.querySelector("h1,h2,h3")?.textContent ?? "dialog").slice(0, 28), left: +r.left.toFixed(1) }] : []
+    }))
+    for (const t of tight) add("dialog/margin", path, `"${t.name}" is ${t.left}px from the window at 800px (min 24)`)
+    await page.setViewportSize({ width: 1280, height: 900 })
+  }
 
   for (const g of m.glyphs) {
     stats.glyphs++
@@ -357,6 +393,11 @@ const wide = pool(PAGES, { width: 1280, height: 900 }, async (page, path) => {
       add("glyph/centre", path, `${g.name} — icon ${g.off > 0 ? "+" : ""}${g.off}px ${g.off > 0 ? "below" : "above"} the cap centre`)
     if (g.inset != null && g.inset < g.h / 4)
       add("glyph/inset", path, `${g.name} — last glyph ${g.inset}px from the edge of a ${g.h}px pill (min ${g.h / 4})`)
+  }
+  // 1px is the lift itself (`CONTROL_PAD_Y`), as a 1x screen rounds it.
+  for (const f of m.fields) {
+    stats.fields++
+    if (Math.abs(f.off) > 1.1) add("field/line", path, `${f.name} — text ${Math.abs(f.off)}px ${f.off > 0 ? "below" : "above"} the middle of its field`)
   }
   for (const l of m.labels) labels.push({ ...l, path })
   for (const s of m.sizes) {
@@ -440,17 +481,20 @@ const measureEdges = page => page.evaluate(() => {
     if (cs.visibility === "hidden" || opacity(el) < 0.1) continue
     // Fixed chrome over the page (tab bar, player) spaces itself, and a
     // sideways scroller is meant to run through the edge.
-    let skip = false
+    let skip = false, scrolled = false
     for (let e = el; e && e !== root; e = e.parentElement) {
       const s = getComputedStyle(e)
       if (e.clientWidth <= 1 && s.overflow === "hidden") { skip = true; break }   // sr-only: the words measure, the box does not
-      if (s.position === "fixed" || (/auto|scroll/.test(s.overflowX) && e.scrollWidth > e.clientWidth + 1)) { skip = true; break }
+      if (s.position === "fixed" || (/auto|scroll/.test(s.overflowX) && e.scrollWidth > e.clientWidth + 1)) { skip = true; scrolled = s.position !== "fixed"; break }
     }
-    if (!skip) ink.push({ el, r, text: (n.data ?? el.getAttribute("aria-label") ?? el.closest("button, a")?.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 28) })
+    // A picture in a scroller has no edge to keep, but still leads the arrow
+    // laid over it.
+    if (!skip || (scrolled && r.left >= 0 && el.matches("img"))) ink.push({ el, r, skip, text: (n.data ?? el.getAttribute("aria-label") ?? el.closest("button, a")?.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 28) })
   }
 
   const edges = []
   for (const i of ink) {
+    if (i.skip) continue
     // Only what LEADS its row; everything after it is placed by the row.
     const mid = i.r.top + i.r.height / 2
     if (ink.some(o => o !== i && o.r.left < i.r.left - 1 && o.r.top <= mid && o.r.bottom >= mid)) continue
@@ -485,6 +529,31 @@ const measureEdges = page => page.evaluate(() => {
   return { gutter, surface: open ? "open surface" : "page", edges }
 })
 
+// A label keeps its distance from the ends of its pill. Text buttons without
+// side padding (`link`) have no ends; a label that truncates handles itself.
+const measureRoom = page => page.evaluate(() => [...document.querySelectorAll('[data-slot="button"]')].flatMap(el => {
+  // Under an open sheet the page is not what is being looked at.
+  const open = [...document.querySelectorAll('[role="dialog"],[role="alertdialog"]')].filter(d => d.getBoundingClientRect().width >= innerWidth - 1).at(-1)
+  if (open && !open.contains(el)) return []
+  const r = el.getBoundingClientRect(), s = getComputedStyle(el)
+  if (!r.width || s.visibility === "hidden" || parseFloat(s.paddingLeft) < 11) return []
+  const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+  let left = Infinity, right = -Infinity
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    if (!n.data.trim()) continue
+    for (let e = n.parentElement; e !== el; e = e.parentElement) if (getComputedStyle(e).overflow === "hidden") return []
+    const range = document.createRange(); range.selectNodeContents(n)
+    const t = range.getBoundingClientRect()
+    if (t.width) { left = Math.min(left, t.left); right = Math.max(right, t.right) }
+  }
+  if (left === Infinity) return []
+  const room = Math.min(left - r.left, r.right - right)
+  return [{ name: el.textContent.trim().replace(/\s+/g, " ").slice(0, 28), room: +room.toFixed(1), ok: room >= 10.5 }]
+}))
+const room = async (page, where, width) => {
+  for (const b of await measureRoom(page)) if (!b.ok) add("button/room", where, `"${b.name}" is ${b.room}px from the end of its button at ${width}px`)
+}
+
 const narrow = pool(PAGES, { width: 375, height: 812 }, async (page, path) => {
   const [url, ...names] = path.split("::")
   const ds = url.startsWith(DS_PAGE)
@@ -494,6 +563,15 @@ const narrow = pool(PAGES, { width: 375, height: 812 }, async (page, path) => {
       stats.edges++
       if (!e.ok) add("edge/line", where, `"${e.text}" starts at ${e.left}px, the ${m.surface}'s line is ${m.gutter}`)
     }
+    // Behind a menu on the design-system page are its example frames, which
+    // are narrower there than any real screen.
+    if (ds && m.surface === "page") return false
+    await room(page, where, 375)
+    // The narrowest phone in use: a label that just fits at 375 does not here.
+    await page.setViewportSize({ width: 320, height: 812 })
+    await page.waitForTimeout(80)
+    await room(page, where, 320)
+    await page.setViewportSize({ width: 375, height: 812 })
     return m.surface !== "page"
   }
   await open(page, url)
@@ -555,7 +633,7 @@ const unique = findings.filter(f => !seen.has(f.rule + f.what) && seen.add(f.rul
 if (unique.length === 0) {
   console.log(
     `check-visual: clean on ${PAGES.length} pages — ${stats.glyphs} glyph positions, ${stats.sizes} control heights,\n` +
-    `              ${stats.counts} count badges, ${stats.hovers} hovers, ${stats.labels} labels, ${stats.edges} edges,\n              ${stats.surfaces} opened surfaces measured.`,
+    `              ${stats.counts} count badges, ${stats.hovers} hovers, ${stats.labels} labels, ${stats.fields} field texts, ${stats.edges} edges,\n              ${stats.surfaces} opened surfaces measured.`,
   )
 } else {
   console.log(`check-visual: ${unique.length} finding${unique.length === 1 ? "" : "s"} on the rendered page\n`)
@@ -564,7 +642,7 @@ if (unique.length === 0) {
     for (const f of unique.filter(f => f.rule === rule)) console.log(`    ${f.what}   ${f.where}`)
     console.log()
   }
-  console.log(`(${stats.glyphs} glyph positions, ${stats.sizes} heights, ${stats.counts} counts, ${stats.hovers} hovers, ${stats.labels} labels, ${stats.edges} edges, ${stats.surfaces} surfaces measured.)`)
+  console.log(`(${stats.glyphs} glyph positions, ${stats.sizes} heights, ${stats.counts} counts, ${stats.hovers} hovers, ${stats.labels} labels, ${stats.fields} field texts, ${stats.edges} edges, ${stats.surfaces} surfaces measured.)`)
 }
-for (const f of unique) todo("check-visual", f.where, `${f.rule}: ${f.what}`, "Open that page at 375px (edge) or 1280px (the rest) and fix it in the component.")
+for (const f of unique) todo("check-visual", f.where, `${f.rule}: ${f.what}`, "Open that page at 375px (edge, room) or 1280px (the rest) and fix it in the component.")
 process.exit(unique.length ? 1 : 0)

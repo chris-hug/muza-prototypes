@@ -11,9 +11,11 @@
  * Below `sm` the Dialog is a bottom sheet (see dialog.md), so on a phone this
  * is a sheet you pull down to leave.
  *
- * Built only from the system's parts: Dialog, Avatar, Badge, Separator,
- * Input, Chip, QtyStepper, Button. The four Figma frames are one layout with
+ * Built only from the system's parts: Dialog, Avatar, Badge,
+ * Input, Chip, Button. The four Figma frames are one layout with
  * rows switched on by the product (see `shop-product.ts`), not four screens.
+ * The order never changes: title, price, what to choose, songs, description,
+ * facts, buttons.
  */
 
 import { useEffect, useRef, useState } from "react"
@@ -21,23 +23,25 @@ import { ChevronLeft, ChevronRight, ShoppingCart } from "lucide-react"
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { Button, ButtonRow } from "@/components/ui/button"
 import { Chip } from "@/components/ui/chip"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import { QtyStepper } from "@/components/ui/qty-stepper"
-import { Separator } from "@/components/ui/separator"
-import { Slider } from "@/components/ui/slider"
+import { Waveform } from "@/components/ui/waveform"
 import { PauseFilledAlt, PlayFilledAlt } from "@/components/ui/transport-icons"
 import { useToast } from "@/components/ui/toast"
 import { CartDrawer } from "@/components/app/cart-drawer"
 import { ColorDot } from "@/components/app/color-dot"
-import { TYPE_ICON, TYPE_LABEL } from "@/components/app/product-type-badge"
+import { ProductFacts } from "@/components/app/product-facts"
+import { ProductTypeBadge } from "@/components/app/product-type-badge"
 import { useCart } from "@/lib/cart"
 import { usePlayer } from "@/lib/player"
 import { slugify, useMediaNav } from "@/lib/media-nav"
 import { hasArtistProfile } from "@/lib/artist-catalog"
-import { hasAlbumDetail } from "@/lib/album-catalog"
+import { getAlbumDetail, hasAlbumDetail } from "@/lib/album-catalog"
+import { useUserAccount } from "@/lib/user-account"
+import { PlayingWave } from "@/components/ui/playing-wave"
+import { useSearchParams } from "react-router"
 import { cropStyle, discountPercent, type ProductImage, type ShopProduct } from "@/lib/shop-product"
 import { cn } from "@/lib/utils"
 import { useCoarsePointer } from "@/lib/use-media-query"
@@ -72,7 +76,7 @@ export function ProductDialog({
              scrolling. The Dialog pins its own box to the top (dialog.tsx), so
              a sheet that relied on scrolling itself could not be scrolled at
              all, and on a phone the buy buttons of a shirt were out of reach. */}
-        <DialogContent fixedHeight className="sm:max-w-[1120px] sm:p-12">
+        <DialogContent fixedHeight className="sm:max-w-[1000px] sm:p-12">
           {shown && (
             <ProductBody
               key={shown.id}
@@ -107,7 +111,6 @@ function ProductBody({
 
   const [color, setColor] = useState(product.colors?.[0]?.name)
   const [size, setSize] = useState(product.sizes?.find(s => !s.soldOut)?.label)
-  const [qty, setQty] = useState(1)
   const [priceDraft, setPriceDraft] = useState(cart.price(product.price).toFixed(2))
   // What the buyer types is what they pay, tax and fee included, so the field
   // and the button agree. The cart stores the artist's side of it.
@@ -115,7 +118,7 @@ function ProductBody({
   const chosenPrice = Math.max(ask, parseFloat(priceDraft.replace(/[^\d.]/g, "")) || 0)
 
   const discount = discountPercent(product)
-  const KindIcon = TYPE_ICON[product.kind]
+  const song = previewSong(product)
 
   const artist = (
     <>
@@ -127,6 +130,11 @@ function ProductBody({
     </>
   )
 
+  // Colour, size and price are one set, so they are one height: small beside a
+  // mouse, as on the cart line, and full size for a finger.
+  const small = !useCoarsePointer()
+  const choices = !!product.colors || !!product.sizes || !fixed
+
   const addLine = () => {
     // One line per variant, so a black M and a cream L are two lines.
     const lineId = ["product", product.id, color, size].filter(Boolean).join("-")
@@ -135,6 +143,7 @@ function ProductBody({
       shopId:       slugify(product.artist),
       shopName:     product.artist,
       productTitle: product.title,
+      format:       product.kind === "Apparel" || product.kind === "Other" ? undefined : product.kind === "Compact Disc" ? "CD" : product.kind,
       image:        product.images[0]?.src ?? "",
       kind:         "physical",
       variants:     product.colors || product.sizes
@@ -144,25 +153,30 @@ function ProductBody({
       minPrice:     product.price,
       unitPrice:    fixed ? product.price : cart.toSeller(chosenPrice),
       fixedPrice:   fixed,
-      qty,
+      preorderShipDate: product.preorder?.ships,
+      qty: 1,
     })
   }
 
   return (
-    // One height for every product from `md` up (640px of content, less in a
-    // short window), so a CD with one row is as roomy as a shirt with three
-    // and the dialog does not change size from product to product. The picture
+    // From `md` up the height is the content's, never less than the picture
+    // beside it, up to 820px (less in a short window). One fixed height for
+    // every product was wrong at both ends: a listing without a description
+    // was half empty, and a record with its songs and a price field scrolled
+    // its title away. The picture
     // stands still: only the details beside it scroll, and the buy buttons
     // stay in view under them.
     //
-    // Below `md` this box is the scroller, picture and all: the window's 90%
-    // less the Dialog's own padding, and less the keyboard when it is up.
+    // Below `md` this box is the scroller, picture and all. As a sheet it
+    // reaches to 8px under the top of the screen, as every sheet may, less the
+    // Dialog's own padding and the keyboard when it is up. It stopped at 90%
+    // once: a tenth of the phone showed the blurred page instead of the record.
     // The buy buttons stick to its bottom edge: the way to buy is on screen
     // from the first moment, however long the details are.
-    <div className="grid gap-4 max-md:-m-1 max-md:scroll-pb-24 max-md:max-h-[calc(min(90svh,100svh-var(--kb,0px)-8px)-18px)] max-md:overflow-y-auto max-md:overscroll-contain max-md:p-1 max-md:sm:max-h-[calc(90vh-90px)] md:h-[min(640px,calc(90vh-98px))] md:grid-cols-2 md:grid-rows-[minmax(0,1fr)] md:gap-12">
+    <div className="grid gap-4 max-md:-m-1 max-md:scroll-pb-24 max-md:max-h-[calc(100svh-var(--kb,0px)-26px-env(safe-area-inset-top))] max-md:overflow-y-auto max-md:overscroll-contain max-md:p-1 max-md:sm:max-h-[calc(90vh-90px)] md:max-h-[min(820px,calc(90vh-98px))] md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:grid-rows-[minmax(0,1fr)] md:gap-12">
       <ProductGallery images={product.images} title={product.title} />
 
-      <div className="flex min-h-0 min-w-0 flex-col justify-between gap-5 md:gap-3">
+      <div className="flex min-h-0 min-w-0 flex-col justify-between gap-5 md:gap-6">
         {/* `p-1 -m-1`: room for the focus rings inside the scroller; wider on
              the right, so the scrollbar runs beside the fields, not on them.
              Where there is more to scroll to, that edge fades (as a tab strip
@@ -171,16 +185,17 @@ function ProductBody({
         <div
           ref={detailsRef}
           className={cn(
-            "flex flex-col gap-5 md:[@media(min-height:720px)]:gap-8 md:-m-1 md:min-h-0 md:flex-1 md:overflow-y-auto md:overscroll-contain md:p-1 md:-mt-2.5 md:pt-2.5 md:-mr-5 md:pr-5",
+            "flex flex-col gap-5 md:[@media(min-height:720px)]:gap-6 md:-m-1 md:min-h-0 md:flex-1 md:overflow-y-auto md:overscroll-contain md:p-1 md:-mt-2.5 md:pt-2.5 md:-mr-5 md:pr-5",
             "[--fade-top:0px] [--fade-bottom:0px] md:data-[more-top]:[--fade-top:32px] md:data-[more-bottom]:[--fade-bottom:32px]",
             "md:[mask-image:linear-gradient(to_bottom,transparent,#000_var(--fade-top),#000_calc(100%-var(--fade-bottom)),transparent)]",
           )}
         >
           <div className="flex flex-col gap-4">
             {/* One block, in the order the release page reads: what it is,
-                 then whose and which format on one quiet line. The artist and
-                 a Badge used to stand above the title, as far from it as the
-                 price was, so the head read as three loose rows.
+                 then whose and which format on one line. The format is the
+                 Badge it is on every card and list. Both used to stand above
+                 the title, as far from it as the price was, so the head read
+                 as three loose rows.
 
                  The sizes, weights and gaps are MediaHeader's, the head of the
                  release page: a record and its release are one step apart, and
@@ -193,9 +208,9 @@ function ProductBody({
                 {product.title}
               </DialogTitle>
               <div className="flex min-w-0 items-center gap-3 text-small leading-none text-muted-foreground">
-                {/* Always a way to the artist, on touch too: it stands alone
-                     on its line, unlike the names in the song's caption. It
-                     closes the dialog first (see SongPreview). An artist
+                {/* Always a way to the artist, on touch too. It closes the
+                     dialog first: on the artist's own page nothing would
+                     change and the link would look dead. An artist
                      without a page stays text, so nothing here is dead. */}
                 {hasArtistProfile(slugify(product.artist)) ? (
                   <button
@@ -206,118 +221,107 @@ function ProductBody({
                     {artist}
                   </button>
                 ) : <span className="flex min-w-0 items-center gap-1.5">{artist}</span>}
-                <span className="flex shrink-0 items-center gap-1"><KindIcon className="size-3.5 shrink-0" />{TYPE_LABEL[product.kind]}</span>
+                <ProductTypeBadge type={product.kind} />
               </div>
             </div>
             <DialogDescription className="sr-only">
               {cart.format(ask)}{fixed ? "" : " or more"}. {cart.priceTerms}
             </DialogDescription>
 
-            {fixed && (
-              <div className="flex flex-wrap items-center gap-3">
-                {/* A step under the title: at the same size the two competed. */}
-                <span className="text-large md:text-xlarge leading-none text-foreground tabular-nums">{cart.format(ask)}</span>
-                {discount > 0 && (
-                  <>
-                    <span className="text-large leading-none text-muted-foreground line-through tabular-nums">{cart.format(cart.price(product.compareAt!))}</span>
-                    {/* `new` is the Mint pair from the avatar palette (src/lib/avatar.ts):
-                         the system's soft green. `success` is a saturated
-                         mint for "Beta"-type flags and shouted next to a
-                         price. */}
-                    <Badge variant="new">{discount}% off</Badge>
-                  </>
+            {/* One block: the terms explain the figure right above them. A
+                 minimum price stands here too, read as on the card, and the
+                 field to pay more is among the choices. */}
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+              {/* The size it has on the card the buyer came from. Larger, it
+                   competed with the title, and the button repeats it. */}
+              <span className="text-small font-medium leading-none text-foreground tabular-nums">{cart.format(ask)}</span>
+              {!fixed && <span className="-ml-1.5 text-xsmall leading-none text-muted-foreground">or more</span>}
+              {discount > 0 && (
+                <>
+                  <span className="text-xsmall leading-none text-muted-foreground line-through tabular-nums">{cart.format(cart.price(product.compareAt!))}</span>
+                  {/* `new` is the Mint pair from the avatar palette (src/lib/avatar.ts):
+                       the system's soft green. `success` is a saturated
+                       mint for "Beta"-type flags and shouted next to a
+                       price. */}
+                  <Badge variant="new">{discount}% off</Badge>
+                </>
+              )}
+              <PriceTerms className="basis-full leading-5" />
+            </div>
+
+            {/* What there is to choose, on the same ground as the songs of a
+                 record: every product has its one working part in this place,
+                 a shirt its sizes, a record its player. The choices stood at the end
+                 behind a rule before, and a cap looked like another dialog.
+                 Every label sits on its control and everything starts on one
+                 left edge: first which one (colour, size), then how much. */}
+            {choices && (
+              <div className="my-1 flex flex-col gap-4 rounded-xl bg-muted p-4">
+                {product.colors && (
+                  <Option label="Color">
+                    <div role="group" aria-label="Color" className="flex flex-wrap gap-2">
+                      {product.colors.map(c => (
+                        // `activeStyle="outline"`: Figma marks the chosen colour
+                        // with a ring, not a fill. A primary fill would also
+                        // paint over the swatch, the one thing the chip is
+                        // there to show. Sizes keep the fill, as designed.
+                        <Chip
+                          key={c.name}
+                          size={small ? "sm" : "md"}
+                          activeStyle="outline"
+                          selected={c.name === color}
+                          aria-pressed={c.name === color}
+                          onClick={() => setColor(c.name)}
+                        >
+                          <ColorDot name={c.name} value={c.value} />
+                          {c.name}
+                        </Chip>
+                      ))}
+                    </div>
+                  </Option>
                 )}
-                <PriceTerms className="basis-full" />
+
+                {product.sizes && (
+                  <Option label="Size">
+                    <div role="group" aria-label="Size" className="flex flex-wrap gap-2">
+                      {product.sizes.map(s => (
+                        <Chip
+                          key={s.label}
+                          size={small ? "sm" : "md"}
+                          selected={s.label === size}
+                          aria-pressed={s.label === size}
+                          disabled={s.soldOut}
+                          aria-label={s.soldOut ? `${s.label}, sold out` : undefined}
+                          onClick={() => setSize(s.label)}
+                          className="min-w-14 justify-center"
+                        >
+                          {s.label}
+                        </Chip>
+                      ))}
+                    </div>
+                  </Option>
+                )}
+
+                {!fixed && (
+                  <Option label={<label htmlFor={`price-${product.id}`}>Choose price</label>}>
+                    <Input
+                      id={`price-${product.id}`}
+                      inputMode="decimal"
+                      size={small ? "sm" : "lg"}
+                      startText={cart.currency.symbol}
+                      value={priceDraft}
+                      onChange={e => setPriceDraft(e.target.value)}
+                      onBlur={() => setPriceDraft(chosenPrice.toFixed(2))}
+                      className="tabular-nums"
+                    />
+                  </Option>
+                )}
               </div>
             )}
 
-            {product.linkedSong && <SongPreview song={product.linkedSong} onLeave={onDone} />}
-          </div>
-
-          <Separator />
-
-          {/* Every label sits on its control and everything starts on one left
-               edge: first which one (colour, size), then how much and how
-               many. A label column on the left was tried: four rows of four
-               widths, each a gap away from its own label, read as scattered.
-               Price and quantity share a row because together they make the
-               amount on the button right below. */}
-          <div className="flex flex-col gap-5 md:[@media(min-height:720px)]:gap-8">
-            {product.colors && (
-              <Option label="Color">
-                <div role="group" aria-label="Color" className="flex flex-wrap gap-2">
-                  {product.colors.map(c => (
-                    // `activeStyle="outline"`: Figma marks the chosen colour
-                    // with a ring, not a fill. A primary fill would also
-                    // paint over the swatch, the one thing the chip is
-                    // there to show. Sizes keep the fill, as designed.
-                    <Chip
-                      key={c.name}
-                      size="md"
-                      activeStyle="outline"
-                      selected={c.name === color}
-                      aria-pressed={c.name === color}
-                      onClick={() => setColor(c.name)}
-                    >
-                      <ColorDot name={c.name} value={c.value} />
-                      {c.name}
-                    </Chip>
-                  ))}
-                </div>
-              </Option>
-            )}
-
-            {product.sizes && (
-              <Option label="Size">
-                <div role="group" aria-label="Size" className="flex flex-wrap gap-2">
-                  {product.sizes.map(s => (
-                    <Chip
-                      key={s.label}
-                      size="md"
-                      selected={s.label === size}
-                      aria-pressed={s.label === size}
-                      disabled={s.soldOut}
-                      aria-label={s.soldOut ? `${s.label}, sold out` : undefined}
-                      onClick={() => setSize(s.label)}
-                      className="min-w-14 justify-center"
-                    >
-                      {s.label}
-                    </Chip>
-                  ))}
-                </div>
-              </Option>
-            )}
-
-            {/* `items-start`: the two labels share a line; the stepper is 4px taller on touch. */}
-            <div className="flex items-start gap-4">
-              {!fixed && (
-                // The minimum stands under the field, as in the cart. Beside
-                // the label it wrapped on a narrow phone and pushed this
-                // field a line below the stepper's. The unit lives in the field after
-                // the amount: "$ 10 per item".
-                <Option
-                  label={<label htmlFor={`price-${product.id}`}>Choose price</label>}
-                  className="flex-1"
-                >
-                  <Input
-                    id={`price-${product.id}`}
-                    inputMode="decimal"
-                    size="default"
-                    startText={cart.currency.symbol}
-                    endText="per item"
-                    value={priceDraft}
-                    onChange={e => setPriceDraft(e.target.value)}
-                    onBlur={() => setPriceDraft(chosenPrice.toFixed(2))}
-                    className="pr-24 tabular-nums"
-                    hint={`${cart.format(ask)} or more`}
-                  />
-                </Option>
-              )}
-              <Option label="Quantity" className="shrink-0">
-                <QtyStepper value={qty} onChange={setQty} min={1} max={10} className="self-start" />
-              </Option>
-            </div>
-            {!fixed && <PriceTerms className="-mt-3" />}
+            {song && <AlbumPreview song={song} onLeave={onDone} />}
+            {product.description && <p className="text-small text-muted-foreground text-pretty whitespace-pre-line">{product.description}</p>}
+            <ProductFacts product={product} />
           </div>
         </div>
 
@@ -334,23 +338,20 @@ function ProductBody({
           </Alert>
         )}
 
-        {/* Phone: one row, stuck to the sheet's bottom edge, with a short fade
-             above it where the details slide under. Side by side because two
-             full-width buttons took a sixth of the sheet. */}
-        <div className="flex shrink-0 gap-2 max-md:sticky max-md:-bottom-1 max-md:z-10 max-md:-mx-1 max-md:bg-popover max-md:px-1 max-md:pb-1 max-md:before:pointer-events-none max-md:before:absolute max-md:before:inset-x-0 max-md:before:bottom-full max-md:before:h-5 max-md:before:bg-linear-to-t max-md:before:from-popover max-md:before:to-transparent md:flex-col">
-          {/* Buy now leads: it is the shortest way to the thing the page
-               is for. Add to cart is the secondary path, for someone still
-               shopping. */}
-          {/* The amount on the button is what the buyer pays for these
-               items: the chosen price (never under the minimum) times the
-               quantity, so it moves as they type or step. */}
-          <Button size="lg" className="min-w-0 flex-1 tabular-nums md:w-full md:flex-none" disabled={!open} onClick={() => { addLine(); onBuyNow() }}>
-            Buy for {cart.format((fixed ? ask : chosenPrice) * qty)}
-          </Button>
+        {/* Two buttons of one size in one row; `ButtonRow` stacks them when
+             a long price leaves no room. No quantity
+             here: a stepper beside them was a third size and a third shape in
+             the one place that has to be simple, and nearly everyone buys one.
+             The cart, one tap further, has it on every line. On a phone the
+             row sticks to the sheet's bottom edge, with a short fade above it
+             where the details slide under. */}
+        <ButtonRow className="shrink-0 max-md:sticky max-md:-bottom-1 max-md:z-10 max-md:-mx-1 max-md:bg-popover max-md:px-1 max-md:pb-1 max-md:before:pointer-events-none max-md:before:absolute max-md:before:inset-x-0 max-md:before:bottom-full max-md:before:h-5 max-md:before:bg-linear-to-t max-md:before:from-popover max-md:before:to-transparent">
+          {/* Buy stands last, on the right, as "Confirm and pay" does in the
+               album's dialog: the main action closes the row. Add to cart is
+               the second path, for someone still shopping. */}
           <Button
             size="lg"
             variant="secondary"
-            className="min-w-0 flex-1 md:w-full md:flex-none"
             disabled={!open}
             onClick={() => {
               addLine()
@@ -361,7 +362,12 @@ function ProductBody({
             <ShoppingCart />
             Add to cart
           </Button>
-        </div>
+          {/* The amount on the button is the chosen price, never under the
+               minimum, so it moves as they type. */}
+          <Button size="lg" className="tabular-nums" disabled={!open} onClick={() => { addLine(); onBuyNow() }}>
+            {product.preorder ? "Pre-order" : "Buy"} for {cart.format(fixed ? ask : chosenPrice)}
+          </Button>
+        </ButtonRow>
       </div>
     </div>
   )
@@ -407,91 +413,135 @@ function Option({ label, className, children }: {
   children: React.ReactNode
 }) {
   return (
-    <div className={cn("flex min-w-0 flex-col gap-1", className)}>
-      <div className="text-small text-foreground">{label}</div>
+    <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
+      <div className="text-xsmall text-foreground">{label}</div>
       {children}
     </div>
   )
 }
 
 /*
- * SongPreview — listen before buying, inside the dialog. The app's player bar
- * is behind the dialog's scrim, so starting a song there gave no sign that
- * anything was playing and no way to stop it. This is a very small player of
- * its own over the SAME player state: play / pause, a scrubber, the time.
- * Closing the dialog leaves the song running in the real bar, where it can be
- * found again.
+ * AlbumPreview — listen before buying, inside the dialog: every song of the
+ * record, and a small player over them. The app's player bar is behind the
+ * dialog's scrim, so starting a song there gave no sign that anything was
+ * playing and no way to stop it. This one drives the SAME player state, so a
+ * song left running when the dialog closes is found again in the real bar.
  *
- * Only a product whose music is on muza has it (`linkedSong`).
+ * Only a product whose music is on muza has it (`previewSong`). One song was all there was before:
+ * a buyer of an album had no way to hear the rest.
  *
- * Its artist and album links close the dialog as they go (`onLeave`). Leaving
- * the artist page unmounted the dialog with it, so that worked by accident;
- * on the album page the link leads to the page already underneath, the URL
- * does not change, and the dialog stayed up as if the link were dead.
+ * The free plays count here as on the album page, or the dialog would be the
+ * way round them.
  */
-function SongPreview({ song, onLeave }: { song: NonNullable<ShopProduct["linkedSong"]>; onLeave: () => void }) {
-  const player = usePlayer()
-  const { openAlbum, openArtist } = useMediaNav()
-  const current = player.track?.title === song.title && player.track?.album === song.album
-  const playing = current && player.playing
-  // The bar's own duration is 0 when the track was started without one.
-  const duration = (current && player.duration) || parseTime(song.duration)
-  const elapsed = current ? player.elapsed : 0
+const SHORT_LIST = 6
 
-  const start = () => current
-    ? player.toggle()
-    : player.play({ title: song.title, artist: song.artist, album: song.album, image: song.cover, totalTime: song.duration }, song.album)
-
-  return (
-    <div className="flex items-center gap-3">
-      <Button size="icon" aria-label={playing ? `Pause ${song.title}` : `Play ${song.title}`} onClick={start} className="shrink-0">
-        {playing ? <PauseFilledAlt className="size-4" /> : <PlayFilledAlt className="size-4" />}
-      </Button>
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <div className="flex min-w-0 items-baseline justify-between gap-3">
-          <span className="min-w-0 truncate text-small text-foreground">{song.title}</span>
-          <span className="shrink-0 text-2xsmall text-muted-foreground tabular-nums">
-            {formatTime(elapsed)} / {formatTime(duration)}
-          </span>
-        </div>
-        {/* Seeking before the song has started starts it there. */}
-        <Slider
-          aria-label={`Position in ${song.title}`}
-          min={0}
-          max={Math.max(duration, 1)}
-          step={1}
-          value={[elapsed]}
-          onValueChange={v => {
-            const t = Array.isArray(v) ? v[0] : v
-            if (!current) start()
-            player.seek(t)
-          }}
-        />
-        {/* Artist and album open their pages when muza has them, like a
-             song row anywhere else; a name with no page stays text. */}
-        <span className="truncate text-2xsmall text-muted-foreground">
-          <MetaLink to={hasArtistProfile(slugify(song.artist)) ? () => { onLeave(); openArtist(slugify(song.artist)) } : undefined}>{song.artist}</MetaLink>
-          {" · "}
-          <MetaLink to={hasAlbumDetail(slugify(song.album)) ? () => { onLeave(); openAlbum(slugify(song.album)) } : undefined}>{song.album}</MetaLink>
-          {" · "}{song.year}
-        </span>
-      </div>
-    </div>
-  )
+/** The song the player starts on. The release decides, not `linkedSong`: a
+ *  product linked in the Studio carries only the release, and showed no songs
+ *  at all. `linkedSong` picks the song when it is from that release. */
+function previewSong(product: ShopProduct): ShopProduct["linkedSong"] {
+  const { release, linkedSong } = product
+  if (!release || linkedSong?.album === release || !hasAlbumDetail(slugify(release))) return linkedSong
+  const album = getAlbumDetail(slugify(release))
+  const first = album.tracks[0]
+  return first && { title: first.title, duration: first.duration, artist: album.artist, album: album.title, year: album.year, cover: album.cover }
 }
 
-function MetaLink({ to, children }: { to?: () => void; children: React.ReactNode }) {
-  // Text on a coarse pointer, as the meta line is in a song row: a 15px word
-  // in a run of text is no finger target, and the sheet is not the place to
-  // leave from by accident.
-  const coarse = useCoarsePointer()
-  if (!to || coarse) return <>{children}</>
+function AlbumPreview({ song, onLeave }: { song: NonNullable<ShopProduct["linkedSong"]>; onLeave: () => void }) {
+  const player = usePlayer()
+  const account = useUserAccount()
+  const { add: toast } = useToast()
+  const { openAlbum } = useMediaNav()
+  const [params] = useSearchParams()
+  const [all, setAll] = useState(false)
+
+  const key = slugify(song.album)
+  const hasPage = hasAlbumDetail(key)
+  const tracks = hasPage ? getAlbumDetail(key).tracks : [{ id: slugify(song.title), title: song.title, duration: song.duration ?? "" }]
+  const isLoaded = (t: { title: string }) => player.track?.album === song.album && player.track.title === t.title
+  const loaded = tracks.find(isLoaded)
+  const shown = loaded ?? tracks.find(t => t.title === song.title) ?? tracks[0]
+  const playing = !!loaded && player.playing
+  // The bar's own duration is 0 when the track was started without one.
+  const duration = (loaded && player.duration) || parseTime(shown.duration)
+  const elapsed = loaded ? player.elapsed : 0
+  // Six fit whole; a longer record shows five and says how many there are.
+  const listed = all || tracks.length <= SHORT_LIST ? tracks : tracks.slice(0, SHORT_LIST - 1)
+  const named = tracks.length > 1 && listed.includes(shown)
+  // On the album's own page the link would lead to where they already are.
+  const onItsPage = params.get("page") === "Album" && slugify(getAlbumDetail(params.get("album")).title) === key
+
+  /** Play a song, or pause and resume the one that is loaded. */
+  const press = (t: typeof shown) => {
+    if (isLoaded(t)) { player.toggle(); return true }
+    if (!account.canListen(t.id).allowed) {
+      toast({ title: "No free plays left for this song", description: "Subscribe to keep listening." })
+      return false
+    }
+    account.recordPlay(t.id)
+    player.play({ title: t.title, artist: song.artist, album: song.album, image: song.cover, totalTime: t.duration }, song.album)
+    return true
+  }
+  const seek = (t: number) => {
+    if (!loaded && !press(shown)) return
+    player.seek(Math.min(Math.max(t, 0), duration))
+  }
+
   return (
-    // Exactly the meta link a song row uses (song-list-item.tsx): the
-    // shared wipe and nothing else — no colour change, no box.
-    <button type="button" onClick={to} className="link-underline outline-none cursor-pointer">
-      {children}
-    </button>
+    // On the recessive surface: it plays something, everything around it is
+    // read. Without a ground it ran into the description under it.
+    <div className="my-1 flex flex-col gap-2 rounded-xl bg-muted p-2">
+      <div className="flex items-center gap-3 px-2 pt-1">
+        <Button size="icon" aria-label={playing ? "Pause" : "Play"} onClick={() => press(shown)} className="shrink-0">
+          {playing ? <PauseFilledAlt className="size-4" /> : <PlayFilledAlt className="size-4" />}
+        </Button>
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          {/* Only when the list does not name it: a single, or a song further
+               down than the short list goes. Otherwise it stood there twice. */}
+          {!named && (
+            <div className="flex min-w-0 items-baseline justify-between gap-3">
+              <span className="min-w-0 truncate text-small text-foreground">{shown.title}</span>
+              <span className="shrink-0 text-2xsmall text-muted-foreground tabular-nums">
+                {formatTime(elapsed)} / {formatTime(duration)}
+              </span>
+            </div>
+          )}
+          {/* The player bar's own waveform, so a song looks the same wherever
+               it plays. Seeking before it has started starts it there. */}
+          <Waveform height={32} duration={Math.max(duration, 1)} currentTime={elapsed} onSeek={seek} label={`Position in ${shown.title}`} />
+        </div>
+      </div>
+      {tracks.length > 1 && (
+        <ol>
+          {listed.map((t, i) => (
+            <li key={t.id}>
+              <button
+                type="button"
+                onClick={() => press(t)}
+                aria-label={`${isLoaded(t) && playing ? "Pause" : "Play"} ${t.title}`}
+                aria-current={t === shown || undefined}
+                className={cn(
+                  "focus-ring flex h-8 w-full cursor-pointer items-center gap-3 rounded-md px-2 text-left text-xsmall leading-5 outline-none hover:bg-accent pointer-coarse:h-11",
+                  t === shown ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {/* The number sits under the play button's middle. */}
+                <span className="flex w-10 shrink-0 justify-center tabular-nums">
+                  {isLoaded(t) && playing ? <PlayingWave size={20} active /> : i + 1}
+                </span>
+                <span className="min-w-0 flex-1 truncate">{t.title}</span>
+                <span className="shrink-0 text-2xsmall text-muted-foreground tabular-nums">{isLoaded(t) && `${formatTime(elapsed)} / `}{t.duration}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      )}
+      {(listed.length < tracks.length || (hasPage && !onItsPage)) && (
+        <div className="flex justify-between gap-2">
+          {listed.length < tracks.length && <Button variant="ghost" size="sm" className="touch-target" onClick={() => setAll(true)}>Show all {tracks.length} songs</Button>}
+          {hasPage && !onItsPage && <Button variant="ghost" size="sm" className="touch-target ml-auto" onClick={() => { onLeave(); openAlbum(key) }}>Go to album</Button>}
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -561,7 +611,11 @@ function ProductGallery({ images, title }: { images: ProductImage[]; title: stri
 
 
   return (
-    // Square from `md` up, like the covers it mostly shows. In a short window
+    // Square from `md` up, like the covers it mostly shows. The photo stands in
+    // it WHOLE, on the muted ground, and without the seller's crop: that is for
+    // the tiles, and this is the one place a buyer can see the picture that was
+    // uploaded. It used to fill the square, so a wide photo lost its sides here
+    // while the thumbnail under it showed more of them. In a short window
     // the picture gives up height, never the thumbnails.
     <div className="flex min-h-0 min-w-0 flex-col gap-2 md:gap-4">
       <div className="relative aspect-[3/2] min-h-0 w-full md:aspect-square">
@@ -579,8 +633,7 @@ function ProductGallery({ images, title }: { images: ProductImage[]; title: stri
                 alt={`${title}, image ${i + 1} of ${count}`}
                 draggable={false}
                 loading={i === 0 ? "eager" : "lazy"}
-                style={cropStyle(img.crop)}
-                className="size-full object-cover"
+                className="size-full object-contain"
               />
             </div>
           ))}
@@ -610,17 +663,17 @@ function ProductGallery({ images, title }: { images: ProductImage[]; title: stri
       </div>
 
       {count > 1 && (
-        // Every image, as one row. Up to four fill the width; past four the
-        // row scrolls and each thumb is a 4.5th of it, so the fifth is cut
-        // in half at the edge — the cut is what says there are more. It
+        // Every image, as one row of small squares: they pick a picture, the
+        // one above shows it. Eight are more than the row holds, so it scrolls
+        // and the last one is cut at the edge, which says there are more. It
         // replaced a fourth tile reading "+3": a tile with no picture that
         // then looked selected whenever the gallery was past image three.
         // `p-0.5 -m-0.5`: room for the focus ring inside the scroller.
         <div
           ref={thumbRowRef}
           className={cn(
-            "flex shrink-0 gap-1.5 p-0.5 -m-0.5",
-            count > 4 && "overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+            "flex shrink-0 gap-2 p-0.5 -m-0.5",
+            "overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
           )}
         >
           {images.map((img, i) => (
@@ -631,9 +684,7 @@ function ProductGallery({ images, title }: { images: ProductImage[]; title: stri
               aria-label={`Show image ${i + 1} of ${count}`}
               aria-current={active === i || undefined}
               className={cn(
-                // Phone: 48px squares. They pick a picture; the one above shows it.
-                "relative max-md:size-12 md:aspect-[4/3] shrink-0 overflow-hidden rounded-lg bg-muted outline-none focus-ring cursor-pointer",
-                count > 4 ? "md:basis-[calc((100%-4*6px)/4.5)]" : "md:basis-[calc((100%-3*6px)/4)]",
+                "relative size-12 shrink-0 overflow-hidden rounded-lg bg-muted outline-none focus-ring cursor-pointer",
                 // The current thumb is the one at full strength; the rest sit
                 // at half and come up on hover. Replaced a 2px ink ring that
                 // lay ON the picture: heavy, and it covered the edge of the

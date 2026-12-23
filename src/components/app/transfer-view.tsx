@@ -49,7 +49,7 @@ export function TransferView() {
                       onChange={(e) => setAmount(e.target.value)}
                     /></FormControl>
                     <p className="text-xsmall text-muted-foreground">
-                      You have US${BALANCE.toFixed(2)} in your balance
+                      You have US$&nbsp;{BALANCE.toFixed(2)} in your balance
                     </p>
                   </div>
                   <Button size="lg"
@@ -86,7 +86,7 @@ export function TransferView() {
                   <div className="flex flex-col gap-2">
                     <FormControl><Input startText="US$" placeholder="00.00" /></FormControl>
                     <p className="text-xsmall text-muted-foreground">
-                      You have US${BALANCE.toFixed(2)} in your balance
+                      You have US$&nbsp;{BALANCE.toFixed(2)} in your balance
                     </p>
                   </div>
                 </FormItem>
@@ -104,7 +104,7 @@ export function TransferView() {
             <div className="flex items-center justify-between pt-3 text-small">
               <span className="text-foreground">Total Transfer</span>
               <span className="font-medium text-foreground">
-                US${amount ? parseFloat(amount || "0").toFixed(2) : "00.00"}
+                US$&nbsp;{amount ? parseFloat(amount || "0").toFixed(2) : "00.00"}
               </span>
             </div>
           </div>

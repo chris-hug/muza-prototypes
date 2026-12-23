@@ -2,7 +2,7 @@
 
 /*
  * Items — the buyer's view of a purchase: the same component with less
- * content. The subtitle is the product type (no variant, no SKU), shipping
+ * content. The badge is the product type (no variant, no SKU), shipping
  * is free, and there is no tax row because the breakdown carries none.
  *
  * This file is a CALL SITE, not a copy: the real `ItemsSection` fed from a
@@ -12,6 +12,7 @@
 
 import { ItemsSection } from "@/components/app/items-section"
 import { CHECKOUTS } from "@/components/app/purchases-view"
+import { ProductTypeBadge } from "@/components/app/product-type-badge"
 
 const FULFILLMENT = CHECKOUTS[0].fulfillments[0]
 const QUANTITY    = FULFILLMENT.items.reduce((n, i) => n + i.quantity, 0)
@@ -22,7 +23,7 @@ export default function ItemsBuyerExample() {
       items={FULFILLMENT.items.map(item => ({
         image:     item.image,
         title:     item.productTitle,
-        subtitle:  item.type,
+        badge:     <ProductTypeBadge type={item.type} />,
         unitPrice: FULFILLMENT.subtotal / QUANTITY,
         quantity:  item.quantity,
       }))}

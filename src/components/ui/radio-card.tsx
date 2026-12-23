@@ -131,6 +131,9 @@ export function RadioCard({
   return (
     <div
       onClick={handleClick}
+      // On a phone-width sheet the Drawer takes the pointer for its swipe and a
+      // MOUSE click never arrives. Buttons are exempt; this card is a div.
+      data-base-ui-swipe-ignore=""
       className={cn(
         "relative flex flex-col rounded-lg border cursor-pointer",
         "transition-[border-color] duration-[130ms] ease-[cubic-bezier(0.2,0,0,1)]",

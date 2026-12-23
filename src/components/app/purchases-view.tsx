@@ -21,7 +21,7 @@ import { useSearchParams } from "react-router"
 import { Search, ArrowDownUp, Check, ShoppingBag, CreditCard, ListFilter } from "lucide-react"
 
 import { useToast } from "@/components/ui/toast"
-import { Button } from "@/components/ui/button"
+import { Button, ButtonRow } from "@/components/ui/button"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { PurchaseDetailView } from "@/components/app/purchase-detail-view"
 import {
@@ -427,10 +427,10 @@ export function PurchasesView() {
             className="flex-1 min-w-0"
           />
 
-          <div className="flex gap-3 w-full sm:w-auto">
+          <ButtonRow className="w-full sm:w-auto">
             <StatusFilter value={statusFilter} onChange={setStatusFilter} />
             <SortControl sortDir={sortDir} onChange={setSortDir} />
-          </div>
+          </ButtonRow>
         </div>
       </div>
 
@@ -731,7 +731,7 @@ function StatusFilter({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={<Button size="lg" variant="outline" className="font-normal flex-1 min-w-0 sm:flex-none" aria-label={`Status: ${current.label}`} />}
+        render={<Button size="lg" variant="outline" className="font-normal" aria-label={`Status: ${current.label}`} />}
       >
         <ListFilter className="size-4" />
         {current.label}
@@ -763,7 +763,7 @@ function SortControl({
         render={
           /* `lg`: it shares the toolbar row with the search field, and the
              field is `lg`. */
-          <Button size="lg" variant="outline" className="font-normal flex-1 min-w-0 sm:flex-none" />
+          <Button size="lg" variant="outline" className="font-normal" />
         }
       >
         <ArrowDownUp className="size-4" />

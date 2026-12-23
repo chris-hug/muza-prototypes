@@ -1,28 +1,32 @@
 "use client"
 
 /*
- * VinylCreateListing — full-page form for creating or editing a Vinyl product.
+ * VinylCreateListing — full-page form for creating or editing a record: Vinyl,
+ * Compact Disc or Cassette. It began as the vinyl form and kept its name; what
+ * differs per format (`FORMATS`) is wording, the variant chips and how the
+ * tracklist is split.
  *
  * Mirrors the Figma flow (node 7860:211319) with eight stacked sections:
  *   0. Already on Muza?        — optional: link a release, and title, type,
  *                                artist, musicians and tracklist come from it
- *   1. Release Information     — title, type, year, variant
+ *   1. Release Information     — title, type, year
  *   2. Images                  — up to eight, cover first, drag to reorder
- *   3. Artists & Credits       — main artist chips, featured search, credits
- *   4. Tracklist               — disk-grouped track rows with variable-length disks
- *   5. Pricing & Inventory     — fixed-price / name-your-price tabs, stock, digital DL
- *   6. Shipping                — per-region pricing rows with Free override
- *   7. Description             — free-form product description
+ *   3. About this record       — description, variant, edition, shipping time,
+ *                                digital version, and how buyers see it
+ *   4. Artists & Credits       — main artist chips, featured search, credits
+ *   5. Tracklist               — disk-grouped track rows with variable-length disks
+ *   6. Pricing & Inventory     — fixed-price / name-your-price tabs, stock
+ *   7. Shipping                — per-region pricing rows with Free override
  *   8. Visibility & Publishing — publish state, schedule, pre-order
  *
  * Entry points live in ShopMyProductsView:
- *   - "Add product" → AddProductDialog → Vinyl → <VinylCreateListing mode="create" />
+ *   - "Add product" → AddProductDialog → a record → <VinylCreateListing mode="create" kind={…} />
  *   - Row dropdown → "Edit" → <VinylCreateListing mode="edit" product={…} />
  */
 
 import React, { useEffect, useMemo, useRef, useState } from "react"
 import {
-  Upload, Plus, Minus, X, Link2, GripVertical, Trash2, Disc3, Crop,
+  Upload, Plus, Minus, X, Link2, GripVertical, Trash2, Crop,
 } from "lucide-react"
 
 import { Badge, ContentTypeBadge } from "@/components/ui/badge"
@@ -52,7 +56,9 @@ import { CURRENCIES as SHOP_CURRENCIES } from "@/lib/cart"
 import { DatePicker } from "@/components/ui/date-picker"
 import { EditReleaseDialog, type EditableRelease } from "@/components/app/edit-release-dialog"
 import { cn } from "@/lib/utils"
-import { cropStyle, type ImageCrop, type ShopProduct } from "@/lib/shop-product"
+import { TYPE_ICON, TYPE_LABEL } from "@/components/app/product-type-badge"
+import { ProductFacts } from "@/components/app/product-facts"
+import { cropStyle, LOW_STOCK, SHIPS_IN, type ImageCrop, type ProductDetails, type ShopProduct } from "@/lib/shop-product"
 import { ImageCropDialog } from "@/components/app/image-crop-dialog"
 import {
   Tabs, TabsList, TabsTrigger, TabsContent,
@@ -113,6 +119,26 @@ function Field({
       {hint && <FormDescription>{hint}</FormDescription>}
     </FormItem>
   )
+}
+
+// ─── Formats ──────────────────────────────────────────────────────────────────
+
+export type RecordKind = "Vinyl" | "Compact Disc" | "Cassette"
+export const isRecordKind = (k: string): k is RecordKind => k in FORMATS
+
+const FORMATS: Record<RecordKind, {
+  /** "Year of this …": vinyl is pressed, a CD or tape comes in an edition. */
+  issue: string
+  variants: string[]
+  /** What `A` and `B` are called, and the button that adds the second. */
+  parts: [string, string]
+  addPart: string
+  /** One disc holds the whole album, so a linked release is not split. */
+  onePart?: boolean
+}> = {
+  "Vinyl":        { issue: "pressing", variants: ["2LP", "180g", "Colored vinyl", "Gatefold", "Remastered", "Numbered"], parts: ["Disk A", "Disk B"], addPart: "Add disk" },
+  "Compact Disc": { issue: "edition",  variants: ["2CD", "Digipak", "Gatefold sleeve", "Booklet", "Remastered", "Numbered"], parts: ["Disc 1", "Disc 2"], addPart: "Add disc", onePart: true },
+  "Cassette":     { issue: "edition",  variants: ["Double cassette", "Colored shell", "Clear shell", "Fold-out sleeve", "Numbered"], parts: ["Side A", "Side B"], addPart: "Add side B" },
 }
 
 // ─── Data ─────────────────────────────────────────────────────────────────────
@@ -353,17 +379,15 @@ function ReleaseInformationSection({
   title, onTitleChange,
   type, onTypeChange,
   year, onYearChange,
-  variant, onVariantChange,
-  seller, release, onLink, onUnlink, onEditRelease,
+  seller, release, onLink, onUnlink, onEditRelease, issue,
 }: {
+  issue: string
   title: string
   onTitleChange: (v: string) => void
   type: ReleaseType
   onTypeChange: (t: ReleaseType) => void
   year: string
   onYearChange: (v: string) => void
-  variant: string
-  onVariantChange: (v: string) => void
   seller: ManagedShop
   /** The linked release. It stands in for title and type, which are its own,
    *  so only the pressing's fields stay. */
@@ -410,8 +434,8 @@ function ReleaseInformationSection({
       )}
 
       <Field
-        label={linked ? "Year of this pressing" : "Release Year"}
-        hint={release ? `The release is from ${release.year}. Change this if your pressing came out later.` : undefined}
+        label={linked ? `Year of this ${issue}` : "Release Year"}
+        hint={release ? `The release is from ${release.year}. Change this if your ${issue} came out later.` : undefined}
       >
         <Input
           placeholder="Enter Release Year"
@@ -422,19 +446,11 @@ function ReleaseInformationSection({
         />
       </Field>
 
-      <Field label="Variant (optional)" hint="e.g. Ghost vinyl, 180g">
-        <Input
-          placeholder="e.g. Ghost vinyl, 180g"
-          value={variant}
-          onChange={e => onVariantChange(e.target.value)}
-        />
-      </Field>
-
       {/* Open by themselves on a linked product: label and catalogue number
            are where a repress differs from the release it is a pressing of. */}
       {(showMore || linked) && (
         <div className="pt-2 border-t border-border flex flex-col gap-6">
-          <Field label="Label" hint={linked ? "Of this pressing, if it differs from the release." : undefined}>
+          <Field label="Label" hint={linked ? `Of this ${issue}, if it differs from the release.` : undefined}>
             <Input placeholder="e.g. your own label" />
           </Field>
           <Field label="Catalog Number">
@@ -947,8 +963,9 @@ export const DEFAULT_TRACKS: Track[] = [
 ]
 
 function TracklistSection({
-  tracks, setTracks, linked,
+  tracks, setTracks, linked, format,
 }: {
+  format: (typeof FORMATS)[RecordKind]
   tracks: Track[]
   setTracks: React.Dispatch<React.SetStateAction<Track[]>>
   /** When linked, tracks come from the release database — rows are read-only
@@ -1053,9 +1070,12 @@ function TracklistSection({
         <span className="w-6 text-xsmall text-muted-foreground tabular-nums text-right">
           {index + 1}
         </span>
-        <span className="w-6 text-xsmall text-muted-foreground text-center">
-          {track.side}
-        </span>
+        {/* One disc: its number on every row says nothing. */}
+        {!(format.onePart && !hasDiskB) && (
+          <span className="w-6 text-xsmall text-muted-foreground text-center">
+            {format.onePart ? (track.side === "A" ? 1 : 2) : track.side}
+          </span>
+        )}
         <Input
           placeholder="Individual Track name"
           value={track.title}
@@ -1090,7 +1110,7 @@ function TracklistSection({
     return (
       <div className="flex flex-col">
         <div className="flex items-center gap-2 mb-2">
-          <span className="text-small font-medium text-foreground">Disk {label}</span>
+          <span className="text-small font-medium text-foreground">{format.parts[label === "A" ? 0 : 1]}</span>
         </div>
         <div className="flex flex-col divide-y divide-border">
           {items.map((t, i) => renderRow({
@@ -1131,7 +1151,7 @@ function TracklistSection({
           onClick={() => addTrack("B")}
         >
           <Plus className="size-4" />
-          Add disk
+          {format.addPart}
         </Button>
       )}
     </FormSection>
@@ -1142,14 +1162,12 @@ function TracklistSection({
 
 // `price` and the price mode are lifted: publishing hands them to the buyer
 // side, where they decide whether the dialog shows a price or asks for one.
-function PricingInventorySection({ price, setPrice, nameYourPrice, setNameYourPrice }: {
+function PricingInventorySection({ price, setPrice, nameYourPrice, setNameYourPrice, stock, setStock }: {
+  stock: string; setStock: (v: string) => void
   price: string; setPrice: (v: string) => void
   nameYourPrice: boolean; setNameYourPrice: (v: boolean) => void
 }) {
   const [currency, setCurrency] = useState("USD")
-  const [stock,    setStock]    = useState("")
-  const [includeDL, setIncludeDL] = useState(false)
-  const [code,     setCode]     = useState("")
   const [sku,      setSku]      = useState("")
   const [showMore, setShowMore] = useState(true)
 
@@ -1183,7 +1201,7 @@ function PricingInventorySection({ price, setPrice, nameYourPrice, setNameYourPr
         <SellerShare price={price} currency={currency} />
       </FormItem>
 
-      <Field label="Stock Quantity">
+      <Field label="Stock Quantity" hint={`Buyers see how many are left once there are ${LOW_STOCK} or fewer.`}>
         <Input
           placeholder="Available units"
           value={stock}
@@ -1194,23 +1212,6 @@ function PricingInventorySection({ price, setPrice, nameYourPrice, setNameYourPr
 
       {showMore && (
         <>
-          <div className="flex items-center justify-end gap-3">
-            <Label htmlFor="include-dl" className="cursor-pointer">
-              Include digital download code
-            </Label>
-            <Switch id="include-dl" checked={includeDL} onCheckedChange={setIncludeDL} />
-          </div>
-
-          {includeDL && (
-            <Field label="Download Code">
-              <Input
-                placeholder="Enter Code"
-                value={code}
-                onChange={e => setCode(e.target.value)}
-              />
-            </Field>
-          )}
-
           <Field label="Stock Keeping Number">
             <Input
               placeholder="Enter SKU"
@@ -1235,7 +1236,7 @@ function PricingInventorySection({ price, setPrice, nameYourPrice, setNameYourPr
 
 // ─── Shipping ─────────────────────────────────────────────────────────────────
 
-function ShippingSection({ listingTitle }: { listingTitle: string }) {
+function ShippingSection({ listingTitle, kind }: { listingTitle: string; kind: RecordKind }) {
   // A listing ships at the shop's rates for its product type, set once
   // under Shop settings › Shipping (see lib/shipping): the rate its type is
   // in — alone or grouped with others — or "Everything else". So the switch
@@ -1256,19 +1257,19 @@ function ShippingSection({ listingTitle }: { listingTitle: string }) {
   // retype them in Settings.
   const { shipping, applyShipping, profile } = useShopSettings()
   const [useTypeRates, setUseTypeRates] = useState(true)
-  const [ownRates, setOwnRates] = useState<ZoneRates>(() => ratesFor(shipping, "Vinyl"))
+  const [ownRates, setOwnRates] = useState<ZoneRates>(() => ratesFor(shipping, kind))
   const [excluded, setExcluded] = useState<string[]>([])
   const [confirming, setConfirming] = useState(false)
   const { add: toast } = useToast()
 
-  const group = shipping.groups.find(g => g.types.includes("Vinyl"))
+  const group = shipping.groups.find(g => g.types.includes(kind))
   const rateName = group ? typeNames(group.types) : "everything else"
   const others = (group ? group.types : PRODUCT_CATEGORIES.filter(c => !shipping.groups.some(g => g.types.includes(c))))
     .reduce((n, t) => n + (PRODUCT_COUNT[t] ?? 0), 0)
-  const differs = JSON.stringify(ownRates) !== JSON.stringify(ratesFor(shipping, "Vinyl"))
+  const differs = JSON.stringify(ownRates) !== JSON.stringify(ratesFor(shipping, kind))
 
   const applyToShop = () => {
-    const before = ratesFor(shipping, "Vinyl")
+    const before = ratesFor(shipping, kind)
     const write = (rates: ZoneRates) => (s: ShippingSettings): ShippingSettings => group
       ? { ...s, groups: s.groups.map(g => (g.id === group.id ? { ...g, rates } : g)) }
       : { ...s, baseRates: rates }
@@ -1320,7 +1321,7 @@ function ShippingSection({ listingTitle }: { listingTitle: string }) {
           id="use-type-rates"
           checked={useTypeRates}
           onCheckedChange={(v) => {
-            if (!v) { setOwnRates(ratesFor(shipping, "Vinyl")); setExcluded([]) }
+            if (!v) { setOwnRates(ratesFor(shipping, kind)); setExcluded([]) }
             setUseTypeRates(v)
           }}
         />
@@ -1329,7 +1330,7 @@ function ShippingSection({ listingTitle }: { listingTitle: string }) {
       <RatesTable
         zones={shipping.zones}
         shipsEverywhereElse={shipping.shipsEverywhereElse}
-        rates={useTypeRates ? ratesFor(shipping, "Vinyl") : ownRates}
+        rates={useTypeRates ? ratesFor(shipping, kind) : ownRates}
         currencySymbol={SHOP_CURRENCIES[profile.currency]?.symbol ?? "US$"}
         onChange={setOwnRates}
         readOnly={useTypeRates}
@@ -1377,23 +1378,110 @@ function ShippingSection({ listingTitle }: { listingTitle: string }) {
   )
 }
 
-// ─── Description ──────────────────────────────────────────────────────────────
+// ─── About this record ────────────────────────────────────────────────────────
+//
+// Everything a buyer reads about the object itself, in one place and next to
+// its pictures. It was spread over three sections (variant up top, the download
+// code under Pricing, the description near the end) and no buyer ever saw any
+// of it. All optional, and built so that most of it is a tap: common variants
+// are chips that write into the field, the digital version is on by itself once
+// a release is linked (and only then: it goes to the buyer's library, so there
+// is no download code to type, share or leak), and the shipping time is the one chosen last time. The
+// box at the end is the buyer's own view of it (`ProductFacts`), not a mock-up.
 
-function DescriptionSection() {
-  const [text, setText] = useState("")
+const SHIPS_IN_KEY = "muza:ships-in"
+
+function lastShipsIn(): string {
+  try { return window.localStorage.getItem(SHIPS_IN_KEY) ?? "3 to 5 days" } catch { return "3 to 5 days" }
+}
+
+const parts = (variant: string) => variant.split(",").map(v => v.trim()).filter(Boolean)
+const count = (typed: string) => Number(typed.replace(/\D/g, "")) || undefined
+
+function AboutRecordSection({
+  description, setDescription, variant, setVariant, edition, setEdition,
+  digital, setDigital, shipsIn, setShipsIn, release, details, variants,
+}: {
+  variants: string[]
+  description: string; setDescription: (v: string) => void
+  variant: string; setVariant: (v: string) => void
+  edition: string; setEdition: (v: string) => void
+  digital: boolean; setDigital: (v: boolean) => void
+  shipsIn: string; setShipsIn: (v: string) => void
+  release: ExistingRelease | null
+  /** What will be published, for the preview. */
+  details: ProductDetails
+}) {
+  const chosen = parts(variant)
   return (
-    <FormSection title="Description">
-      <Field
-        label="Add Product Description (optional)"
-        hint="Share context about this release — pressing info, condition etc."
-      >
+    <FormSection title="About this record">
+      <Field label="Description (optional)">
         <Textarea
-          placeholder="Placeholder"
-          value={text}
-          onChange={e => setText(e.target.value)}
-          rows={5}
+          placeholder="What makes this record special? For example the pressing, the artwork or what else is in the sleeve."
+          value={description}
+          onChange={e => setDescription(e.target.value)}
+          rows={3}
         />
       </Field>
+
+      <Field label="Variant (optional)">
+        <FormControl>
+          <Input placeholder={`e.g. ${variants.slice(0, 2).join(", ")}`} value={variant} onChange={e => setVariant(e.target.value)} />
+        </FormControl>
+        <ChipGroup>
+          {variants.map(v => {
+            const on = chosen.some(c => c.toLowerCase() === v.toLowerCase())
+            return (
+              <Chip
+                key={v} selected={on} aria-pressed={on} activeStyle="outline"
+                onClick={() => setVariant((on ? chosen.filter(c => c.toLowerCase() !== v.toLowerCase()) : [...chosen, v]).join(", "))}
+              >
+                {v}
+              </Chip>
+            )
+          })}
+        </ChipGroup>
+      </Field>
+
+      <div className="grid gap-6 sm:grid-cols-2 sm:gap-4">
+        <Field label="Limited edition (optional)" hint="How many copies were made.">
+          <Input placeholder="e.g. 500" value={edition} onChange={e => setEdition(e.target.value)} inputMode="numeric" />
+        </Field>
+        <FormItem className="gap-2">
+          <Label htmlFor="ships-in">Ships in</Label>
+          <Select value={shipsIn} onValueChange={v => {
+            if (!v) return
+            setShipsIn(String(v))
+            try { window.localStorage.setItem(SHIPS_IN_KEY, String(v)) } catch { /* private mode */ }
+          }}>
+            <SelectTrigger id="ships-in" className="w-full"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {SHIPS_IN.map(v => <SelectItem key={v} value={v}>{v}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <FormDescription>
+            {details.preorder ? "Buyers see the pre-order date instead." : "Your next listing starts with this."}
+          </FormDescription>
+        </FormItem>
+      </div>
+
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-col gap-0.5">
+          <Label htmlFor="include-digital" className="cursor-pointer">Include the digital version</Label>
+          <p className="text-xsmall text-muted-foreground">
+            {release
+              ? `${release.title} is added to the buyer's Muza library after payment.`
+              : "Only for releases on Muza. Link yours above to include it."}
+          </p>
+        </div>
+        <Switch id="include-digital" checked={digital && !!release} disabled={!release} onCheckedChange={setDigital} />
+      </div>
+
+      <div className="flex flex-col gap-3 border-t border-border pt-6">
+        <p className="text-small text-foreground">What buyers see</p>
+        {details.description && <p className="text-small text-muted-foreground text-pretty whitespace-pre-line">{details.description}</p>}
+        <ProductFacts product={details} />
+      </div>
     </FormSection>
   )
 }
@@ -1401,8 +1489,11 @@ function DescriptionSection() {
 // ─── Visibility & Publishing ──────────────────────────────────────────────────
 
 function VisibilityPublishingSection({
-  sellerName,
+  sellerName, preorder, setPreorder, preDate, setPreDate,
 }: {
+  /** Lifted: buyers read both. */
+  preorder: boolean; setPreorder: (v: boolean) => void
+  preDate: Date | undefined; setPreDate: (v: Date | undefined) => void
   /** Whose shop the product goes into. */
   sellerName: string
 }) {
@@ -1411,8 +1502,6 @@ function VisibilityPublishingSection({
   const [scheduled,  setScheduled]      = useState(false)
   const [scheduleDate, setScheduleDate] = useState<Date | undefined>(undefined)
   const [scheduleTime, setScheduleTime] = useState("")
-  const [preorder,   setPreorder]       = useState(false)
-  const [preDate,    setPreDate]        = useState<Date | undefined>(undefined)
   const [preTime,    setPreTime]        = useState("")
 
   return (
@@ -1504,6 +1593,7 @@ function seedImages(id: string): ListingImage[] {
 }
 
 export interface VinylDraft {
+  kind:     RecordKind
   id?:      string
   title:    string
   type:     ReleaseType
@@ -1519,9 +1609,12 @@ export interface VinylDraft {
   sellerId?: string
   nameYourPrice?: boolean
   linkedSong?: ShopProduct["linkedSong"]
+  /** What buyers read about the record. */
+  details?: ProductDetails
 }
 
 interface VinylCreateListingProps {
+  kind:     RecordKind
   mode:     "create" | "edit"
   initial?: Partial<VinylDraft>
   onCancel: () => void
@@ -1530,19 +1623,36 @@ interface VinylCreateListingProps {
 }
 
 export function VinylCreateListing({
-  mode, initial, onCancel, onSave, onPublish,
+  mode, kind, initial, onCancel, onSave, onPublish,
 }: VinylCreateListingProps) {
+  const format = FORMATS[kind]
+  const [linkedRelease, setLinkedRelease] = useState<ExistingRelease | null>(null)
   const [title,   setTitle]   = useState(initial?.title ?? "")
   const [type,    setType]    = useState<ReleaseType>(initial?.type ?? "Album")
   const [year,    setYear]    = useState(initial?.year ?? "")
   const [variant, setVariant] = useState(initial?.variant ?? "")
+  const [description, setDescription] = useState("")
+  const [edition, setEdition] = useState("")
+  const [stock,   setStock]   = useState("")
+  const [digital, setDigital] = useState(false)
+  const [shipsIn, setShipsIn] = useState(lastShipsIn)
+  const [preorder, setPreorder] = useState(false)
+  const [preDate, setPreDate] = useState<Date | undefined>(undefined)
+  const details: ProductDetails = {
+    description: description.trim() || undefined,
+    variant: parts(variant).join(", ") || undefined,
+    edition: count(edition), stock: count(stock),
+    includesDigital: digital && !!linkedRelease, shipsIn,
+    // Noon, so the day stays the same in every time zone.
+    preorder: preorder ? { ships: preDate && new Date(preDate.getFullYear(), preDate.getMonth(), preDate.getDate(), 12).toISOString() } : undefined,
+  }
   const { shop } = useShopSettings()
   const [seller, setSeller] = useState<ManagedShop>(shop)
   const ownArtist = seller.kind === "artist" ? seller.name : null
   // Starts with the seller when that is an artist. The rest are typed in, or
   // pulled from a linked release.
   const [mainArtists, setMainArtists] = useState<string[]>(ownArtist ? [ownArtist] : [])
-  const [tracks,  setTracks]  = useState<Track[]>(DEFAULT_TRACKS)
+  const [tracks,  setTracks]  = useState<Track[]>(() => format.onePart ? DEFAULT_TRACKS.map(t => ({ ...t, side: "A" })) : DEFAULT_TRACKS)
   // Editing an existing product opens with its pictures; a new one is empty.
   const [images,  setImages]  = useState<ListingImage[]>(() => initial?.id ? seedImages(initial.id) : [])
   const [musicians, setMusicians] = useState<ReleaseMusician[]>([])
@@ -1551,7 +1661,6 @@ export function VinylCreateListing({
   const [nameYourPrice, setNameYourPrice] = useState(false)
   // The release this pressing is of, when picked from the catalogue. Its
   // first track becomes the product's play row: the buyer can listen first.
-  const [linkedRelease, setLinkedRelease] = useState<ExistingRelease | null>(null)
   const linked = linkedRelease !== null
   // What the form held before linking, so unlinking gives it back instead of
   // leaving somebody else's artist and tracklist behind.
@@ -1570,7 +1679,7 @@ export function VinylCreateListing({
     isNew: true,
   }
   const draft: VinylDraft = {
-    id: initial?.id, title, type, year, variant, images, price, nameYourPrice,
+    id: initial?.id, kind, title, type, year, variant, details, images, price, nameYourPrice,
     artist: mainArtists[0], sellerId: seller.id,
     linkedSong: linked && linkedRelease?.tracks[0] ? {
       title: linkedRelease.tracks[0].title, artist: linkedRelease.artist,
@@ -1582,9 +1691,10 @@ export function VinylCreateListing({
   function handleLinkedRelease(r: ExistingRelease) {
     beforeLink.current = () => {
       setTitle(title); setType(type); setYear(year)
-      setMainArtists(mainArtists); setTracks(tracks); setMusicians(musicians)
+      setMainArtists(mainArtists); setTracks(tracks); setMusicians(musicians); setDigital(digital)
     }
     setLinkedRelease(r)
+    setDigital(true)
     setTitle(r.title)
     setMusicians(r.musicians)
     setYear(String(r.year))
@@ -1592,7 +1702,7 @@ export function VinylCreateListing({
     setTracks(
       r.tracks.map((t, i) => ({
         id:       `linked-${r.value}-${i}`,
-        side:     t.side,
+        side:     format.onePart ? "A" : t.side,
         title:    t.title,
         duration: t.duration,
         linked:   true,
@@ -1627,6 +1737,7 @@ export function VinylCreateListing({
     beforeLink.current = null
   }
 
+  const KindIcon = TYPE_ICON[kind]
   const heading = mode === "create" ? "Create Listing" : "Edit Listing"
 
   return (
@@ -1663,7 +1774,7 @@ export function VinylCreateListing({
             <ArrowLeft className="size-4" />
           </Button>
           <h1 className="min-w-0 truncate text-xlarge font-medium text-foreground">{heading}</h1>
-          <Badge variant="secondary"><Disc3 />Vinyl</Badge>
+          <Badge variant="secondary"><KindIcon />{TYPE_LABEL[kind]}</Badge>
         </div>
         {/* The two actions split the row on a phone (`*:flex-1`) and take
             their own width from `sm`. */}
@@ -1683,14 +1794,24 @@ export function VinylCreateListing({
             title={title}    onTitleChange={setTitle}
             type={type}      onTypeChange={setType}
             year={year}      onYearChange={setYear}
-            variant={variant} onVariantChange={setVariant}
             seller={seller}
             release={linkedRelease}
             onLink={handleLinkedRelease}
             onUnlink={handleUnlink}
             onEditRelease={() => setEditingRelease(true)}
+            issue={format.issue}
           />
           <ImageUploadSection images={images} setImages={setImages} />
+          <AboutRecordSection
+            description={description} setDescription={setDescription}
+            variant={variant} setVariant={setVariant}
+            edition={edition} setEdition={setEdition}
+            digital={digital} setDigital={setDigital}
+            shipsIn={shipsIn} setShipsIn={setShipsIn}
+            release={linkedRelease}
+            details={details}
+            variants={format.variants}
+          />
           <ArtistsCreditsSection
             mainArtists={mainArtists}
             setMainArtists={setMainArtists}
@@ -1699,13 +1820,12 @@ export function VinylCreateListing({
             setMusicians={setMusicians}
             linked={linked}
           />
-          <TracklistSection tracks={tracks} setTracks={setTracks} linked={linked} />
-          <PricingInventorySection price={price} setPrice={setPrice} nameYourPrice={nameYourPrice} setNameYourPrice={setNameYourPrice} />
+          <TracklistSection tracks={tracks} setTracks={setTracks} linked={linked} format={format} />
+          <PricingInventorySection price={price} setPrice={setPrice} nameYourPrice={nameYourPrice} setNameYourPrice={setNameYourPrice} stock={stock} setStock={setStock} />
           <SellerSettings seller={seller}>
-            <ShippingSection listingTitle={title.trim() || "Untitled vinyl"} />
+            <ShippingSection kind={kind} listingTitle={title.trim() || `Untitled ${TYPE_LABEL[kind]}`} />
           </SellerSettings>
-          <DescriptionSection />
-          <VisibilityPublishingSection sellerName={seller.name} />
+          <VisibilityPublishingSection sellerName={seller.name} preorder={preorder} setPreorder={setPreorder} preDate={preDate} setPreDate={setPreDate} />
         </div>
       </div>
       <EditReleaseDialog

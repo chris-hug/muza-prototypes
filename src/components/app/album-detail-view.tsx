@@ -29,17 +29,15 @@ import { ArtistCard } from "@/components/ui/artist-card"
 import { PlaylistCard } from "@/components/ui/playlist-card"
 import { CardRail } from "@/components/app/card-rail"
 import { PurchaseAlbumDialog } from "@/components/app/purchase-album-dialog"
-import { ProductCard } from "@/components/ui/product-card"
-import { ProductList } from "@/components/app/product-list"
-import { ProductDialog } from "@/components/app/product-dialog"
-import { productsForRelease } from "@/lib/artist-catalog"
+import { ReleaseShop } from "@/components/app/release-shop"
+import { FORMAT_PHOTOS, productsForRelease } from "@/lib/artist-catalog"
+import { sampleDetails, sampleProducts } from "@/lib/sample-products"
 import { MUSIC_PRODUCTS, linkedReleaseTitle } from "@/components/app/shop-my-products"
 import { useIsPrivateRelease, usePreview } from "@/lib/release-visibility"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { formatList, releaseFormats } from "@/components/app/release-formats"
 import { useReleaseLinks } from "@/lib/release-links"
 import { usePublishedListings } from "@/lib/shop-listings"
-import { discountPercent, type ShopProduct } from "@/lib/shop-product"
+import { type ShopProduct } from "@/lib/shop-product"
 import { useShopStatus } from "@/lib/shop-status"
 import { LocalAlbumView } from "@/components/app/local-album-view"
 import { getLocalAlbum } from "@/lib/local-library"
@@ -133,7 +131,7 @@ function CatalogAlbumDetailView({ isPrivate }: { isPrivate: boolean }) {
   // `useMediaNav` to hop to another album / playlist without leaving the
   // route.
   const [params] = useSearchParams()
-  const { openAlbum, openPlaylist, openArtist, openArtistDiscography } = useMediaNav()
+  const { openAlbum, openPlaylist, openArtist, openArtistDiscography, openArtistShop } = useMediaNav()
   const credits = useCredits()
   const { openSearch } = useSearchNav()
   const ALBUM = getAlbumDetail(params.get("album"))
@@ -180,22 +178,22 @@ function CatalogAlbumDetailView({ isPrivate }: { isPrivate: boolean }) {
   const linkedHere = MUSIC_PRODUCTS.filter(p =>
     p.status === "public" && linkedReleaseTitle(p, links) === ALBUM.title)
   const published = usePublishedListings().filter(p => p.release === ALBUM.title)
+  const catalogue = productsForRelease(ALBUM.title, ALBUM.artist)
   const formats: ShopProduct[] = shop.status === "closed" ? [] : [
     ...published,
-    ...productsForRelease(ALBUM.title, ALBUM.artist),
+    // Mock: a release without products of its own gets sample ones.
+    ...(catalogue.length || linkedHere.length ? catalogue : sampleProducts(ALBUM, FORMAT_PHOTOS)),
     ...linkedHere.map(p => ({
       id: `studio-${p.id}`, title: p.title, artist: ALBUM.artist, kind: p.type,
-      images: [{ src: p.image.replace("/80/80", "/1200/1200") }],
+      artistImage: ALBUM.artistAvatar,
+      // The Studio's mock pictures are random landscapes; a pressing is
+      // listed with its sleeve.
+      images: [{ src: ALBUM.cover }],
       price: p.price, priceMode: p.priceMode, release: ALBUM.title,
+      ...(p.type === "Vinyl" || p.type === "Compact Disc" || p.type === "Cassette" ? sampleDetails(p.type, p.title) : {}),
+      stock: p.stock ?? undefined,
     })),
   ]
-  // One header button per format. A format with a single pressing opens it;
-  // with several the button leads to the list, where they can be told apart.
-  const productsRef = useRef<HTMLDivElement>(null)
-  const headerFormats = releaseFormats(formats, cart, pressings => pressings.length === 1
-    ? setOpenProduct(pressings[0])
-    : productsRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }))
-  const [openProduct, setOpenProduct] = useState<ShopProduct | null>(null)
   const { add: toast } = useToast()
   const [cartOpen, setCartOpen] = useState(false)
   const cartLineId = `album-${ALBUM.id}`
@@ -352,7 +350,6 @@ function CatalogAlbumDetailView({ isPrivate }: { isPrivate: boolean }) {
         onDownload={files?.download}
         addDownloadPrice={canUpgradeToDownload ? cart.priceText(upgradePriceStr) : undefined}
         onAddDownload={() => setUpgradeOpen(true)}
-        formats={headerFormats}
       />
 
       <CartDrawer open={cartOpen} onOpenChange={setCartOpen} />
@@ -468,18 +465,11 @@ function CatalogAlbumDetailView({ isPrivate }: { isPrivate: boolean }) {
       {/* The same album as an object. Directly under the tracks, before any
            rail that leads away: a listener who wants the record should not
            have to find the artist's shop first. No linked product, no list. */}
-      {formats.length > 0 && (
-        <div ref={productsRef}>
-        <ProductList title={`Buy on ${formatList(formats)}`}>
-          {formats.map(p => (
-            <li key={p.id}>
-              <ProductCard layout="row" cover={p.images[0]?.src ?? ""} images={p.images} title={p.title} price={cart.format(cart.price(p.price))} priceLabel={p.priceMode === "min" ? "or more" : ""} badge={p.kind} compareAt={discountPercent(p) ? cart.format(cart.price(p.compareAt!)) : undefined} discount={discountPercent(p) ? `${discountPercent(p)}% off` : undefined} isNew={p.isNew} onClick={() => setOpenProduct(p)} onAddToCart={() => setOpenProduct(p)} addDisabled={shop.status !== "open"} />
-            </li>
-          ))}
-        </ProductList>
-        </div>
-      )}
-      <ProductDialog product={openProduct} onOpenChange={o => { if (!o) setOpenProduct(null) }} />
+      <ReleaseShop
+        products={formats}
+        disabled={shop.status !== "open"}
+        onShowAll={() => openArtistShop(slugify(ALBUM.artist))}
+      />
 
       {/* "More from this artist" rail. Entries that map to a catalog
            album (via title → library id) are clickable through to their

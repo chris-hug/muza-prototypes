@@ -109,7 +109,10 @@ function LoginHeading({ preview = false }: { preview?: boolean }) {
 export function LoginDialog({
   open,
   onOpenChange,
+  onSubmitted,
 }: {
+  /** The form was sent. The prototype has no code step, so this is "logged in". */
+  onSubmitted?: () => void
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
@@ -127,7 +130,7 @@ export function LoginDialog({
         <DialogHeader>
           <LoginHeading />
         </DialogHeader>
-        <LoginBody email={email} setEmail={setEmail} onSubmit={() => onOpenChange(false)} />
+        <LoginBody email={email} setEmail={setEmail} onSubmit={() => { onOpenChange(false); onSubmitted?.() }} />
         <p data-login-aside="" className="text-2xsmall text-muted-foreground">
           By continuing you agree to Muza's Terms. We only email you the sign-in code.
         </p>

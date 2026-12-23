@@ -280,7 +280,7 @@ export function SubscriptionCheckoutDialogPreview({
   const [amount, setAmount] = useState<string>("10")
   const [email, setEmail]   = useState<string>(MOCK_USER_EMAIL)
   const monthlyAmount    = Math.max(0, Number(amount) || 0)
-  const formattedMonthly = `US$${monthlyAmount.toFixed(2)}/mo`
+  const formattedMonthly = `US$\u00a0${monthlyAmount.toFixed(2)}/mo`
   const emailValid       = /\S+@\S+\.\S+/.test(email)
   const emailId = freeTrial ? "sub-email-preview-free" : "sub-email-preview"
   return (
@@ -304,7 +304,7 @@ export function SubscriptionCheckoutDialogPreview({
           <div className="flex flex-col gap-2">
             <AmountPillRow value={amount} onChange={setAmount} />
             <p className="text-2xsmall text-muted-foreground">
-              Pay what feels right — US$1 and up.
+              Pay what feels right — US$&nbsp;1 and up.
             </p>
           </div>
         )}
@@ -348,7 +348,7 @@ export function SubscriptionCheckoutDialogPreview({
           <div className="flex items-center justify-between pt-1.5 border-t border-border">
             <dt className="text-small font-medium text-foreground">Total today</dt>
             <dd className="text-large font-medium tabular-nums">
-              {freeTrial ? "US$0.00" : `US$${monthlyAmount.toFixed(2)}`}
+              {freeTrial ? "US$\u00a00.00" : `US$\u00a0${monthlyAmount.toFixed(2)}`}
             </dd>
           </div>
         </dl>
@@ -411,7 +411,7 @@ export function SubscriptionCheckoutDialog({
   const freeTrial = isFreeTrial(amount)
   const monthlyAmount = Math.max(0, Number(amount) || 0)
   const paidValid = monthlyAmount >= MIN_AMOUNT
-  const formattedMonthly = `US$${monthlyAmount.toFixed(2)}/mo`
+  const formattedMonthly = `US$\u00a0${monthlyAmount.toFixed(2)}/mo`
   const emailValid = /\S+@\S+\.\S+/.test(email)
   const handleSubscribe = () => {
     setStep("processing")
@@ -425,7 +425,7 @@ export function SubscriptionCheckoutDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl max-h-[90vh] sm:max-h-[90vh] p-0 gap-0 flex flex-col">
+      <DialogContent className="sm:max-w-xl sm:max-h-[90vh] p-0 gap-0 flex flex-col">
         {step === "summary" && (
           <>
             <div className="shrink-0 flex flex-col gap-3 px-6 pt-6 pb-4 border-b border-border">
@@ -454,7 +454,7 @@ export function SubscriptionCheckoutDialog({
                 <div className="flex flex-col gap-2">
                   <AmountPillRow value={amount} onChange={setAmount} />
                   <p className="text-2xsmall text-muted-foreground">
-                    Pay what feels right — US$1 and up.
+                    Pay what feels right — US$&nbsp;1 and up.
                   </p>
                 </div>
               )}
@@ -500,7 +500,7 @@ export function SubscriptionCheckoutDialog({
                 <div className="flex items-center justify-between pt-1.5 border-t border-border">
                   <dt className="text-small font-medium text-foreground">Total today</dt>
                   <dd className="text-large font-medium tabular-nums">
-                    {freeTrial ? "US$0.00" : `US$${monthlyAmount.toFixed(2)}`}
+                    {freeTrial ? "US$\u00a00.00" : `US$\u00a0${monthlyAmount.toFixed(2)}`}
                   </dd>
                 </div>
               </dl>
@@ -612,7 +612,7 @@ function AmountPillRow({
                   : "border border-border hover:border-foreground/40",
               )}
             >
-              US${p}
+              US$&nbsp;{p}
             </button>
           )
         })}

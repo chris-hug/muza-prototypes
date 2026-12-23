@@ -88,7 +88,7 @@ function DropdownMenuContent({
         side="bottom"
         showCloseButton={false}
         className={cn(
-          "rounded-t-[28px] px-1 pb-[max(12px,env(safe-area-inset-bottom))] max-h-[80svh]",
+          "rounded-t-[28px] px-1 pb-[max(12px,env(safe-area-inset-bottom))] max-h-[calc(100svh-8px-env(safe-area-inset-top))]",
           className,
         )}
       >
